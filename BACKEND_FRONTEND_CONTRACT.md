@@ -1493,7 +1493,6 @@ Amount always from `Course.price` at order time; `PAID` only after signature ver
 | `admin_app:review_toggle_approval` | `/admin-portal/reviews/<id>/toggle/` | POST | Admin Only | Approve or hide learner reviews from public display |
 | `admin_app:payment_list` | `/admin-portal/payments/` | GET | Admin Only | Verified Razorpay transactions, order IDs, payment IDs, and revenue |
 
-
 ---
 
 ## 💳 My Payments + Receipt (frontend, 2026-11-27)
