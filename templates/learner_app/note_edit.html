@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Edit Note: {{ note.title }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight" style="max-width:760px">
+  <div class="crumb mb-3">
+    <a href="{% url 'learner:my_notes' %}"><i class="fa-solid fa-arrow-left mr-1"></i> Back to My Notes</a>
+    <span class="mx-1">·</span>
+    <a href="{% url 'learner:note_detail' note.id %}">{{ note.title|truncatechars:35 }}</a>
+  </div>
+
+  <div class="card card--pad-lg" style="background:var(--surface)">
+    <div class="page-head mb-3" style="border-bottom:1px solid var(--border);padding-bottom:1rem">
+      <h1 class="mb-0" style="font-size:var(--fs-xl)"><i class="fa-solid fa-pen-to-square text-primary mr-1"></i> Edit Note</h1>
+      <p class="muted small mb-0 mt-1">Course: <strong>{{ note.course.title }}</strong>{% if note.lesson %} · Lesson: <strong>{{ note.lesson.title }}</strong>{% endif %}</p>
+    </div>
+
+    <form method="post" action="{% url 'learner:note_edit' note.id %}" class="field-group">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'learner:note_detail' note.id %}">
+
+      <div class="field">
+        <label class="label" for="edit-note-title">Title <span class="text-danger">*</span></label>
+        <input type="text" name="title" id="edit-note-title" class="input" value="{{ note.title }}" required maxlength="200">
+      </div>
+
+      <div class="field">
+        <div class="row row--between">
+          <label class="label" for="edit-note-content">Note Content <span class="text-danger">*</span></label>
+          <span class="xs muted">Markdown formatting supported</span>
+        </div>
+        <textarea name="content" id="edit-note-content" class="textarea" rows="10" required>{{ note.content }}</textarea>
+      </div>
+
+      <div class="row row--between pt-3 mt-3" style="border-top:1px solid var(--border)">
+        <a href="{% url 'learner:note_detail' note.id %}" class="btn btn--ghost">Cancel</a>
+        <button type="submit" class="btn btn--primary"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

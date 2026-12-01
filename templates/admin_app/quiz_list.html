@@ -1,0 +1,94 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}All Quizzes{% endblock %}
+{% block page_title %}All Quizzes{% endblock %}
+{% block top_actions %}
+<a href="{% url 'admin_app:admin_assessment_activity' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-chart-line"></i> Assessment Activity
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Platform Quizzes</h2>
+    <p class="mb-0">Platform-wide overview of course quizzes, questions, and learner attempts.</p>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" class="table-tools" role="search">
+    <div class="row row--wrap" style="flex:1">
+      <div class="input-icon" style="min-width:260px; flex:1">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="input" name="q" type="search" value="{{ search_query }}" placeholder="Search quiz or course…" style="min-height:38px">
+      </div>
+      <button class="btn btn--primary btn--sm" type="submit">Search</button>
+      {% if search_query %}
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_app:admin_quiz_list' %}">Clear</a>
+      {% endif %}
+    </div>
+    <span class="small muted">{{ quizzes|length }} quiz{{ quizzes|length|pluralize }}</span>
+  </form>
+
+  {% if quizzes %}
+  <div class="table-wrap">
+    <table class="table" data-table data-page-size="10">
+      <thead>
+        <tr>
+          <th data-sort="text">Quiz Title</th>
+          <th data-sort="text">Course</th>
+          <th data-sort="text">Instructor</th>
+          <th data-sort="num">Questions</th>
+          <th data-sort="num">Marks / Pass</th>
+          <th data-sort="num">Attempts</th>
+          <th data-sort="text">Status</th>
+          <th class="right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for quiz in quizzes %}
+        <tr>
+          <td>
+            <strong>{{ quiz.title }}</strong>
+            {% if quiz.lesson %}
+            <div class="xs muted">Lesson: {{ quiz.lesson.title }}</div>
+            {% endif %}
+          </td>
+          <td><strong>{{ quiz.course.title }}</strong></td>
+          <td class="small">{{ quiz.instructor.get_full_display_name }}</td>
+          <td data-v="{{ quiz.questions.count }}"><strong>{{ quiz.questions.count }}</strong></td>
+          <td>
+            <span class="small font-bold">{{ quiz.total_marks }} marks</span>
+            <div class="xs muted">({{ quiz.pass_percentage }}% pass)</div>
+          </td>
+          <td>
+            <a href="{% url 'admin_app:admin_quiz_attempts' quiz.id %}" class="small font-bold">
+              <i class="fa-solid fa-users"></i> {{ quiz.attempts.count }} attempt{{ quiz.attempts.count|pluralize }}
+            </a>
+          </td>
+          <td>
+            {% if quiz.is_published %}
+            <span class="badge badge--success badge--dot">Published</span>
+            {% else %}
+            <span class="badge badge--dot">Draft</span>
+            {% endif %}
+          </td>
+          <td class="right nowrap">
+            <a href="{% url 'admin_app:admin_quiz_attempts' quiz.id %}" class="btn btn--sm btn--soft">Results</a>
+            <a href="{% url 'admin_app:admin_quiz_delete' quiz.id %}" class="btn btn--sm btn--danger">Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-circle-question"></i></div>
+    <h3>No quizzes found</h3>
+    <p>No platform quizzes match your search criteria.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

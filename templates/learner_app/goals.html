@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}My Progress — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+{% learner_snapshot as snap %}
+{% weekly_activity user as week %}
+{% activity_calendar user 5 as cal %}
+{% performance_summary user as perf %}
+{% revision_by_course user as mastery %}
+<div class="container container--wide section--tight">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Motivation</span>
+    <h1>My Progress</h1>
+    <p class="mb-0">Goals, streaks and the real numbers behind how you're learning.</p>
+  </div>
+
+  <div data-tabs class="tabs" role="tablist" aria-label="Progress sections">
+    <button class="tab" role="tab" id="t-goals" aria-controls="p-goals" aria-selected="true">My Learning Goals</button>
+    <button class="tab" role="tab" id="t-progress" aria-controls="p-progress" aria-selected="false" tabindex="-1">Learning progress</button>
+    <button class="tab" role="tab" id="t-ach" aria-controls="p-ach" aria-selected="false" tabindex="-1">Achievements <span class="badge badge--primary">{{ unlocked_ids|length }}/{{ achievements|length }}</span></button>
+  </div>
+
+  {# ================= GOALS ================= #}
+  <div class="tab-panel" role="tabpanel" id="p-goals" aria-labelledby="t-goals">
+    <div class="grid grid--2" style="--gap:1.5rem;align-items:start">
+      <section class="card">
+        <div class="row">
+          <span class="streak-flame {% if not snap.streak_alive %}is-cold{% endif %}"><i class="fa-solid fa-fire"></i></span>
+          <div><div class="stat__value">{{ streak.current_streak_days }} day{{ streak.current_streak_days|pluralize }}</div><div class="small muted">Learning Streak</div></div>
+        </div>
+        <div class="grid grid--3 mt-3" style="--gap:1rem">
+          <div class="stat"><span class="stat__value">{{ streak.longest_streak_days }}</span><span class="stat__label">Best streak</span></div>
+          <div class="stat"><span class="stat__value">{{ streak.total_active_days }}</span><span class="stat__label">Active days</span></div>
+          <div class="stat"><span class="stat__value">{{ streak.last_active_date|date:"M j"|default:"—" }}</span><span class="stat__label">Last active</span></div>
+        </div>
+        <p class="small mt-3 mb-0">Lessons, exercises and revision cards all count towards your streak.</p>
+      </section>
+
+      {% with li=user.learner_profile.get_level_info %}
+      {% if li %}
+      <section class="card" aria-labelledby="lvl-h">
+        <div class="row"><div class="ring" style="--p:{{ li.progress_percentage }};--size:84px"><span>Lv {{ li.level }}</span></div>
+          <div><h2 id="lvl-h" style="font-size:var(--fs-lg)" class="mb-0">Level {{ li.level }}</h2><div class="small muted">{{ li.xp }} XP total</div></div></div>
+        <div class="progress mt-2" role="progressbar" aria-valuenow="{{ li.progress_percentage|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><span style="--w:{{ li.progress_percentage }}%"></span></div>
+        <p class="small mt-1 mb-0">{{ li.xp_needed }} XP to reach level {{ li.level|add:1 }}. Earn XP from lessons, practice, revision, tasks and achievements.</p>
+      </section>
+      {% endif %}
+      {% endwith %}
+
+      <section class="card">
+        <h2 style="font-size:var(--fs-lg)">Set your goals</h2>
+        <form method="post" data-loading="Saving…" class="field-group">
+          {% csrf_token %}
+          <div class="field">
+            <label class="label" for="target_daily_minutes">Daily learning target: <output id="dm-out" for="target_daily_minutes">{{ goal.target_daily_minutes }}</output> min</label>
+            <input class="range" type="range" id="target_daily_minutes" name="target_daily_minutes" min="5" max="180" step="5" value="{{ goal.target_daily_minutes }}" oninput="document.getElementById('dm-out').value=this.value">
+          </div>
+          <div class="field">
+            <label class="label" for="target_weekly_days">Active days per week: <output id="wd-out" for="target_weekly_days">{{ goal.target_weekly_days }}</output></label>
+            <input class="range" type="range" id="target_weekly_days" name="target_weekly_days" min="1" max="7" step="1" value="{{ goal.target_weekly_days }}" oninput="document.getElementById('wd-out').value=this.value">
+          </div>
+          <div class="grid grid--3" style="--gap:.75rem">
+            <div class="field"><label class="label" for="target_daily_lessons">Lessons / day</label><input class="input" type="number" min="0" max="20" id="target_daily_lessons" name="target_daily_lessons" value="{{ goal.target_daily_lessons }}"></div>
+            <div class="field"><label class="label" for="target_daily_exercises">Exercises / day</label><input class="input" type="number" min="0" max="50" id="target_daily_exercises" name="target_daily_exercises" value="{{ goal.target_daily_exercises }}"></div>
+            <div class="field"><label class="label" for="target_daily_revisions">Revisions / day</label><input class="input" type="number" min="0" max="100" id="target_daily_revisions" name="target_daily_revisions" value="{{ goal.target_daily_revisions }}"></div>
+          </div>
+          <button class="btn btn--primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save goals</button>
+        </form>
+      </section>
+
+      <section class="card">
+        {% with active=week|count_active %}
+        <div class="panel-head"><h3>This week</h3><span class="badge {% if active >= goal.target_weekly_days %}badge--success{% else %}badge--primary{% endif %}">{{ active }} of {{ goal.target_weekly_days }} days</span></div>
+        <div class="progress progress--lg mb-2" role="progressbar" aria-valuemin="0" aria-valuemax="{{ goal.target_weekly_days }}" aria-valuenow="{{ active }}"><span style="--w:{{ active|pct_of:goal.target_weekly_days }}%"></span></div>
+        {% endwith %}
+        <div class="week-bars" role="img" aria-label="Activity over the last 7 days">
+          {% for d in week %}<div class="{% if d.is_today %}today{% endif %}"><span class="bar {% if d.count %}has{% endif %}" style="--h:{{ d.height }}px" title="{{ d.count }} activit{{ d.count|pluralize:'y,ies' }}"></span>{{ d.label }}</div>{% endfor %}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="panel-head"><h3>Last 5 weeks</h3><span class="small muted">{{ snap.today_count }} activit{{ snap.today_count|pluralize:"y,ies" }} today</span></div>
+        <div class="heat-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+        <div class="heat" role="img" aria-label="Learning activity calendar for the last five weeks">
+          {% for c in cal %}{% if c.blank %}<span></span>{% else %}<span class="heat__d l{{ c.level }} {% if c.is_today %}is-today{% endif %}" title="{{ c.date|date:'M j' }}: {{ c.count }} activit{{ c.count|pluralize:'y,ies' }}">{{ c.day }}</span>{% endif %}{% endfor %}
+        </div>
+      </section>
+    </div>
+
+    {# --- Custom Milestones --- #}
+    <section class="card mt-3" id="custom-milestones" data-milestones data-list-url="{% url 'learner:api_milestones_list' %}" data-create-url="{% url 'learner:api_milestone_create' %}" aria-labelledby="ms-h">
+      <div class="panel-head">
+        <div>
+          <h2 id="ms-h" style="font-size:var(--fs-lg);margin-bottom:.15rem"><i class="fa-solid fa-flag-checkered text-primary mr-1"></i> Custom Milestones</h2>
+          <p class="small muted mb-0">Set personal targets and track live progress automatically.</p>
+        </div>
+        <button type="button" class="btn btn--sm btn--primary" data-ms-toggle><i class="fa-solid fa-plus"></i> New Milestone</button>
+      </div>
+
+      <form data-ms-form hidden class="card card--subtle mb-3" style="padding:1rem">
+        <div class="grid grid--2" style="--gap:.75rem">
+          <div class="field" style="grid-column:1/-1">
+            <label class="label" for="ms-title">Milestone title</label>
+            <input class="input" id="ms-title" name="title" type="text" placeholder="e.g., Complete 10 Python lessons this month" required maxlength="140">
+          </div>
+          <div class="field">
+            <label class="label" for="ms-metric">Metric</label>
+            <select class="select" id="ms-metric" name="target_metric">
+              <option value="LESSONS_COMPLETED">Lessons Completed</option>
+              <option value="EXERCISES_SOLVED">Exercises Solved</option>
+              <option value="STREAK_DAYS">Consecutive Streak Days</option>
+              <option value="HOURS_STUDIED">Hours Studied</option>
+              <option value="REVISIONS_DONE">Spaced Revisions Completed</option>
+              <option value="COURSES_COMPLETED">Courses Finished</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="ms-target">Target value</label>
+            <input class="input" id="ms-target" name="target_value" type="number" min="1" max="10000" value="10" required>
+          </div>
+          <div class="field">
+            <label class="label" for="ms-deadline">Target date (optional)</label>
+            <input class="input" id="ms-deadline" name="deadline" type="date">
+          </div>
+          <div class="field" style="display:flex;align-items:flex-end;gap:.5rem">
+            <button type="submit" class="btn btn--primary"><i class="fa-solid fa-check"></i> Create Milestone</button>
+            <button type="button" class="btn btn--ghost" data-ms-cancel>Cancel</button>
+          </div>
+        </div>
+      </form>
+
+      <div data-ms-list class="stack" style="--stack:.75rem">
+        <p class="small muted mb-0">Loading milestones…</p>
+      </div>
+    </section>
+  </div>
+
+  {# ================= PROGRESS ================= #}
+  <div class="tab-panel" role="tabpanel" id="p-progress" aria-labelledby="t-progress" hidden>
+    <div class="kpis mb-3">
+      <div class="kpi"><span class="icon-tile"><i class="fa-solid fa-book-open"></i></span><div class="stat"><span class="stat__value">{{ snap.enrollments|length }}</span><span class="stat__label">Courses</span></div></div>
+      <div class="kpi"><span class="icon-tile icon-tile--green"><i class="fa-solid fa-flag-checkered"></i></span><div class="stat"><span class="stat__value">{{ snap.completed|length }}</span><span class="stat__label">Completed</span></div></div>
+      <div class="kpi"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-bullseye"></i></span><div class="stat"><span class="stat__value">{% if perf.accuracy != None %}{{ perf.accuracy }}%{% else %}—{% endif %}</span><span class="stat__label">Practice accuracy</span></div></div>
+      <div class="kpi"><span class="icon-tile icon-tile--amber"><i class="fa-solid fa-brain"></i></span><div class="stat"><span class="stat__value">{{ perf.total }}</span><span class="stat__label">Attempts</span></div></div>
+    </div>
+
+    <div class="split">
+      <div class="stack" style="--stack:1.5rem">
+        <section class="card">
+          <div class="panel-head"><h3>Course completion</h3></div>
+          {% for e in snap.enrollments %}
+          <div class="row" style="padding:.7rem 0;{% if not forloop.first %}border-top:1px solid var(--border){% endif %}">
+            <div class="ring" style="--p:{{ e.enrollment.progress_percentage|floatformat:0 }};--size:56px;--ring-w:6px"><span>{{ e.enrollment.progress_percentage|floatformat:0 }}</span></div>
+            <div class="grow"><a href="{% url 'learner:course_detail' e.course.slug %}"><strong>{{ e.course.title }}</strong></a><div class="xs muted">{{ e.done }} of {{ e.total }} lessons{% if e.enrollment.completed %} · completed{% endif %}</div></div>
+          </div>
+          {% empty %}<div class="empty" style="padding:1.5rem"><p class="mb-0">Enroll in a course to track completion here.</p></div>{% endfor %}
+        </section>
+
+        <section class="card">
+          <div class="panel-head"><h3>Strong &amp; weak topics</h3></div>
+          <div class="grid grid--2" style="--gap:1.5rem">
+            <div><h4 class="small" style="color:var(--success)"><i class="fa-solid fa-arrow-trend-up"></i> Strong</h4>
+              {% for r in perf.strong %}<div class="perf-row"><div><strong>{{ r.lesson }}</strong><div class="xs muted">{{ r.course }} · {{ r.attempts }} attempt{{ r.attempts|pluralize }}</div></div><span class="badge badge--success">{{ r.accuracy }}%</span></div>{% empty %}<p class="small muted">Answer more exercises to see your strengths.</p>{% endfor %}</div>
+            <div><h4 class="small" style="color:var(--danger)"><i class="fa-solid fa-arrow-trend-down"></i> Needs work</h4>
+              {% for r in perf.weak %}<div class="perf-row"><div><strong>{{ r.lesson }}</strong><div class="xs muted">{{ r.course }} · {{ r.attempts }} attempt{{ r.attempts|pluralize }}</div></div><span class="badge badge--danger">{{ r.accuracy }}%</span></div>{% empty %}<p class="small muted">Nothing flagged — keep going.</p>{% endfor %}</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack" style="--stack:1.5rem">
+        <section class="card">
+          <div class="panel-head"><h3>Quiz performance</h3></div>
+          {% if perf.total %}
+          <div class="row"><div class="ring" style="--p:{{ perf.accuracy }};--size:84px;--ring-color:var(--success)"><span>{{ perf.accuracy }}%</span></div><div><strong>{{ perf.correct }} of {{ perf.total }}</strong><div class="small muted">answers correct · avg. {{ perf.avg_hints|floatformat:1 }} hints</div></div></div>
+          <hr>
+          {% for a in perf.recent %}<div class="row small" style="padding:.35rem 0"><i class="fa-solid {% if a.is_correct %}fa-circle-check{% else %}fa-circle-xmark{% endif %}" style="color:var({% if a.is_correct %}--success{% else %}--danger{% endif %})"></i><span class="truncate grow">{{ a.exercise.title }}</span><span class="xs muted">{{ a.created_at|date:"M j" }}</span></div>{% endfor %}
+          {% else %}<p class="small muted mb-0">Your results will appear after your first practice activity.</p>{% endif %}
+        </section>
+        <section class="card">
+          <div class="panel-head"><h3>Revision history</h3><a class="small" href="{% url 'learner:revision_center' %}">Open</a></div>
+          {% for m in mastery %}<div class="mastery-row"><div><strong class="small">{{ m.course }}</strong><div class="xs muted">{{ m.mastered }}/{{ m.total }} mastered</div></div><div class="progress"><span style="--w:{{ m.pct }}%"></span></div></div>
+          {% empty %}<p class="small muted mb-0">No revision cards yet.</p>{% endfor %}
+        </section>
+      </div>
+    </div>
+  </div>
+
+  {# ================= ACHIEVEMENTS ================= #}
+  <div class="tab-panel" role="tabpanel" id="p-ach" aria-labelledby="t-ach" hidden>
+    <div class="ach-grid">
+      {% for a in achievements %}
+      <div class="ach {% if a.id not in unlocked_ids %}is-locked{% endif %}">
+        <span class="badge {% if a.id in unlocked_ids %}badge--accent{% endif %} ach__pts">+{{ a.points_reward }}</span>
+        <div class="ach__icon"><i class="fa-solid fa-{% if a.id in unlocked_ids %}{{ a.badge_icon|fa_icon }}{% else %}lock{% endif %}"></i></div>
+        <h4>{{ a.title }}</h4><p>{{ a.description }}</p>
+      </div>
+      {% empty %}<div class="empty" style="grid-column:1/-1"><div class="empty__icon"><i class="fa-solid fa-award"></i></div><h3>No achievements defined yet</h3></div>{% endfor %}
+    </div>
+    <p class="mt-3"><a class="btn" href="{% url 'learner:portfolio' user.username %}"><i class="fa-solid fa-id-card"></i> View my portfolio</a></p>
+  </div>
+</div>
+{% endblock %}

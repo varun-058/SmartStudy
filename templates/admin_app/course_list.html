@@ -1,0 +1,76 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Courses{% endblock %}
+{% block page_title %}Courses{% endblock %}
+
+{% block content %}
+<div class="page-title"><div><h2>Course approvals</h2><p class="mb-0">Review submitted courses and manage what's live on the marketplace.</p></div></div>
+
+<section class="card">
+  <div class="table-tools">
+    <div class="row row--wrap">
+      <div class="input-icon" style="min-width:260px"><i class="fa-solid fa-magnifying-glass"></i><label class="sr-only" for="cf">Filter courses</label><input class="input" id="cf" type="search" placeholder="Filter by title, instructor, status…" style="min-height:40px"></div>
+      <button type="button" class="chip" data-fill="">All</button>
+      <button type="button" class="chip" data-fill="Submitted">In review</button>
+      <button type="button" class="chip" data-fill="Published">Published</button>
+      <button type="button" class="chip" data-fill="Draft">Drafts</button>
+      <button type="button" class="chip" data-fill="Rejected">Rejected</button>
+    </div>
+  </div>
+
+  {% if courses %}
+  <div class="table-wrap">
+    <table class="table" data-table data-filter="#cf" data-page-size="10">
+      <thead><tr><th data-sort="text">Course</th><th data-sort="text">Instructor</th><th data-sort="text">Status</th><th data-sort="num">Learners</th><th data-sort="text">Created</th><th></th></tr></thead>
+      <tbody>
+        {% for c in courses %}
+        {% course_meta c as meta %}
+        <tr>
+          <td><strong>{{ c.title }}</strong><div class="xs muted">{{ c.category.name|default:"Uncategorised" }}{% if c.subcategory %} &rsaquo; {{ c.subcategory.name }}{% endif %} · <span class="badge" style="font-size:0.7rem;padding:0.1rem 0.4rem">{{ c.get_difficulty_display }}</span> · <i class="fa-regular fa-clock"></i> {{ c.get_formatted_duration }} · {{ meta.lessons }} lesson{{ meta.lessons|pluralize }}</div></td>
+          <td>{{ c.instructor.get_full_display_name }}</td>
+          <td><span class="badge badge--dot {% if c.status == 'PUBLISHED' %}badge--success{% elif c.status == 'SUBMITTED' %}badge--warning{% elif c.status == 'REJECTED' %}badge--danger{% else %}badge--info{% endif %}">{{ c.get_status_display }}</span>{% if c.status == 'REJECTED' and c.rejection_reason %}<div class="xs muted mt-1" style="max-width:240px">{{ c.rejection_reason|truncatechars:80 }}</div>{% endif %}</td>
+          <td data-v="{{ c.total_enrollments }}">{{ c.total_enrollments }}</td>
+          <td data-v="{{ c.created_at|date:'Y-m-d' }}">{{ c.created_at|date:"M j, Y" }}</td>
+          <td class="right nowrap">
+            <a class="btn btn--sm" href="{% url 'learner:course_detail' c.slug %}" target="_blank" rel="noopener">Preview</a>
+            {% if c.status == 'PUBLISHED' %}
+            <form method="post" action="{% url 'admin_app:review_course' c.id %}" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="unpublish"><button class="btn btn--sm btn--danger" data-confirm="Unpublish “{{ c.title }}”? It will return to Draft and disappear from the marketplace." data-confirm-title="Unpublish course" data-confirm-ok="Unpublish">Unpublish</button></form>
+            {% else %}
+            {% if c.status == 'SUBMITTED' %}<button type="button" class="btn btn--sm btn--danger" data-modal-open="reject-{{ c.id }}">Request changes</button>{% endif %}
+            <form method="post" action="{% url 'admin_app:review_course' c.id %}" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="publish"><button class="btn btn--sm btn--primary" data-confirm="Publish “{{ c.title }}” to the marketplace?" data-confirm-title="Publish course" data-confirm-ok="Publish" {% if not meta.lessons %}disabled title="This course has no lessons yet"{% endif %}>Publish</button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% for c in courses %}{% if c.status == 'SUBMITTED' %}
+  <dialog class="modal" id="reject-{{ c.id }}" aria-labelledby="rj-{{ c.id }}">
+    <form method="post" action="{% url 'admin_app:review_course' c.id %}">{% csrf_token %}
+      <input type="hidden" name="action" value="reject">
+      <div class="modal__head"><h3 id="rj-{{ c.id }}">Request changes</h3><button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="modal__body field-group">
+        <p class="small">“{{ c.title }}” goes back to the instructor with your feedback. They can edit and resubmit.</p>
+        <div class="field"><label class="label" for="rr-{{ c.id }}">Feedback for the instructor</label><textarea class="textarea" id="rr-{{ c.id }}" name="rejection_reason" rows="4" placeholder="What needs to change before this can be published?"></textarea></div>
+      </div>
+      <div class="modal__foot"><button type="button" class="btn btn--ghost" data-modal-close>Cancel</button><button class="btn btn--danger" type="submit">Send feedback</button></div>
+    </form>
+  </dialog>
+  {% endif %}{% endfor %}
+  {% else %}
+  <div class="empty"><div class="empty__icon"><i class="fa-solid fa-book"></i></div><h3>No courses yet</h3><p>Courses created by instructors will appear here.</p></div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-fill]'); if (!b) return;
+  var i = document.getElementById('cf'); i.value = b.getAttribute('data-fill'); i.dispatchEvent(new Event('input'));
+  [].forEach.call(document.querySelectorAll('[data-fill]'), function (x) { x.classList.toggle('is-active', x === b); });
+});
+</script>
+{% endblock %}

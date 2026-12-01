@@ -1,0 +1,78 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}Learner Submissions · Studio{% endblock %}
+{% block page_title %}Learner Submissions{% endblock %}
+
+{% block content %}
+<div class="panel-head">
+  <div>
+    <h2>Review submissions &amp; attempts</h2>
+    <p class="small muted mb-0">Inspect student code, explain-your-answer responses, and provide manual feedback or score adjustments.</p>
+  </div>
+  <div class="row">
+    <form method="get" class="row" style="gap:.5rem">
+      <select class="select select--sm" name="course" onchange="this.form.submit()">
+        <option value="">All courses</option>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if selected_course == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-2">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Learner</th>
+          <th>Course &amp; Lesson</th>
+          <th>Activity</th>
+          <th>Submitted answer / code</th>
+          <th>Status &amp; Score</th>
+          <th>Submitted</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for att in attempts %}
+        <tr>
+          <td>
+            <strong>{{ att.learner.get_full_display_name }}</strong>
+            <div class="xs muted">@{{ att.learner.username }}</div>
+          </td>
+          <td>
+            <div class="truncate" style="max-width:200px">{{ att.exercise.lesson.module.course.title }}</div>
+            <div class="xs muted truncate" style="max-width:200px">{{ att.exercise.lesson.title }}</div>
+          </td>
+          <td>
+            <span class="badge"><i class="fa-solid fa-{{ att.exercise.activity_type|activity_icon }}"></i> {{ att.exercise.get_activity_type_display }}</span>
+          </td>
+          <td>
+            <div class="truncate" style="max-width:260px;font-family:monospace;font-size:var(--fs-xs)">
+              {{ att.submitted_answer|truncatechars:60 }}
+            </div>
+          </td>
+          <td>
+            {% if att.is_correct %}
+            <span class="badge badge--success"><i class="fa-solid fa-check"></i> Passed ({{ att.score }} pts)</span>
+            {% else %}
+            <span class="badge badge--danger"><i class="fa-solid fa-xmark"></i> Needs review ({{ att.score }} pts)</span>
+            {% endif %}
+          </td>
+          <td class="xs muted nowrap">{{ att.created_at|date:"M j, H:i" }}</td>
+          <td>
+            <a class="btn btn--sm btn--soft" href="{% url 'instructor_app:submission_grade' att.id %}">Grade / Feedback</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="center muted py-4">No learner submissions recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

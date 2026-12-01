@@ -1,0 +1,12 @@
+{% load ss_tags %}{# Usage: {% include "components/_instructor_card.html" with p=instructor_profile %} (p = InstructorProfile) #}
+<div class="instructor-card">
+  <span class="avatar avatar--lg">{% if p.user.avatar %}<img src="{{ p.user.avatar.url }}" alt="">{% else %}{{ p.user|initials }}{% endif %}</span>
+  <div class="grow">
+    <strong>{{ p.user.get_full_display_name }}</strong>
+    {% if p.headline %}<div class="small muted">{{ p.headline|truncatechars:60 }}</div>{% endif %}
+    <div class="row row--wrap mt-1" style="gap:.5rem">
+      <span class="rating"><i class="fa-solid fa-star"></i>{{ p.average_rating }}</span>
+      {% if p.is_verified %}<span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> Verified</span>{% endif %}
+    </div>
+  </div>
+</div>

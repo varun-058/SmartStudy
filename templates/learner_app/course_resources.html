@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+
+{% block title %}Resource Library · {{ course.title }} · SmartStudy{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1100px;margin:1.5rem auto 3rem;padding:0 1rem">
+  <!-- Breadcrumb & Back Navigation -->
+  <div class="row row--between mb-3" style="flex-wrap:wrap;gap:1rem">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb" style="display:flex;gap:.5rem;list-style:none;padding:0;margin:0;font-size:var(--fs-sm)">
+        <li><a href="{% url 'learner:home' %}" class="muted">Home</a></li>
+        <li class="muted">/</li>
+        <li><a href="{% url 'learner:course_catalog' %}" class="muted">Courses</a></li>
+        <li class="muted">/</li>
+        <li><a href="{% url 'learner:course_detail' course.slug %}" class="muted">{{ course.title|truncatechars:30 }}</a></li>
+        <li class="muted">/</li>
+        <li class="active" aria-current="page">Resources</li>
+      </ol>
+    </nav>
+    <div class="row" style="gap:.5rem">
+      {% if resume_lesson %}
+      <a href="{% url 'learner:learning_player' course.slug resume_lesson.id %}" class="btn btn--sm btn--primary">
+        <i class="fa-solid fa-play"></i> Resume Learning
+      </a>
+      {% endif %}
+      <a href="{% url 'learner:course_detail' course.slug %}" class="btn btn--sm btn--soft">
+        <i class="fa-solid fa-circle-info"></i> Course Overview
+      </a>
+    </div>
+  </div>
+
+  <!-- Course Hero Card -->
+  <div class="card card--pad-lg mb-4" style="background:var(--card);border:1px solid var(--border)">
+    <div class="row" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap">
+      {% if course.thumbnail %}
+      <img src="{{ course.thumbnail.url }}" alt="{{ course.title }}" style="width:140px;height:90px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border)">
+      {% endif %}
+      <div style="flex:1;min-width:280px">
+        <div class="row" style="gap:.5rem;margin-bottom:.4rem;flex-wrap:wrap">
+          <span class="badge badge--soft"><i class="fa-solid fa-folder-open"></i> Course Resource Library</span>
+          {% if enrollment %}
+          <span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> Enrolled</span>
+          {% endif %}
+        </div>
+        <h1 style="font-size:var(--fs-xl);margin:0 0 .5rem">{{ course.title }}</h1>
+        <p class="muted" style="margin:0;font-size:var(--fs-sm)">
+          Instructor: <strong>{{ course.instructor.get_full_name|default:course.instructor.username }}</strong> · 
+          Access supplementary lecture slides, cheat sheets, code templates, worksheets, and reading materials.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resource KPIs -->
+  <div class="kpis mb-4">
+    <div class="kpi">
+      <div class="kpi__label"><i class="fa-solid fa-file-lines"></i> Total Materials</div>
+      <div class="kpi__val">{{ stats.total_count }}</div>
+      <div class="kpi__sub">Files in this course</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__label"><i class="fa-solid fa-hard-drive"></i> Resource Storage</div>
+      <div class="kpi__val">{{ stats.formatted_size }}</div>
+      <div class="kpi__sub">Total download size</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__label"><i class="fa-solid fa-shapes"></i> File Types</div>
+      <div class="kpi__val" style="font-size:var(--fs-base);padding-top:.4rem">
+        {% if stats.pdf_count %}<span class="badge" title="PDF Documents"><i class="fa-solid fa-file-pdf"></i> {{ stats.pdf_count }}</span>{% endif %}
+        {% if stats.slide_count %}<span class="badge" title="Presentations"><i class="fa-solid fa-file-powerpoint"></i> {{ stats.slide_count }}</span>{% endif %}
+        {% if stats.doc_count %}<span class="badge" title="Word Documents"><i class="fa-solid fa-file-word"></i> {{ stats.doc_count }}</span>{% endif %}
+        {% if stats.sheet_count %}<span class="badge" title="Spreadsheets"><i class="fa-solid fa-file-excel"></i> {{ stats.sheet_count }}</span>{% endif %}
+        {% if stats.archive_count %}<span class="badge" title="Archives"><i class="fa-solid fa-file-zipper"></i> {{ stats.archive_count }}</span>{% endif %}
+        {% if not stats.pdf_count and not stats.slide_count and not stats.doc_count and not stats.sheet_count and not stats.archive_count %}
+        <span class="muted xs">None available</span>
+        {% endif %}
+      </div>
+      <div class="kpi__sub">Formats provided</div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="card card--pad-md mb-4" style="background:var(--card);border:1px solid var(--border)">
+    <form method="get" class="row row--between" style="flex-wrap:wrap;gap:1rem">
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      <div class="row" style="flex:1;min-width:260px;gap:.6rem">
+        <input type="text" name="q" value="{{ search_query }}" class="input" placeholder="Search resources by title, description, or keyword..." style="flex:1">
+        <button type="submit" class="btn btn--sm btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+        {% if search_query or current_type != 'all' %}
+        <a href="{% url 'learner:course_resources' course.slug %}?view={{ view_mode }}" class="btn btn--sm btn--ghost" title="Reset Filters">Reset</a>
+        {% endif %}
+      </div>
+
+      <div class="row" style="gap:.75rem;flex-wrap:wrap;align-items:center">
+        <!-- File Type Selector -->
+        <select name="type" class="select select--sm" onchange="this.form.submit()">
+          <option value="all" {% if current_type == 'all' %}selected{% endif %}>All Types</option>
+          <option value="pdf" {% if current_type == 'pdf' %}selected{% endif %}>PDF Documents</option>
+          <option value="ppt" {% if current_type == 'ppt' %}selected{% endif %}>Presentations (PPT/PPTX)</option>
+          <option value="doc" {% if current_type == 'doc' %}selected{% endif %}>Word Docs (DOC/DOCX)</option>
+          <option value="xls" {% if current_type == 'xls' %}selected{% endif %}>Spreadsheets (XLS/CSV)</option>
+          <option value="zip" {% if current_type == 'zip' %}selected{% endif %}>ZIP Archives</option>
+          <option value="image" {% if current_type == 'image' %}selected{% endif %}>Images (PNG/JPG)</option>
+          <option value="txt" {% if current_type == 'txt' %}selected{% endif %}>Notes & Text (TXT/MD)</option>
+        </select>
+
+        <!-- View Switch Buttons -->
+        <div class="row" style="gap:2px;background:var(--bg);padding:3px;border-radius:var(--radius-sm);border:1px solid var(--border)">
+          <a href="?view=grouped{% if search_query %}&q={{ search_query }}{% endif %}{% if current_type != 'all' %}&type={{ current_type }}{% endif %}" 
+            class="btn btn--sm {% if view_mode == 'grouped' %}btn--primary{% else %}btn--ghost{% endif %}" style="padding:.25rem .6rem" title="Group by Module">
+            <i class="fa-solid fa-layer-group"></i> By Module
+          </a>
+          <a href="?view=flat{% if search_query %}&q={{ search_query }}{% endif %}{% if current_type != 'all' %}&type={{ current_type }}{% endif %}" 
+            class="btn btn--sm {% if view_mode == 'flat' %}btn--primary{% else %}btn--ghost{% endif %}" style="padding:.25rem .6rem" title="All Files List">
+            <i class="fa-solid fa-list"></i> All Files
+          </a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Resource Content Section -->
+  {% if not resources %}
+  <div class="card card--pad-lg text-center" style="padding:3.5rem 1.5rem">
+    <div style="font-size:3rem;color:var(--muted);margin-bottom:1rem">
+      <i class="fa-solid fa-folder-open"></i>
+    </div>
+    <h3 style="margin-bottom:.5rem">No Learning Resources Found</h3>
+    {% if search_query or current_type != 'all' %}
+    <p class="muted" style="max-width:480px;margin:0 auto 1.5rem">
+      No resources matched your filter criteria. Try searching for different keywords or choosing "All Types".
+    </p>
+    <a href="{% url 'learner:course_resources' course.slug %}?view={{ view_mode }}" class="btn btn--sm btn--soft">Reset Filters</a>
+    {% else %}
+    <p class="muted" style="max-width:480px;margin:0 auto 1.5rem">
+      The instructor has not uploaded any downloadable materials for this course yet. Check back later!
+    </p>
+    {% if resume_lesson %}
+    <a href="{% url 'learner:learning_player' course.slug resume_lesson.id %}" class="btn btn--primary">
+      <i class="fa-solid fa-play"></i> Continue Learning
+    </a>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  {% elif view_mode == 'flat' %}
+  <!-- Flat Table View -->
+  <div class="card card--pad-sm">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width:40px"></th>
+            <th>Resource Title &amp; Description</th>
+            <th>Curriculum Context</th>
+            <th>File Info</th>
+            <th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in resources %}
+          <tr>
+            <td style="text-align:center;font-size:1.35rem">
+              <i class="{{ r.file_icon_class }}" style="color:var(--primary)"></i>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:var(--fs-base)">{{ r.title }}</div>
+              {% if r.description %}
+              <div class="xs muted" style="margin-top:.2rem;max-width:420px">{{ r.description }}</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.lesson %}
+              <a href="{% url 'learner:learning_player' course.slug r.lesson.id %}" class="badge badge--soft" title="Jump to Lesson">
+                <i class="fa-solid fa-book-open"></i> M{{ r.lesson.module.order }}.L{{ r.lesson.order }}: {{ r.lesson.title|truncatechars:28 }}
+              </a>
+              {% elif r.module %}
+              <span class="badge badge--soft">
+                <i class="fa-solid fa-layer-group"></i> Module {{ r.module.order }}: {{ r.module.title|truncatechars:28 }}
+              </span>
+              {% else %}
+              <span class="badge"><i class="fa-solid fa-globe"></i> Course-wide</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="xs"><strong>{{ r.file_name|default:"Resource File" }}</strong></div>
+              <div class="xs muted">{{ r.file_type|upper }} · {{ r.formatted_size }}</div>
+            </td>
+            <td style="text-align:right">
+              <div class="row" style="justify-content:flex-end;gap:.5rem">
+                {% if r.is_previewable %}
+                <a href="{% url 'learner:resource_preview' r.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft" title="Preview file in browser">
+                  <i class="fa-solid fa-eye"></i> Preview
+                </a>
+                {% endif %}
+                <a href="{% url 'learner:resource_download' r.id %}" class="btn btn--sm btn--primary" title="Download to device">
+                  <i class="fa-solid fa-download"></i> Download
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Grouped View by Course, Module, and Lesson -->
+  <div class="stack" style="--stack:1.5rem">
+    
+    <!-- Course-Wide Resources Section -->
+    {% if course_wide_resources %}
+    <div class="card card--pad-md">
+      <div class="row row--between mb-3" style="border-bottom:1px solid var(--border);padding-bottom:.75rem">
+        <div class="row" style="gap:.6rem">
+          <i class="fa-solid fa-globe" style="color:var(--primary);font-size:1.2rem"></i>
+          <div>
+            <h3 style="margin:0;font-size:var(--fs-md)">Course-Wide Materials</h3>
+            <span class="xs muted">General course guides, syllabus, datasets, and cheat sheets</span>
+          </div>
+        </div>
+        <span class="badge">{{ course_wide_resources.count }} file{{ course_wide_resources.count|pluralize }}</span>
+      </div>
+
+      <div class="stack" style="--stack:.75rem">
+        {% for r in course_wide_resources %}
+        <div class="card card--flat card--pad-sm row row--between" style="background:var(--bg);border:1px solid var(--border);flex-wrap:wrap;gap:.75rem">
+          <div class="row" style="gap:.75rem;flex:1;min-width:240px">
+            <div style="font-size:1.5rem;color:var(--primary)">
+              <i class="{{ r.file_icon_class }}"></i>
+            </div>
+            <div>
+              <div style="font-weight:600;font-size:var(--fs-base)">{{ r.title }}</div>
+              {% if r.description %}<div class="xs muted" style="margin-top:.15rem">{{ r.description }}</div>{% endif %}
+              <div class="xs muted" style="margin-top:.25rem">{{ r.file_type|upper }} · {{ r.formatted_size }} · {{ r.file_name }}</div>
+            </div>
+          </div>
+          <div class="row" style="gap:.4rem">
+            {% if r.is_previewable %}
+            <a href="{% url 'learner:resource_preview' r.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft">
+              <i class="fa-solid fa-eye"></i> Preview
+            </a>
+            {% endif %}
+            <a href="{% url 'learner:resource_download' r.id %}" class="btn btn--sm btn--primary">
+              <i class="fa-solid fa-download"></i> Download
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Modules and Lessons Hierarchy -->
+    {% for module in modules %}
+    <div class="card card--pad-md">
+      <div class="row row--between mb-3" style="border-bottom:1px solid var(--border);padding-bottom:.75rem">
+        <div class="row" style="gap:.6rem">
+          <span class="badge badge--soft" style="font-weight:700">Module {{ module.order }}</span>
+          <div>
+            <h3 style="margin:0;font-size:var(--fs-md)">{{ module.title }}</h3>
+            {% if module.description %}<span class="xs muted">{{ module.description|truncatechars:100 }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Module-level resources (if any) -->
+      {% if module.resources.all %}
+      <div style="margin-bottom:1rem">
+        <div class="xs muted mb-2" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+          <i class="fa-solid fa-layer-group"></i> Module Materials
+        </div>
+        <div class="stack" style="--stack:.6rem">
+          {% for r in module.resources.all %}
+          <div class="card card--flat card--pad-sm row row--between" style="background:var(--bg);border:1px solid var(--border);flex-wrap:wrap;gap:.75rem">
+            <div class="row" style="gap:.75rem;flex:1;min-width:240px">
+              <div style="font-size:1.4rem;color:var(--primary)"><i class="{{ r.file_icon_class }}"></i></div>
+              <div>
+                <div style="font-weight:600;font-size:var(--fs-sm)">{{ r.title }}</div>
+                {% if r.description %}<div class="xs muted">{{ r.description }}</div>{% endif %}
+                <div class="xs muted">{{ r.file_type|upper }} · {{ r.formatted_size }}</div>
+              </div>
+            </div>
+            <div class="row" style="gap:.4rem">
+              {% if r.is_previewable %}
+              <a href="{% url 'learner:resource_preview' r.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft">
+                <i class="fa-solid fa-eye"></i> Preview
+              </a>
+              {% endif %}
+              <a href="{% url 'learner:resource_download' r.id %}" class="btn btn--sm btn--primary">
+                <i class="fa-solid fa-download"></i> Download
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Lessons within this module -->
+      <div class="stack" style="--stack:1rem">
+        {% for les in module.lessons.all %}
+          {% if les.resources.all %}
+          <div style="padding-left:.5rem;border-left:3px solid var(--border)">
+            <div class="row row--between mb-2">
+              <div class="row" style="gap:.5rem">
+                <i class="fa-regular fa-file-video muted"></i>
+                <a href="{% url 'learner:learning_player' course.slug les.id %}" style="font-weight:600;font-size:var(--fs-sm);color:var(--text)">
+                  Lesson {{ les.order }}: {{ les.title }}
+                </a>
+              </div>
+              <a href="{% url 'learner:learning_player' course.slug les.id %}" class="xs muted" style="text-decoration:underline">Go to Lesson →</a>
+            </div>
+
+            <div class="stack" style="--stack:.5rem">
+              {% for r in les.resources.all %}
+              <div class="card card--flat card--pad-sm row row--between" style="background:var(--bg);border:1px solid var(--border);flex-wrap:wrap;gap:.75rem">
+                <div class="row" style="gap:.75rem;flex:1;min-width:240px">
+                  <div style="font-size:1.4rem;color:var(--primary)"><i class="{{ r.file_icon_class }}"></i></div>
+                  <div>
+                    <div style="font-weight:600;font-size:var(--fs-sm)">{{ r.title }}</div>
+                    {% if r.description %}<div class="xs muted">{{ r.description }}</div>{% endif %}
+                    <div class="xs muted">{{ r.file_type|upper }} · {{ r.formatted_size }}</div>
+                  </div>
+                </div>
+                <div class="row" style="gap:.4rem">
+                  {% if r.is_previewable %}
+                  <a href="{% url 'learner:resource_preview' r.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft">
+                    <i class="fa-solid fa-eye"></i> Preview
+                  </a>
+                  {% endif %}
+                  <a href="{% url 'learner:resource_download' r.id %}" class="btn btn--sm btn--primary">
+                    <i class="fa-solid fa-download"></i> Download
+                  </a>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

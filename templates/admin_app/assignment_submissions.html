@@ -1,0 +1,86 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}Submissions for {{ assignment.title }}{% endblock %}
+{% block page_title %}Assignment Submissions{% endblock %}
+{% block top_actions %}
+<a href="{% url 'admin_app:admin_assignment_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Assignments
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>{{ assignment.title }} — Learner Submissions</h2>
+    <p class="mb-0">Course: <strong>{{ assignment.course.title }}</strong> · Instructor: {{ assignment.instructor.get_full_display_name }} · Total Marks: {{ assignment.total_marks }}</p>
+  </div>
+</div>
+
+<section class="card">
+  {% if submissions %}
+  <div class="table-wrap">
+    <table class="table" data-table data-page-size="10">
+      <thead>
+        <tr>
+          <th data-sort="text">Learner</th>
+          <th data-sort="text">Submitted At</th>
+          <th data-sort="text">Status</th>
+          <th data-sort="num">Marks Obtained</th>
+          <th>Attachment</th>
+          <th>Feedback</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sub in submissions %}
+        <tr>
+          <td>
+            <div class="row">
+              <span class="avatar" style="--size:32px">{{ sub.learner|initials }}</span>
+              <div>
+                <strong>{{ sub.learner.get_full_display_name }}</strong>
+                <div class="xs muted">@{{ sub.learner.username }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="small">{{ sub.submitted_at|date:"M j, Y H:i" }}</td>
+          <td>
+            {% if sub.status == 'Reviewed' %}
+            <span class="badge badge--success badge--dot">Reviewed</span>
+            {% else %}
+            <span class="badge badge--warning badge--dot">Submitted</span>
+            {% endif %}
+          </td>
+          <td data-v="{% if sub.status == 'Reviewed' %}{{ sub.marks_obtained }}{% else %}-1{% endif %}">
+            {% if sub.status == 'Reviewed' %}
+            <strong>{{ sub.marks_obtained }}</strong> / {{ assignment.total_marks }}
+            <span class="xs muted">({{ sub.percentage }}%)</span>
+            {% else %}
+            <span class="muted small">Pending</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            {% if sub.file %}
+            <a href="{{ sub.file.url }}" target="_blank" class="btn btn--sm btn--soft">
+              <i class="fa-solid fa-paperclip"></i> Download
+            </a>
+            {% else %}
+            <span class="muted xs">Text only</span>
+            {% endif %}
+          </td>
+          <td class="small muted truncate" style="max-width:200px" title="{{ sub.feedback }}">
+            {{ sub.feedback|default:"No feedback yet" }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-inbox"></i></div>
+    <h3>No submissions yet</h3>
+    <p>No learners have submitted work for this assignment yet.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

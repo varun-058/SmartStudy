@@ -1,0 +1,100 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}Studio overview{% endblock %}
+{% block page_title %}Studio overview{% endblock %}
+{% block top_actions %}<a href="{% url 'instructor_app:course_create' %}" class="btn btn--primary btn--sm"><i class="fa-solid fa-plus"></i> New course</a>{% endblock %}
+
+{% block content %}
+{% instructor_overview user as ov %}
+<div class="page-title"><div><h2>Hello, {{ user.first_name|default:user.username }}</h2><p class="mb-0">Here's how your courses are doing.</p></div></div>
+
+<div class="kpis">
+  <div class="kpi"><span class="icon-tile"><i class="fa-solid fa-book"></i></span><div class="stat"><span class="stat__value">{{ total_courses }}</span><span class="stat__label">Total Courses</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--green"><i class="fa-solid fa-earth-americas"></i></span><div class="stat"><span class="stat__value">{{ published_count }}</span><span class="stat__label">Published</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--amber"><i class="fa-solid fa-pencil"></i></span><div class="stat"><span class="stat__value">{{ draft_count }}</span><span class="stat__label">Drafts</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-user-group"></i></span><div class="stat"><span class="stat__value">{{ total_enrollments_count }}</span><span class="stat__label">Learners</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--purple"><i class="fa-solid fa-circle-check"></i></span><div class="stat"><span class="stat__value">{{ course_completion_rate }}%</span><span class="stat__label">Completion Rate</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--rose"><i class="fa-solid fa-indian-rupee-sign"></i></span><div class="stat"><span class="stat__value">&#8377;{{ total_revenue_inr|floatformat:2 }}</span><span class="stat__label">Verified Sales</span></div></div>
+</div>
+
+<div class="grid grid--2 mb-4">
+  <div class="card card--pad">
+    <div class="panel-head" style="margin-bottom:0.75rem">
+      <h3 style="font-size:var(--fs-md);margin:0"><i class="fa-solid fa-chart-pie" style="color:var(--primary)"></i> Learning &amp; Assessment Summary</h3>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:0.75rem">
+      <div style="padding:0.75rem;border-radius:var(--r-md);background:var(--surface-sunken);border:1px solid var(--border)">
+        <div class="xs muted">Quiz Attempts</div>
+        <div style="font-size:1.25rem;font-weight:700">{{ total_quiz_attempts }}</div>
+        <div class="xs" style="color:var(--success)">{{ quiz_pass_rate }}% Pass Rate</div>
+      </div>
+      <div style="padding:0.75rem;border-radius:var(--r-md);background:var(--surface-sunken);border:1px solid var(--border)">
+        <div class="xs muted">Assignment Subs</div>
+        <div style="font-size:1.25rem;font-weight:700">{{ total_assignment_submissions }}</div>
+        <div class="xs" style="color:var(--warning)">{{ pending_assignment_reviews }} Pending Review</div>
+      </div>
+      <div style="padding:0.75rem;border-radius:var(--r-md);background:var(--surface-sunken);border:1px solid var(--border)">
+        <div class="xs muted">Course Reviews</div>
+        <div style="font-size:1.25rem;font-weight:700">{{ total_reviews_count }}</div>
+        <div class="xs" style="color:#f5a623"><i class="fa-solid fa-star"></i> {{ avg_rating|floatformat:1 }} / 5.0</div>
+      </div>
+      <div style="padding:0.75rem;border-radius:var(--r-md);background:var(--surface-sunken);border:1px solid var(--border)">
+        <div class="xs muted">Paid Enrollments</div>
+        <div style="font-size:1.25rem;font-weight:700">{{ total_paid_sales }}</div>
+        <div class="xs muted">&#8377;{{ total_revenue_inr|floatformat:0 }} Total</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card--pad">
+    <div class="panel-head" style="margin-bottom:0.75rem">
+      <h3 style="font-size:var(--fs-md);margin:0"><i class="fa-solid fa-user-plus" style="color:var(--info)"></i> Recent Enrollments</h3>
+      <a href="{% url 'instructor_app:course_progress_list' %}" class="xs muted">View all &rarr;</a>
+    </div>
+    {% if recent_enrollments %}
+    <div class="stack" style="--stack:0.5rem">
+      {% for enr in recent_enrollments %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem;border-radius:var(--r-sm);background:var(--surface-sunken);font-size:0.875rem">
+        <div>
+          <strong>{{ enr.learner.get_full_display_name }}</strong>
+          <div class="xs muted">{{ enr.course.title|truncatechars:32 }}</div>
+        </div>
+        <div class="right">
+          <span class="badge {% if enr.completed %}badge--success{% else %}badge--info{% endif %}" style="font-size:0.7rem">{{ enr.progress_percentage|floatformat:0 }}%</span>
+          <div class="xs muted">{{ enr.enrolled_at|date:"M j" }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="xs muted mb-0">No learners have enrolled in your courses yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<section class="card" aria-labelledby="courses-h">
+  <div class="panel-head"><h2 id="courses-h">My courses</h2>{% if courses %}<div class="input-icon" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="input" id="course-filter" type="search" placeholder="Filter courses…" aria-label="Filter courses" style="min-height:38px"></div>{% endif %}</div>
+  {% if courses %}
+  <div class="table-wrap">
+    <table class="table" data-table data-filter="#course-filter" data-page-size="8">
+      <thead><tr><th data-sort="text">Course</th><th data-sort="text">Status</th><th data-sort="num">Lessons</th><th data-sort="num">Learners</th><th data-sort="num">Rating</th><th></th></tr></thead>
+      <tbody>
+        {% for c in courses %}
+        {% course_meta c as meta %}
+        <tr>
+          <td><div class="row"><div class="thumb thumb--{{ c.id|mod:6 }}" style="width:56px;border-radius:10px;font-size:1rem;flex:none"><i class="fa-solid fa-{{ c.category.icon_name|fa_icon }}"></i></div><div><strong>{{ c.title }}</strong><div class="xs muted">{{ c.category.name|default:"Uncategorised" }}{% if c.subcategory %} &rsaquo; {{ c.subcategory.name }}{% endif %} · <span class="badge" style="font-size:0.7rem;padding:0.1rem 0.4rem">{{ c.get_difficulty_display }}</span> · <i class="fa-regular fa-clock"></i> {{ c.get_formatted_duration }}</div></div></div></td>
+          <td><span class="badge badge--dot {% if c.status == 'PUBLISHED' %}badge--success{% elif c.status == 'SUBMITTED' %}badge--warning{% elif c.status == 'REJECTED' %}badge--danger{% elif c.status == 'ARCHIVED' %}{% else %}badge--info{% endif %}">{{ c.get_status_display }}</span>{% if c.status == 'REJECTED' %}<div class="xs muted mt-1" style="max-width:220px">{{ c.rejection_reason|truncatechars:70 }}</div>{% endif %}</td>
+          <td data-v="{{ meta.lessons }}">{{ meta.lessons }}</td>
+          <td data-v="{{ c.total_enrollments }}">{{ c.total_enrollments }}</td>
+          <td data-v="{{ c.average_rating }}"><i class="fa-solid fa-star" style="color:#f5a623"></i> {{ c.average_rating }}</td>
+          <td class="right nowrap"><a class="btn btn--sm btn--soft" href="{% url 'instructor_app:course_curriculum' c.id %}">Curriculum</a> <a class="btn btn--sm btn--ghost btn--icon" style="width:34px;min-height:34px" data-tip="Performance report" aria-label="Performance report for {{ c.title }}" href="{% url 'instructor_app:course_performance_report_detail' c.id %}"><i class="fa-solid fa-chart-line"></i></a> <a class="btn btn--sm btn--ghost btn--icon" style="width:34px;min-height:34px" data-tip="Preview as learner" aria-label="Preview {{ c.title }}" href="{% url 'instructor_app:course_preview' c.id %}"><i class="fa-solid fa-eye"></i></a> <a class="btn btn--sm btn--ghost btn--icon" style="width:34px;min-height:34px" data-tip="Edit details" aria-label="Edit {{ c.title }}" href="{% url 'instructor_app:course_edit' c.id %}"><i class="fa-solid fa-pen"></i></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><div class="empty__icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div><h3>Create your first course</h3><p>It takes a few minutes: add the basics, build modules and lessons, add practice activities, then submit for review.</p><a class="btn btn--primary mt-1" href="{% url 'instructor_app:course_create' %}"><i class="fa-solid fa-plus"></i> Start a course</a></div>
+  {% endif %}
+</section>
+{% endblock %}

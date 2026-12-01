@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load static ss_tags %}
+
+{% block title %}Quiz Results: {{ quiz.title }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--narrow py-6">
+  <!-- Breadcrumb -->
+  <div class="row xs muted mb-4" style="gap:.5rem">
+    <a href="{% url 'learner:learner_quiz_list' %}">My Quizzes</a>
+    <i class="fa-solid fa-chevron-right" style="font-size:10px"></i>
+    <a href="{% url 'learner:learner_quiz_detail' quiz.id %}">{{ quiz.title }}</a>
+    <i class="fa-solid fa-chevron-right" style="font-size:10px"></i>
+    <span style="color:var(--text)">Attempt Result</span>
+  </div>
+
+  <!-- Result Banner Card -->
+  <section class="card card--pad text-center mb-4">
+    <div class="empty__icon" style="{% if attempt.passed %}background:var(--success-soft); color:var(--success){% else %}background:var(--danger-soft); color:var(--danger){% endif %}">
+      {% if attempt.passed %}
+        <i class="fa-solid fa-trophy"></i>
+      {% else %}
+        <i class="fa-solid fa-circle-xmark"></i>
+      {% endif %}
+    </div>
+
+    <h1 class="mb-1">
+      {% if attempt.passed %}Congratulations, You Passed!{% else %}Keep Practicing, You Can Do It!{% endif %}
+    </h1>
+    <p class="muted" style="max-width:480px; margin-inline:auto; margin-bottom:1.5rem">
+      {% if attempt.passed %}
+        Great job! You met the passing criteria for {{ quiz.title }}.
+      {% else %}
+        You scored below the passing threshold of {{ quiz.pass_percentage }}%. Review the explanations below and try again.
+      {% endif %}
+    </p>
+
+    <!-- Score Metrics Grid -->
+    <div class="grid grid--4 mb-3 text-left">
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Final Score</span>
+        <div class="stat__value" style="font-size:var(--fs-lg)">{{ attempt.marks_obtained }} <small class="xs muted">/ {{ attempt.total_marks }}</small></div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Percentage</span>
+        <div class="stat__value" style="font-size:var(--fs-lg); {% if attempt.passed %}color:var(--success){% else %}color:var(--danger){% endif %}">
+          {{ attempt.percentage }}%
+        </div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Correct</span>
+        <div class="stat__value" style="font-size:var(--fs-lg); color:var(--success)">{{ attempt.correct_count }}</div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Incorrect</span>
+        <div class="stat__value" style="font-size:var(--fs-lg); color:var(--danger)">{{ attempt.incorrect_count }}</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="row row--wrap mt-3" style="justify-content:center; gap:.5rem">
+      <a href="{% url 'learner:learner_quiz_list' %}" class="btn btn--ghost">
+        <i class="fa-solid fa-list mr-1"></i> All Quizzes
+      </a>
+      {% if quiz.allow_retakes %}
+      <a href="{% url 'learner:learner_quiz_take' quiz.id %}" class="btn btn--primary">
+        <i class="fa-solid fa-rotate mr-1"></i> Retake Quiz
+      </a>
+      {% endif %}
+      <a href="{% url 'learner:course_detail' course.slug %}" class="btn btn--soft">
+        <i class="fa-solid fa-graduation-cap mr-1"></i> Back to Course
+      </a>
+    </div>
+  </section>
+
+  <!-- Detailed Question Breakdown -->
+  <div class="page-head mb-3">
+    <h3><i class="fa-solid fa-magnifying-glass mr-1" style="color:var(--primary)"></i> Question-by-Question Breakdown</h3>
+  </div>
+
+  <div class="stack" style="--stack:1.25rem">
+    {% for ans in answers %}
+    <section class="card card--pad" style="border-left:4px solid {% if ans.is_correct %}var(--success){% else %}var(--danger){% endif %}">
+      <!-- Question meta -->
+      <div class="row row--between mb-2">
+        <div class="row" style="gap:.5rem">
+          <span class="badge {% if ans.is_correct %}badge--success{% else %}badge--danger{% endif %} font-bold">
+            {{ forloop.counter }}
+          </span>
+          <span class="xs muted">
+            {% if ans.question.question_type == 'MCQ' %}Multiple Choice{% else %}True or False{% endif %}
+          </span>
+        </div>
+        <span class="badge {% if ans.is_correct %}badge--success{% else %}badge--danger{% endif %} badge--dot">
+          {% if ans.is_correct %}
+            Correct (+{{ ans.marks_awarded }} mark{{ ans.marks_awarded|pluralize }})
+          {% else %}
+            Incorrect (0 marks)
+          {% endif %}
+        </span>
+      </div>
+
+      <!-- Question Text -->
+      <div class="mb-3 font-bold" style="font-size:var(--fs-base); line-height:1.5; white-space:pre-line">
+        {{ ans.question.question_text }}
+      </div>
+
+      <!-- Answers Compare -->
+      <div class="grid grid--2 mb-2">
+        <div class="card card--pad-sm" style="background:var(--surface-2); border-color:{% if ans.is_correct %}var(--success){% else %}var(--danger){% endif %}">
+          <span class="xs muted uppercase tracking-wider block mb-1">Your Answer:</span>
+          <strong style="{% if ans.is_correct %}color:var(--success){% else %}color:var(--danger){% endif %}">
+            {% if ans.selected_answer %}
+              {{ ans.selected_answer }}
+            {% else %}
+              <em class="muted">Not Answered</em>
+            {% endif %}
+          </strong>
+        </div>
+
+        <div class="card card--pad-sm" style="background:var(--surface-2)">
+          <span class="xs muted uppercase tracking-wider block mb-1">Correct Answer:</span>
+          <strong style="color:var(--text)">
+            {{ ans.question.correct_answer }}
+          </strong>
+        </div>
+      </div>
+
+      <!-- Explanation -->
+      {% if ans.question.explanation %}
+      <div class="card card--pad-sm mt-2 xs" style="background:var(--primary-soft); color:var(--text); border:none">
+        <div class="font-bold mb-1" style="color:var(--primary)">
+          <i class="fa-solid fa-lightbulb mr-1"></i> Explanation
+        </div>
+        <p class="mb-0 leading-relaxed">{{ ans.question.explanation }}</p>
+      </div>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

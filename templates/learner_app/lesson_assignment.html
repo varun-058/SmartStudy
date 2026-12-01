@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static ss_tags %}
+
+{% block title %}Assignment: {{ lesson.title }} — {{ course.title }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--narrow py-6">
+  <div class="page-head mb-4">
+    <a href="{% url 'learner:course_detail' course.slug %}" class="btn btn--sm btn--ghost mb-2">
+      <i class="fa-solid fa-arrow-left mr-1"></i> Back to Course
+    </a>
+    <div class="row" style="gap:.5rem">
+      <span class="badge badge--primary">{{ lesson.get_lesson_type_display }}</span>
+      <span class="xs muted">Module: {{ lesson.module.title }}</span>
+    </div>
+    <h1 class="mt-1 mb-1">{{ lesson.title }}</h1>
+  </div>
+
+  {% if lesson.content %}
+  <section class="card card--pad mb-4">
+    <h3 class="mb-2"><i class="fa-solid fa-file-lines mr-1" style="color:var(--primary)"></i> Assignment Requirements</h3>
+    <div class="card card--pad-sm" style="background:var(--surface-2); font-size:var(--fs-sm); line-height:1.6">
+      {{ lesson.content|md }}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if submission and submission.status != 'SUBMITTED' %}
+  <section class="card card--pad mb-4" style="border-left:4px solid {% if submission.status == 'GRADED' %}var(--success){% else %}var(--warning){% endif %}">
+    <div class="row row--between mb-2">
+      <div class="row" style="gap:.5rem">
+        <strong>Status:</strong>
+        <span class="badge {% if submission.status == 'GRADED' %}badge--success{% else %}badge--warning{% endif %} badge--dot">
+          {{ submission.get_status_display }}
+        </span>
+      </div>
+      {% if submission.grade is not None %}
+      <div class="stat__value" style="font-size:var(--fs-lg); color:var(--primary)">
+        Grade: {{ submission.grade }}/100
+      </div>
+      {% endif %}
+    </div>
+    {% if submission.instructor_feedback %}
+    <div class="mt-2 xs">
+      <strong>Instructor Feedback:</strong>
+      <p class="mt-1 mb-0 muted">{{ submission.instructor_feedback }}</p>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card card--pad">
+    <div class="panel-head">
+      <h3 class="mb-0"><i class="fa-solid fa-paper-plane mr-1" style="color:var(--primary)"></i> Submit Your Work</h3>
+    </div>
+    <form method="POST" enctype="multipart/form-data" class="stack" style="--stack:1.25rem">
+      {% csrf_token %}
+      <div class="field">
+        <label class="label" for="submission_text">Your Solution / Description</label>
+        <textarea id="submission_text" name="submission_text" rows="6" class="textarea" placeholder="Explain your approach, paste your response, or document findings…">{{ submission.submission_text }}</textarea>
+      </div>
+
+      <div class="field">
+        <label class="label" for="attachment_url">Project or Repository URL (Optional)</label>
+        <input id="attachment_url" type="url" name="attachment_url" class="input" placeholder="https://github.com/..." value="{{ submission.attachment_url }}">
+      </div>
+
+      <div class="field">
+        <label class="label" for="attachment_file">Upload File / Deliverable (Optional)</label>
+        <input id="attachment_file" type="file" name="attachment_file" class="input" style="padding:.45rem .9rem">
+        {% if submission.attachment_file %}
+        <p class="xs muted mt-1 mb-0">Current file: <a href="{{ submission.attachment_file.url }}" target="_blank" rel="noopener"><strong>{{ submission.attachment_file.name }}</strong></a></p>
+        {% endif %}
+      </div>
+
+      <hr class="mt-2 mb-2">
+
+      <div class="row row--between">
+        <a href="{% url 'learner:course_detail' course.slug %}" class="btn btn--ghost">Cancel</a>
+        <button type="submit" class="btn btn--primary">
+          <i class="fa-solid fa-paper-plane"></i> Submit Assignment
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% load ss_tags %}
+{# SmartStudy Reusable Course Carousel Component #}
+{% if courses %}
+<section class="section carousel-section{% if compact %} carousel-section--compact card card--pad{% endif %}" data-carousel-id="{{ carousel_id }}"{% if auto_scroll %} data-auto-scroll="true"{% endif %} aria-labelledby="{{ carousel_id }}-title">
+  {% if not compact %}<div class="container container--wide">{% endif %}
+    <div class="carousel-head" data-reveal>
+      <div class="carousel-head__text">
+        {% if eyebrow %}<span class="eyebrow">{{ eyebrow }}</span>{% endif %}
+        <h2 id="{{ carousel_id }}-title" class="carousel-head__title">{{ title }}</h2>
+        {% if subtitle %}<p class="carousel-head__subtitle">{{ subtitle }}</p>{% endif %}
+      </div>
+      <div class="carousel-controls" role="group" aria-label="{{ title }} navigation">
+        <button type="button" class="carousel-btn carousel-btn--prev" aria-label="Previous courses in {{ title }}" aria-controls="{{ carousel_id }}-track" disabled>
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="carousel-btn carousel-btn--next" aria-label="Next courses in {{ title }}" aria-controls="{{ carousel_id }}-track">
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+        {% if see_all_url %}
+        <a href="{{ see_all_url }}" class="btn btn--ghost btn--sm carousel-see-all">See all <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="carousel-viewport">
+      <div id="{{ carousel_id }}-track" class="carousel-track" role="region" aria-label="{{ title }} courses" tabindex="0">
+        {% for course in courses %}
+          <div class="carousel-item">
+            {% include "components/_course_card.html" with course=course enrolled=enrolled %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% if not compact %}</div>{% endif %}
+</section>
+{% endif %}

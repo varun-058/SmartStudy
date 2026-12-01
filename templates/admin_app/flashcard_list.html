@@ -1,0 +1,160 @@
+{% extends "base_admin.html" %}
+{% load static ss_tags %}
+
+{% block title %}Flashcards &amp; Revision Activity — Admin Portal{% endblock %}
+{% block page_title %}Flashcards &amp; Revision Activity{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Platform Flashcards &amp; Revision Activity</h2>
+    <p class="mb-0">Inspect all instructor and learner flashcards, monitor active recall revision volume, and remove inappropriate content.</p>
+  </div>
+</div>
+
+<div class="kpis mb-3">
+  <div class="kpi">
+    <span class="icon-tile"><i class="fa-solid fa-clone"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_flashcards }}</span>
+      <span class="stat__label">Total Flashcards</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--green"><i class="fa-solid fa-chalkboard-user"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ instructor_card_count }}</span>
+      <span class="stat__label">Instructor Cards</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-user"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ personal_card_count }}</span>
+      <span class="stat__label">Personal Learner Cards</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-rotate"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_reviews }}</span>
+      <span class="stat__label">Total Recall Reviews</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--rose"><i class="fa-solid fa-bolt"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ today_reviews }}</span>
+      <span class="stat__label">Reviews Today</span>
+    </div>
+  </div>
+</div>
+
+<section class="card card--pad mb-3">
+  <form method="GET" class="row row--wrap" style="gap:.75rem; align-items:flex-end">
+    <div class="field grow" style="min-width:220px">
+      <label class="label" for="q">Search cards or owners</label>
+      <input type="text" id="q" name="q" class="input" placeholder="Search prompt, answer, topic, or creator..." value="{{ search_query|default:'' }}">
+    </div>
+    <div class="field" style="min-width:180px">
+      <label class="label" for="course">Course</label>
+      <select id="course" name="course" class="select">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if selected_course == c.id|stringformat:'s' %}selected{% endif %}>{{ c.title|truncatechars:35 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="min-width:140px">
+      <label class="label" for="type">Card Type</label>
+      <select id="type" name="type" class="select">
+        <option value="">All Types</option>
+        <option value="instructor" {% if selected_type == 'instructor' %}selected{% endif %}>Instructor</option>
+        <option value="personal" {% if selected_type == 'personal' %}selected{% endif %}>Personal</option>
+      </select>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Filter</button>
+      {% if search_query or selected_course or selected_type %}
+      <a href="{% url 'admin_app:flashcard_list' %}" class="btn btn--ghost">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+{% if flashcards %}
+<div class="card" style="overflow-x:auto">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Prompt (Front)</th>
+        <th>Answer / Explanation (Back)</th>
+        <th>Scope / Course</th>
+        <th>Owner / Creator</th>
+        <th>Topic</th>
+        <th>Reviews</th>
+        <th>Created</th>
+        <th style="text-align:right">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fc in flashcards %}
+      <tr>
+        <td style="max-width:240px">
+          <strong>{{ fc.front|truncatechars:80 }}</strong>
+        </td>
+        <td style="max-width:280px" class="small muted">
+          {{ fc.back|truncatechars:100 }}
+        </td>
+        <td>
+          {% if fc.course %}
+          <span class="badge badge--primary">{{ fc.course.title|truncatechars:25 }}</span>
+          {% if fc.lesson %}<div class="xs muted mt-1">{{ fc.lesson.title|truncatechars:25 }}</div>{% endif %}
+          {% else %}
+          <span class="badge badge--secondary"><i class="fa-solid fa-lock"></i> Personal Card</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if fc.created_by %}
+          <div class="small font-medium">{{ fc.created_by.get_full_display_name }}</div>
+          <div class="xs muted">@{{ fc.created_by.username }} ({{ fc.created_by.get_role_display }})</div>
+          {% else %}
+          <span class="xs muted">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if fc.topic %}
+          <span class="badge badge--soft">{{ fc.topic }}</span>
+          {% else %}
+          <span class="xs muted">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="small font-medium">{{ fc.reviews.count }}</span>
+        </td>
+        <td class="small muted nowrap">
+          {{ fc.created_at|date:"M d, Y" }}
+        </td>
+        <td style="text-align:right">
+          <form method="POST" action="{% url 'admin_app:flashcard_delete' fc.id %}" onsubmit="return confirm('Permanently delete this flashcard from the platform?');" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--sm btn--ghost text-danger" title="Delete inappropriate flashcard">
+              <i class="fa-solid fa-trash"></i> Delete
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card card--pad text-center py-5">
+  <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--muted)">
+    <i class="fa-solid fa-clone"></i>
+  </div>
+  <h3>No Flashcards Found</h3>
+  <p class="muted small mb-0">No flashcards matched the search or filter criteria.</p>
+</div>
+{% endif %}
+{% endblock %}

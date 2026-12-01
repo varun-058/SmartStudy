@@ -1,0 +1,118 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{% platform_series 14 as series %}
+{% course_status_counts as status %}
+<div class="page-title"><div><h2>Platform overview</h2><p class="mb-0">Activity across learners, instructors and content.</p></div></div>
+
+<div class="kpis">
+  <div class="kpi"><span class="icon-tile"><i class="fa-solid fa-users"></i></span><div class="stat"><span class="stat__value" data-count="{{ total_users }}">{{ total_users }}</span><span class="stat__label">Total Users</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--blue"><i class="fa-solid fa-user-graduate"></i></span><div class="stat"><span class="stat__value" data-count="{{ total_learners }}">{{ total_learners }}</span><span class="stat__label">Learners</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-chalkboard-user"></i></span><div class="stat"><span class="stat__value" data-count="{{ total_instructors }}">{{ total_instructors }}</span><span class="stat__label">Instructors</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--green"><i class="fa-solid fa-book"></i></span><div class="stat"><span class="stat__value">{{ published_courses }}<small class="muted" style="font-size:var(--fs-sm)"> / {{ total_courses }}</small></span><span class="stat__label">Courses Live</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--purple"><i class="fa-solid fa-user-plus"></i></span><div class="stat"><span class="stat__value" data-count="{{ total_enrollments }}">{{ total_enrollments }}</span><span class="stat__label">Enrollments</span></div></div>
+  <div class="kpi"><span class="icon-tile icon-tile--rose"><i class="fa-solid fa-indian-rupee-sign"></i></span><div class="stat"><span class="stat__value">&#8377;{{ total_verified_revenue_inr|floatformat:2 }}</span><span class="stat__label">Verified Revenue</span></div></div>
+</div>
+
+<div class="split">
+  <section class="card" aria-labelledby="trend-h">
+    <div class="panel-head"><h3 id="trend-h">Last 14 days</h3><span class="small muted">Sign-ups and enrollments</span></div>
+    <div class="chart-box"><canvas id="trend" role="img" aria-label="Sign-ups and enrollments over the last 14 days"></canvas></div>
+  </section>
+  <section class="card" aria-labelledby="mix-h">
+    <div class="panel-head"><h3 id="mix-h">Course pipeline</h3></div>
+    <div class="chart-box"><canvas id="pipeline" role="img" aria-label="Courses by status"></canvas></div>
+  </section>
+</div>
+
+<div class="split">
+  <div class="stack" style="--stack:1.5rem">
+    <section class="card" aria-labelledby="q1-h">
+      <div class="panel-head"><h3 id="q1-h">Courses awaiting review</h3><a class="small" href="{% url 'admin_app:course_list' %}">All courses</a></div>
+      {% for c in pending_courses_list %}
+      <div class="queue-card">
+        <div><strong>{{ c.title }}</strong><div class="xs muted">by {{ c.instructor.get_full_display_name }} · {{ c.category.name|default:"Uncategorised" }}</div></div>
+        <div class="row"><a class="btn btn--sm" target="_blank" rel="noopener" href="{% url 'learner:course_detail' c.slug %}">Preview</a>
+          <form method="post" action="{% url 'admin_app:review_course' c.id %}">{% csrf_token %}<input type="hidden" name="action" value="publish"><button class="btn btn--sm btn--primary" data-confirm="Publish “{{ c.title }}” to the marketplace?" data-confirm-title="Publish course" data-confirm-ok="Publish">Approve &amp; publish</button></form></div>
+      </div>
+      {% empty %}<p class="small muted mb-0"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> No courses waiting.</p>{% endfor %}
+    </section>
+
+    <section class="card" aria-labelledby="q2-h">
+      <div class="panel-head"><h3 id="q2-h">Instructor applications</h3><a class="small" href="{% url 'admin_app:instructor_applications' %}">Review all</a></div>
+      {% for a in pending_apps %}
+      <div class="queue-card">
+        <div><strong>{{ a.user.get_full_display_name }}</strong><div class="xs muted">{{ a.expertise_area }} · {{ a.experience_years }} yr{{ a.experience_years|pluralize }}</div></div>
+        <a class="btn btn--sm btn--soft" href="{% url 'admin_app:instructor_applications' %}">Review</a>
+      </div>
+      {% empty %}<p class="small muted mb-0"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> No pending applications.</p>{% endfor %}
+    </section>
+  </div>
+
+  <div class="stack" style="--stack:1.5rem">
+    <section class="card" aria-labelledby="act-h">
+      <div class="panel-head"><h3 id="act-h">Recent activity</h3><a class="small" href="{% url 'admin_app:audit_logs' %}">Audit log</a></div>
+      {% for l in recent_logs %}
+      <div class="log-line"><span class="icon-tile icon-tile--blue" style="width:32px;height:32px;border-radius:10px;font-size:.75rem"><i class="fa-solid fa-bolt"></i></span><div><strong>{{ l.get_action_display }}</strong><div class="xs muted">{{ l.actor.username|default:"system" }}{% if l.target_repr %} · {{ l.target_repr|truncatechars:32 }}{% endif %}</div></div><time datetime="{{ l.timestamp|date:'c' }}">{{ l.timestamp|timesince }} ago</time></div>
+      {% empty %}<p class="small muted mb-0">No activity yet.</p>{% endfor %}
+    </section>
+
+    <section class="card" aria-labelledby="pay-h">
+      <div class="panel-head"><h3 id="pay-h">Recent verified payments</h3><a class="small" href="{% url 'admin_app:payment_list' %}">All payments</a></div>
+      {% for p in recent_transactions %}
+      <div class="row" style="padding:.5rem 0;justify-content:space-between;border-bottom:1px solid var(--border)">
+        <div>
+          <strong class="small">{{ p.learner.get_full_display_name }}</strong>
+          <div class="xs muted">{{ p.course.title|truncatechars:28 }}</div>
+        </div>
+        <div class="right">
+          <strong class="small" style="color:var(--success)">&#8377;{{ p.amount_inr|floatformat:2 }}</strong>
+          <div class="xs muted">{{ p.created_at|date:"M j" }}</div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="small muted mb-0">No transactions recorded yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="card" aria-labelledby="new-h">
+      <div class="panel-head"><h3 id="new-h">Newest members</h3><a class="small" href="{% url 'admin_app:user_list' %}">Manage</a></div>
+      {% for u in recent_users %}
+      <div class="row" style="padding:.5rem 0"><span class="avatar" style="--size:32px">{{ u|initials }}</span><div class="grow"><strong class="small">{{ u.username }}</strong><div class="xs muted">{{ u.get_role_display }}</div></div><span class="xs muted">{{ u.created_at|date:"M j" }}</span></div>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+
+{{ series|json_script:"series-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var s = JSON.parse(document.getElementById('series-data').textContent);
+  var css = SS.cssVar;
+  SS.chartDefaults();
+  var grid = function () { return { grid: { color: css('--border') }, border: { display: false } }; };
+  new Chart(document.getElementById('trend'), {
+    type: 'line',
+    data: { labels: s.labels, datasets: [
+      { label: 'Sign-ups', data: s.signups, borderColor: css('--primary'), backgroundColor: 'transparent', tension: .35, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5 },
+      { label: 'Enrollments', data: s.enrollments, borderColor: css('--accent'), backgroundColor: 'transparent', tension: .35, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: Object.assign({ beginAtZero: true, ticks: { precision: 0 } }, grid()) } }
+  });
+  new Chart(document.getElementById('pipeline'), {
+    type: 'doughnut',
+    data: { labels: ['Draft', 'In review', 'Published', 'Rejected', 'Archived'], datasets: [{ data: [{{ status.DRAFT }}, {{ status.SUBMITTED }}, {{ status.PUBLISHED }}, {{ status.REJECTED }}, {{ status.ARCHIVED }}], backgroundColor: [css('--border-strong'), css('--warning'), css('--success'), css('--danger'), css('--text-3')], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } } }
+  });
+})();
+</script>
+{% endblock %}

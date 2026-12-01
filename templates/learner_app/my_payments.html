@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}My Payments — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Billing</span>
+    <h1>My Payments</h1>
+    <p class="mb-0" style="max-width:640px">Every course purchase you've started, with its status and a receipt once the payment is confirmed.</p>
+  </div>
+
+  <div class="kpis mb-3">
+    <div class="kpi"><span class="icon-tile icon-tile--green"><i class="fa-solid fa-indian-rupee-sign"></i></span><div class="stat"><span class="stat__value">&#8377;{{ total_paid|floatformat:"-2" }}</span><span class="stat__label">Total paid</span></div></div>
+    <div class="kpi"><span class="icon-tile"><i class="fa-solid fa-receipt"></i></span><div class="stat"><span class="stat__value">{{ paid_count }}</span><span class="stat__label">Courses purchased</span></div></div>
+    <div class="kpi"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-list"></i></span><div class="stat"><span class="stat__value">{{ total_count }}</span><span class="stat__label">All transactions</span></div></div>
+  </div>
+
+  <section class="card">
+    <form method="get" class="table-tools" role="search" data-loading="Searching…">
+      <div class="row row--wrap">
+        <div class="input-icon" style="min-width:260px"><i class="fa-solid fa-magnifying-glass"></i><label class="sr-only" for="pq">Search payments</label><input class="input" id="pq" name="q" type="search" value="{{ search_query }}" placeholder="Course, receipt or reference…" style="min-height:40px"></div>
+        <label class="sr-only" for="ps">Status</label>
+        <select class="select select--sm" id="ps" name="status" style="min-height:40px" onchange="this.form.submit()">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn btn--primary btn--sm" type="submit">Apply</button>
+        {% if search_query or selected_status %}<a class="btn btn--ghost btn--sm" href="{% url 'learner:my_payments' %}">Clear</a>{% endif %}
+      </div>
+      <span class="small muted" aria-live="polite">{{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</span>
+    </form>
+
+    {% if payments %}
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr-only">Your payment history</caption>
+        <thead><tr><th scope="col">Course</th><th scope="col">Amount</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Reference</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {% for p in payments %}
+          <tr>
+            <td><strong>{{ p.course.title }}</strong></td>
+            <td class="nowrap">&#8377;{{ p.amount|floatformat:"-2" }} <span class="xs muted">{{ p.currency }}</span></td>
+            <td class="nowrap small">{% if p.paid_at %}{{ p.paid_at|date:"M j, Y" }}<div class="xs muted">{{ p.paid_at|date:"H:i" }}</div>{% else %}{{ p.created_at|date:"M j, Y" }}<div class="xs muted">{{ p.created_at|date:"H:i" }}</div>{% endif %}</td>
+            <td>
+              {% if p.status == 'PAID' %}<span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> {{ p.get_status_display }}</span>
+              {% elif p.status == 'FAILED' %}<span class="badge badge--danger"><i class="fa-solid fa-circle-xmark"></i> {{ p.get_status_display }}</span>
+              {% elif p.status == 'CANCELLED' %}<span class="badge badge--warning"><i class="fa-solid fa-ban"></i> {{ p.get_status_display }}</span>
+              {% elif p.status == 'REFUNDED' %}<span class="badge badge--info"><i class="fa-solid fa-rotate-left"></i> {{ p.get_status_display }}</span>
+              {% else %}<span class="badge"><i class="fa-solid fa-hourglass-half"></i> {{ p.get_status_display }}</span>{% endif %}
+            </td>
+            <td class="mono xs" style="max-width:200px;overflow-wrap:anywhere">{% if p.receipt_number %}{{ p.receipt_number }}{% else %}{{ p.razorpay_order_id }}{% endif %}</td>
+            <td class="right nowrap">
+              {% if p.status == 'PAID' %}
+              <a class="btn btn--sm btn--soft" href="{% url 'learner:payment_receipt' p.razorpay_order_id %}"><i class="fa-solid fa-receipt"></i> Receipt</a>
+              <a class="btn btn--sm btn--ghost" href="{% url 'learner:course_detail' p.course.slug %}">Open course</a>
+              {% else %}
+              <a class="btn btn--sm btn--ghost" href="{% url 'learner:payment_result' p.razorpay_order_id %}">View status</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/_pagination.html" %}
+    {% else %}
+    <div class="empty">
+      <div class="empty__icon"><i class="fa-solid fa-receipt"></i></div>
+      <h3>{% if search_query or selected_status %}No payments match{% else %}No payments yet{% endif %}</h3>
+      <p>{% if search_query or selected_status %}Try a different search or clear the filters.{% else %}When you buy a paid course, it will show up here with a receipt.{% endif %}</p>
+      <a class="btn btn--primary mt-1" href="{% if search_query or selected_status %}{% url 'learner:my_payments' %}{% else %}{% url 'learner:course_catalog' %}?access_type=PAID{% endif %}">{% if search_query or selected_status %}Clear filters{% else %}Browse paid courses{% endif %}</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

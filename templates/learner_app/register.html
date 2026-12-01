@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Create account — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+{% block body_class %}{% endblock %}
+{% block mobile_nav %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <section class="auth__art" aria-hidden="true">
+    <span class="eyebrow" style="color:#8ed8ff">Join free</span>
+    <h2>Start with a question, not a lecture.</h2>
+    <p>One account for every course, your revision queue, goals and portfolio.</p>
+    <ul>
+      <li><i class="fa-solid fa-flask"></i><span>Interactive practice with real feedback</span></li>
+      <li><i class="fa-solid fa-chart-line"></i><span>Progress you can actually see</span></li>
+      <li><i class="fa-solid fa-certificate"></i><span>Certificates you can share and verify</span></li>
+    </ul>
+  </section>
+  <section class="auth__form">
+    <div class="auth__box">
+      <div class="badge badge--primary mb-1"><i class="fa-solid fa-user-graduate"></i> Learner account</div>
+      <h1 style="font-size:var(--fs-2xl)">Create your account</h1>
+      <p>It takes less than a minute.</p>
+
+      <form method="post" id="reg-form" data-loading="Creating account…" class="field-group" novalidate>
+        {% csrf_token %}
+        <div class="field">
+          <label class="label" for="username">Username <span class="req">*</span></label>
+          <div class="input-icon"><i class="fa-regular fa-user"></i><input class="input" id="username" name="username" type="text" autocomplete="username" required autofocus value="{{ form_data.username }}"></div>
+        </div>
+        <div class="field">
+          <label class="label" for="email">Email <span class="req">*</span></label>
+          <div class="input-icon"><i class="fa-regular fa-envelope"></i><input class="input" id="email" name="email" type="email" autocomplete="email" required value="{{ form_data.email }}"></div>
+        </div>
+        <div class="field">
+          <label class="label" for="password">Password <span class="req">*</span></label>
+          <div class="input-icon"><i class="fa-solid fa-lock"></i><input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+          <div class="progress progress--sm" aria-hidden="true"><span id="pw-meter" style="--w:0%"></span></div>
+          <span class="help" id="pw-hint">At least 8 characters.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="confirm_password">Confirm password <span class="req">*</span></label>
+          <div class="input-icon"><i class="fa-solid fa-lock"></i><input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required></div>
+          <span class="form-error" id="pw-error" role="alert" hidden>Passwords don't match.</span>
+        </div>
+        <button class="btn btn--primary btn--lg btn--block mt-2" type="submit">Create account</button>
+      </form>
+
+      <div class="card card--flat card--pad-sm mt-3 center" style="background:var(--surface-2)">
+        <p class="small mb-1">Want to teach instead?</p>
+        <a class="btn btn--sm" href="{% url 'instructor_app:register' %}"><i class="fa-solid fa-chalkboard-user"></i> Register as an instructor</a>
+      </div>
+      <p class="center small mt-3 mb-0">Already have an account? <a href="{% url 'learner:login' %}"><strong>Sign in</strong></a></p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var f = document.getElementById('reg-form'), p = f.password, c = f.confirm_password, err = document.getElementById('pw-error');
+    f.addEventListener('submit', function (e) {
+      if (p.value !== c.value) { e.preventDefault(); e.stopImmediatePropagation(); err.hidden = false; c.classList.add('is-invalid', 'shake'); c.focus(); setTimeout(function () { c.classList.remove('shake'); }, 450); }
+    }, true);
+    c.addEventListener('input', function () { err.hidden = true; c.classList.remove('is-invalid'); });
+
+    var meter = document.getElementById('pw-meter'), hint = document.getElementById('pw-hint');
+    p.addEventListener('input', function () {
+      var v = p.value, s = 0;
+      if (v.length >= 8) s++; if (v.length >= 12) s++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++; if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) s++;
+      meter.style.setProperty('--w', (v ? Math.max(s, 1) * 25 : 0) + '%');
+      hint.textContent = !v ? 'At least 8 characters.' : ['Too short', 'Weak', 'Okay', 'Good', 'Strong'][v.length < 8 ? 0 : s];
+    });
+  })();
+</script>
+{% endblock %}

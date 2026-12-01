@@ -1,0 +1,70 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Attempts: {{ quiz.title }} — Instructor Studio{% endblock %}
+{% block page_title %}Quiz Attempts{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:quiz_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Quizzes
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Quiz Results &amp; Attempts</h2>
+    <p class="mb-0">{{ quiz.title }} · Course: <strong>{{ quiz.course.title }}</strong> · Passing Threshold: <strong>{{ quiz.pass_percentage }}%</strong></p>
+  </div>
+</div>
+
+<section class="card">
+  {% if attempts %}
+  <div class="table-wrap">
+    <table class="table" data-table data-page-size="10">
+      <thead>
+        <tr>
+          <th data-sort="text">Learner</th>
+          <th data-sort="num">Marks</th>
+          <th data-sort="num">Percentage</th>
+          <th data-sort="text">Result</th>
+          <th data-sort="num">Correct / Total</th>
+          <th data-sort="text">Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for att in attempts %}
+        <tr>
+          <td>
+            <div class="row">
+              <span class="avatar" style="--size:32px">{{ att.learner|initials }}</span>
+              <div>
+                <strong>{{ att.learner.get_full_display_name }}</strong>
+                <div class="xs muted">@{{ att.learner.username }}</div>
+              </div>
+            </div>
+          </td>
+          <td data-v="{{ att.marks_obtained }}"><strong>{{ att.marks_obtained }}</strong> / {{ att.total_marks }}</td>
+          <td data-v="{{ att.percentage }}"><strong>{{ att.percentage }}%</strong></td>
+          <td>
+            {% if att.passed %}
+              <span class="badge badge--success badge--dot">Passed</span>
+            {% else %}
+              <span class="badge badge--danger badge--dot">Failed</span>
+            {% endif %}
+          </td>
+          <td class="small">{{ att.correct_count }} / {{ att.quiz.questions.count }}</td>
+          <td class="xs muted">{{ att.started_at|date:"M j, Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-chart-simple"></i></div>
+    <h3>No attempts yet</h3>
+    <p>No learners have attempted this quiz yet.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

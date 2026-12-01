@@ -1,0 +1,68 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}{% if assignment %}Edit Peer Review Assignment{% else %}Create Peer Review Assignment{% endif %} — {{ course.title }}{% endblock %}
+
+{% block content %}
+<main id="main" class="p-8 max-w-4xl mx-auto">
+  <div class="mb-6">
+    <a href="{% url 'instructor_app:peer_review_assignment_list' course.id %}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">← Back to Peer Review List</a>
+    <h1 class="h2 mt-1">{% if assignment %}Edit Peer Review Assignment{% else %}Create Peer Review Assignment{% endif %}</h1>
+    <p class="text-sm text-muted">Course: {{ course.title }}</p>
+  </div>
+
+  <form method="POST" class="card p-6 space-y-5">
+    {% csrf_token %}
+    <div>
+      <label class="block text-sm font-semibold mb-1">Assignment Title *</label>
+      <input type="text" name="title" required class="input w-full text-sm" placeholder="e.g. Building a REST API Design Document" value="{{ assignment.title|default:'' }}">
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold mb-1">Instructions &amp; Problem Statement *</label>
+      <textarea name="instructions" rows="6" required class="input w-full text-sm" placeholder="Detail what the students should produce, guidelines, format, and edge cases to consider...">{{ assignment.instructions|default:'' }}</textarea>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-sm font-semibold mb-1">Reviews per Student</label>
+        <input type="number" name="reviews_required_per_student" min="1" max="10" class="input w-full text-sm" value="{{ assignment.reviews_required_per_student|default:2 }}">
+        <p class="text-xs text-muted mt-1">Number of peer submissions each student evaluates.</p>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Min Word Count</label>
+        <input type="number" name="min_word_count" min="10" max="2000" class="input w-full text-sm" value="{{ assignment.min_word_count|default:50 }}">
+        <p class="text-xs text-muted mt-1">Minimum words required in student submission.</p>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Deadline (Optional)</label>
+        <input type="datetime-local" name="deadline" class="input w-full text-sm" value="{{ assignment.deadline|date:'Y-m-d\TH:i' }}">
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold mb-1">Rubric Criteria (JSON)</label>
+      <textarea name="rubric_criteria" rows="5" class="input w-full font-mono text-xs" placeholder='[{"name": "Concept Understanding", "max_points": 40, "description": "Demonstrates clear grasp"}, {"name": "Implementation Quality", "max_points": 40, "description": "Robust and clean"}, {"name": "Clarity", "max_points": 20, "description": "Clear explanation"}]'>{% if assignment and assignment.rubric_criteria %}{{ assignment.rubric_criteria|json_script:"rubric-data" }}{{ assignment.rubric_criteria }}{% else %}[
+  {"name": "Concept Understanding", "max_points": 40, "description": "Demonstrates clear grasp of core concepts"},
+  {"name": "Implementation Quality", "max_points": 40, "description": "Code or solution is robust, clean, and well structured"},
+  {"name": "Clarity & Documentation", "max_points": 20, "description": "Explanation and notes are thorough and well presented"}
+]{% endif %}</textarea>
+      <p class="text-xs text-muted mt-1">List of rubric objects: <code>[{"name": "...", "max_points": 40, "description": "..."}]</code></p>
+    </div>
+
+    <div class="flex items-center gap-2 pt-2">
+      <input type="checkbox" id="is_active" name="is_active" class="form-checkbox text-indigo-600 rounded" {% if not assignment or assignment.is_active %}checked{% endif %}>
+      <label for="is_active" class="text-sm font-medium">Assignment is active and accepting submissions</label>
+    </div>
+
+    <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+      <a href="{% url 'instructor_app:peer_review_assignment_list' course.id %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        {% if assignment %}Save Changes{% else %}Create Assignment{% endif %}
+      </button>
+    </div>
+  </form>
+</main>
+{% endblock %}

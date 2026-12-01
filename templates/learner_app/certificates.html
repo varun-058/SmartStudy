@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}My Certificates — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <div class="page-head" style="padding-bottom:1rem">
+    <div class="row row--between row--wrap">
+      <div>
+        <span class="eyebrow">Achievements</span>
+        <h1>My Certificates</h1>
+        <p class="mb-0">Certificates are automatically issued when you complete all lessons in a course. Each certificate has a unique ID and verification registry entry.</p>
+      </div>
+      <div>
+        <a class="btn btn--soft btn--sm" href="{% url 'learner:certificate_verify_search' %}"><i class="fa-solid fa-magnifying-glass"></i> Verify Certificate ID</a>
+      </div>
+    </div>
+  </div>
+
+  {% if claimable %}
+  <div class="card card--highlight mb-3" role="region" aria-label="Certificates ready to claim">
+    <h2 style="font-size:var(--fs-md)"><i class="fa-solid fa-gift"></i> Ready to claim</h2>
+    {% for e in claimable %}
+    <div class="row row--between" style="padding:.5rem 0"><span>{{ e.course.title }}</span><button type="button" class="btn btn--primary btn--sm" data-claim="{% url 'learner:api_certificate_issue' e.course.id %}">Claim certificate</button></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if certificates %}
+  <div class="grid grid--auto" style="--min:320px">
+    {% for c in certificates %}
+    <article class="card card--hover">
+      <div class="row row--between mb-2">
+        <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-certificate"></i></span>
+        {% if c.is_revoked %}<span class="badge badge--danger"><i class="fa-solid fa-ban"></i> Revoked</span>{% else %}<span class="verified"><i class="fa-solid fa-circle-check"></i> Valid</span>{% endif %}
+      </div>
+      <h2 class="card__title" style="font-size:var(--fs-md)">{{ c.course.title }}</h2>
+      <div class="small muted mb-2">Issued {{ c.issued_at|date:"M j, Y" }} · Grade {{ c.grade_percentage|floatformat:0 }}%<br>ID <span class="mono">{{ c.certificate_code }}</span></div>
+      {% if c.is_revoked %}<p class="small" style="color:var(--danger)">{{ c.revocation_reason|default:"This certificate was revoked by an administrator." }}</p>{% endif %}
+      <div class="row row--wrap" style="gap:.5rem">
+        <a class="btn btn--primary btn--sm" href="{% url 'learner:certificate_verify' c.certificate_code %}"><i class="fa-solid fa-eye"></i> View</a>
+        {% if not c.is_revoked %}
+        <a class="btn btn--secondary btn--sm" href="{% url 'learner:certificate_download_pdf' c.certificate_code %}"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+        {% endif %}
+        <a class="btn btn--ghost btn--sm" href="{% url 'learner:course_detail' c.course.slug %}"><i class="fa-solid fa-book-open"></i> Course</a>
+        <button type="button" class="btn btn--sm btn--ghost" data-copy="{{ request.scheme }}://{{ request.get_host }}{% url 'learner:certificate_verify' c.certificate_code %}"><i class="fa-solid fa-link"></i> Link</button>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><div class="empty__icon"><i class="fa-solid fa-certificate"></i></div><h3>No certificates yet</h3><p>Complete all lessons in a course and your certificate appears here automatically.</p><a class="btn btn--primary mt-1" href="{% url 'learner:my_courses' %}">Go to my courses</a></div>
+  {% endif %}
+</div>
+{% endblock %}

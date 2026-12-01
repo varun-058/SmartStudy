@@ -1,0 +1,15 @@
+{# Server-side pagination. Usage: {% include "components/_pagination.html" with page_obj=page_obj query_string=query_string %} #}
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  <span class="small muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  <div class="pagination__pages">
+    {% if page_obj.has_previous %}<a class="page-link" rel="prev" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>{% else %}<span class="page-link is-disabled" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></span>{% endif %}
+    {% for n in page_obj.paginator.page_range %}
+      {% if n == page_obj.number %}<span class="page-link" aria-current="page">{{ n }}</span>
+      {% elif n == 1 or n == page_obj.paginator.num_pages or n >= page_obj.number|add:'-1' and n <= page_obj.number|add:'1' %}<a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ n }}">{{ n }}</a>
+      {% elif n == page_obj.number|add:'-2' or n == page_obj.number|add:'2' %}<span class="page-link is-disabled" aria-hidden="true">…</span>{% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}<a class="page-link" rel="next" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>{% else %}<span class="page-link is-disabled" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>{% endif %}
+  </div>
+</nav>
+{% endif %}

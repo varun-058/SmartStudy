@@ -1,0 +1,274 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+
+{% block title %}{{ course.title }} · Requirements &amp; Outcomes{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'instructor_app:course_curriculum' course.id %}" class="btn btn--sm btn--soft hide-sm">
+  <i class="fa-solid fa-arrow-left"></i> Curriculum
+</a>
+<a href="{% url 'learner:course_detail' course.slug %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft hide-sm">
+  <i class="fa-solid fa-eye"></i> Learner View
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card card--flat card--pad-sm" style="padding-bottom:1.25rem">
+  {% include "components/_course_journey.html" with course=course current=6 %}
+</div>
+
+<div class="row row--between mb-3" style="align-items:flex-start;flex-wrap:wrap;gap:1rem">
+  <div>
+    <h2 style="margin:0;font-size:var(--fs-xl)"><i class="fa-solid fa-list-check"></i> Course Requirements &amp; Learning Outcomes</h2>
+    <p class="muted" style="margin:.35rem 0 0">
+      Help prospective learners evaluate whether this course matches their existing knowledge and learning goals.
+    </p>
+  </div>
+</div>
+
+<form method="post" class="stack" style="--stack:1.5rem" id="requirements-form">
+  {% csrf_token %}
+
+  <!-- 1. What You Will Learn (Learning Outcomes) -->
+  <div class="card card--pad-lg">
+    <div class="row row--between mb-2">
+      <div>
+        <h3 style="margin:0;font-size:var(--fs-lg)"><i class="fa-solid fa-graduation-cap" style="color:var(--primary)"></i> What You Will Learn</h3>
+        <span class="xs muted">List the key practical skills, concepts, or applications learners will master after completing the course.</span>
+      </div>
+      <span class="badge" id="badge-outcomes">{{ outcomes|length }} outcome{{ outcomes|length|pluralize }}</span>
+    </div>
+
+    <!-- Quick Item Add Input -->
+    <div class="row mb-3" style="gap:.5rem">
+      <input type="text" id="add-outcome-text" class="input" placeholder="e.g. Understand Python fundamentals, Build Django web applications" style="flex:1">
+      <button type="button" class="btn btn--primary" id="btn-add-outcome"><i class="fa-solid fa-plus"></i> Add Outcome</button>
+    </div>
+
+    <!-- Items List -->
+    <div id="list-outcomes" class="stack mb-3" style="--stack:.5rem">
+      {% for o in outcomes %}
+      <div class="card card--flat card--pad-xs row row--between req-item" data-category="outcome" data-index="{{ forloop.counter0 }}" style="background:var(--bg);border:1px solid var(--border);padding:.6rem .85rem">
+        <div class="row" style="gap:.6rem;flex:1">
+          <i class="fa-solid fa-check" style="color:var(--success)"></i>
+          <span class="req-text" style="font-size:var(--fs-sm)">{{ o }}</span>
+        </div>
+        <div class="row" style="gap:.35rem">
+          <button type="button" class="btn btn--xs btn--ghost btn-edit-item" title="Edit outcome"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="btn btn--xs btn--ghost btn-delete-item" style="color:var(--danger)" title="Remove outcome"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      {% empty %}
+      <div class="muted xs empty-placeholder" style="padding:.5rem 0">No learning outcomes added yet. Add at least 3-4 key learning goals.</div>
+      {% endfor %}
+    </div>
+
+    <!-- Hidden Raw Textarea for Form Submit Sync -->
+    <textarea class="textarea" id="learning_outcomes" name="learning_outcomes" style="display:none">{{ course.learning_outcomes }}</textarea>
+  </div>
+
+  <!-- 2. Prerequisites -->
+  <div class="card card--pad-lg">
+    <div class="row row--between mb-2" style="flex-wrap:wrap;gap:.5rem">
+      <div>
+        <h3 style="margin:0;font-size:var(--fs-lg)"><i class="fa-solid fa-list-check" style="color:var(--primary)"></i> Prerequisites &amp; Prior Knowledge</h3>
+        <span class="xs muted">Specify what learners should know before taking the course (e.g. programming skills, tools, or math).</span>
+      </div>
+      <div class="row" style="gap:.5rem">
+        <button type="button" class="btn btn--sm btn--soft" id="btn-preset-beginner"><i class="fa-solid fa-circle-check"></i> Set: No Prior Experience Required</button>
+        <span class="badge" id="badge-prereqs">{{ prerequisites|length }} requirement{{ prerequisites|length|pluralize }}</span>
+      </div>
+    </div>
+
+    <!-- Quick Item Add Input -->
+    <div class="row mb-3" style="gap:.5rem">
+      <input type="text" id="add-prereq-text" class="input" placeholder="e.g. Basic Python knowledge, Familiarity with HTML and CSS, Basic mathematics" style="flex:1">
+      <button type="button" class="btn btn--primary" id="btn-add-prereq"><i class="fa-solid fa-plus"></i> Add Prerequisite</button>
+    </div>
+
+    <!-- Items List -->
+    <div id="list-prereqs" class="stack mb-3" style="--stack:.5rem">
+      {% for p in prerequisites %}
+      <div class="card card--flat card--pad-xs row row--between req-item" data-category="prerequisite" data-index="{{ forloop.counter0 }}" style="background:var(--bg);border:1px solid var(--border);padding:.6rem .85rem">
+        <div class="row" style="gap:.6rem;flex:1">
+          <i class="fa-solid fa-circle-info" style="color:var(--primary)"></i>
+          <span class="req-text" style="font-size:var(--fs-sm)">{{ p }}</span>
+        </div>
+        <div class="row" style="gap:.35rem">
+          <button type="button" class="btn btn--xs btn--ghost btn-edit-item" title="Edit prerequisite"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="btn btn--xs btn--ghost btn-delete-item" style="color:var(--danger)" title="Remove prerequisite"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      {% empty %}
+      <div class="muted xs empty-placeholder" style="padding:.5rem 0">No prerequisites specified. Learners will see that no prior experience is required.</div>
+      {% endfor %}
+    </div>
+
+    <!-- Hidden Raw Textarea for Form Submit Sync -->
+    <textarea class="textarea" id="prerequisites" name="prerequisites" style="display:none">{{ course.prerequisites }}</textarea>
+  </div>
+
+  <!-- 3. Who This Course Is For (Target Audience) -->
+  <div class="card card--pad-lg">
+    <div class="row row--between mb-2">
+      <div>
+        <h3 style="margin:0;font-size:var(--fs-lg)"><i class="fa-solid fa-user-group" style="color:var(--primary)"></i> Who This Course Is For</h3>
+        <span class="xs muted">Describe the target learner personas, career stages, or student profiles.</span>
+      </div>
+      <span class="badge" id="badge-audience">{{ target_audience|length }} persona{{ target_audience|length|pluralize }}</span>
+    </div>
+
+    <!-- Quick Item Add Input -->
+    <div class="row mb-3" style="gap:.5rem">
+      <input type="text" id="add-audience-text" class="input" placeholder="e.g. Beginners learning Python, Developers wanting to learn Django" style="flex:1">
+      <button type="button" class="btn btn--primary" id="btn-add-audience"><i class="fa-solid fa-plus"></i> Add Persona</button>
+    </div>
+
+    <!-- Items List -->
+    <div id="list-audience" class="stack mb-3" style="--stack:.5rem">
+      {% for a in target_audience %}
+      <div class="card card--flat card--pad-xs row row--between req-item" data-category="audience" data-index="{{ forloop.counter0 }}" style="background:var(--bg);border:1px solid var(--border);padding:.6rem .85rem">
+        <div class="row" style="gap:.6rem;flex:1">
+          <i class="fa-solid fa-user-check" style="color:var(--muted)"></i>
+          <span class="req-text" style="font-size:var(--fs-sm)">{{ a }}</span>
+        </div>
+        <div class="row" style="gap:.35rem">
+          <button type="button" class="btn btn--xs btn--ghost btn-edit-item" title="Edit audience"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="btn btn--xs btn--ghost btn-delete-item" style="color:var(--danger)" title="Remove audience"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      {% empty %}
+      <div class="muted xs empty-placeholder" style="padding:.5rem 0">No target audience personas added yet.</div>
+      {% endfor %}
+    </div>
+
+    <!-- Hidden Raw Textarea for Form Submit Sync -->
+    <textarea class="textarea" id="target_audience" name="target_audience" style="display:none">{{ course.target_audience }}</textarea>
+  </div>
+
+  <div class="row row--between" style="padding-top:.5rem">
+    <a href="{% url 'instructor_app:course_curriculum' course.id %}" class="btn btn--ghost">Cancel</a>
+    <button type="submit" class="btn btn--primary btn--lg"><i class="fa-solid fa-check"></i> Save Requirements &amp; Outcomes</button>
+  </div>
+</form>
+
+<script>
+(function() {
+  const courseId = {{ course.id }};
+  const apiUrl = "{% url 'instructor_app:api_course_requirement_action' course.id %}";
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+  function syncTextareas() {
+    ['outcome', 'prerequisite', 'audience'].forEach(category => {
+      let listId = category === 'outcome' ? 'list-outcomes' : (category === 'prerequisite' ? 'list-prereqs' : 'list-audience');
+      let taId = category === 'outcome' ? 'learning_outcomes' : (category === 'prerequisite' ? 'prerequisites' : 'target_audience');
+      let items = Array.from(document.querySelectorAll('#' + listId + ' .req-text')).map(el => el.textContent.trim());
+      document.getElementById(taId).value = items.join('\n');
+    });
+  }
+
+  function attachItemEvents(row, category) {
+    const editBtn = row.querySelector('.btn-edit-item');
+    const delBtn = row.querySelector('.btn-delete-item');
+    const textSpan = row.querySelector('.req-text');
+
+    editBtn.onclick = function() {
+      const current = textSpan.textContent.trim();
+      const updated = prompt('Edit ' + category + ':', current);
+      if (updated !== null && updated.trim()) {
+        textSpan.textContent = updated.trim();
+        syncTextareas();
+      }
+    };
+
+    delBtn.onclick = function() {
+      row.remove();
+      syncTextareas();
+    };
+  }
+
+  function addItem(category, text) {
+    if (!text || !text.trim()) return;
+    const cleanText = text.trim();
+    let listId = category === 'outcome' ? 'list-outcomes' : (category === 'prerequisite' ? 'list-prereqs' : 'list-audience');
+    const container = document.getElementById(listId);
+
+    // Remove empty placeholder if present
+    const placeholder = container.querySelector('.empty-placeholder');
+    if (placeholder) placeholder.remove();
+
+    const row = document.createElement('div');
+    row.className = 'card card--flat card--pad-xs row row--between req-item';
+    row.style.background = 'var(--bg)';
+    row.style.border = '1px solid var(--border)';
+    row.style.padding = '.6rem .85rem';
+    row.setAttribute('data-category', category);
+
+    let iconClass = category === 'outcome' ? 'fa-solid fa-check' : (category === 'prerequisite' ? 'fa-solid fa-circle-info' : 'fa-solid fa-user-check');
+    let iconColor = category === 'outcome' ? 'var(--success)' : (category === 'prerequisite' ? 'var(--primary)' : 'var(--muted)');
+
+    row.innerHTML = `
+      <div class="row" style="gap:.6rem;flex:1">
+        <i class="${iconClass}" style="color:${iconColor}"></i>
+        <span class="req-text" style="font-size:var(--fs-sm)">${cleanText}</span>
+      </div>
+      <div class="row" style="gap:.35rem">
+        <button type="button" class="btn btn--xs btn--ghost btn-edit-item" title="Edit"><i class="fa-solid fa-pen"></i></button>
+        <button type="button" class="btn btn--xs btn--ghost btn-delete-item" style="color:var(--danger)" title="Remove"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    `;
+
+    attachItemEvents(row, category);
+    container.appendChild(row);
+    syncTextareas();
+  }
+
+  // Setup existing items
+  document.querySelectorAll('.req-item').forEach(row => {
+    attachItemEvents(row, row.getAttribute('data-category'));
+  });
+
+  // Buttons for adding items
+  document.getElementById('btn-add-outcome').onclick = function() {
+    const input = document.getElementById('add-outcome-text');
+    addItem('outcome', input.value);
+    input.value = '';
+    input.focus();
+  };
+  document.getElementById('add-outcome-text').onkeydown = function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-add-outcome').click(); }
+  };
+
+  document.getElementById('btn-add-prereq').onclick = function() {
+    const input = document.getElementById('add-prereq-text');
+    addItem('prerequisite', input.value);
+    input.value = '';
+    input.focus();
+  };
+  document.getElementById('add-prereq-text').onkeydown = function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-add-prereq').click(); }
+  };
+
+  document.getElementById('btn-add-audience').onclick = function() {
+    const input = document.getElementById('add-audience-text');
+    addItem('audience', input.value);
+    input.value = '';
+    input.focus();
+  };
+  document.getElementById('add-audience-text').onkeydown = function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-add-audience').click(); }
+  };
+
+  document.getElementById('btn-preset-beginner').onclick = function() {
+    const container = document.getElementById('list-prereqs');
+    container.innerHTML = '';
+    addItem('prerequisite', 'No prior experience required.');
+  };
+
+  document.getElementById('requirements-form').onsubmit = function() {
+    syncTextareas();
+  };
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}Section Assessment · {{ module.title }}{% endblock %}
+{% block page_title %}Section Assessment{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Section Assessment: “{{ module.title }}”</h2>
+    <p class="mb-0">Configure the comprehensive end-of-section evaluation for learners.</p>
+  </div>
+  <a class="btn btn--ghost" href="{% url 'instructor_app:course_curriculum' module.course.id %}">
+    <i class="fa-solid fa-arrow-left"></i> Back to curriculum
+  </a>
+</div>
+
+<form method="post" data-loading="Saving assessment…" class="stack" style="--stack:1.5rem">
+  {% csrf_token %}
+  <section class="card card--pad-lg">
+    <h3>Assessment Settings</h3>
+    <div class="field-group mt-2">
+      <div class="field">
+        <label class="label" for="title">Assessment Title <span class="req">*</span></label>
+        <input class="input" id="title" name="title" required maxlength="255"
+               value="{{ assessment.title|default:'' }}" placeholder="e.g. End of Section 1 Mastery Quiz">
+      </div>
+      <div class="field">
+        <label class="label" for="instructions">Instructions & Guidance</label>
+        <textarea class="textarea" id="instructions" name="instructions" rows="4"
+                  placeholder="Explain what is evaluated, rules, and passing criteria...">{{ assessment.instructions|default:'' }}</textarea>
+      </div>
+      <div class="grid grid--2">
+        <div class="field">
+          <label class="label" for="passing_percentage">Passing Score (%)</label>
+          <input class="input" type="number" id="passing_percentage" name="passing_percentage"
+                 min="1" max="100" value="{{ assessment.passing_percentage|default:70 }}">
+          <p class="help">Minimum grade percentage required to pass this assessment.</p>
+        </div>
+        <div class="field">
+          <label class="label" for="time_limit_minutes">Time Limit (Minutes)</label>
+          <input class="input" type="number" id="time_limit_minutes" name="time_limit_minutes"
+                 min="5" max="300" value="{{ assessment.time_limit_minutes|default:30 }}">
+          <p class="help">Duration allotted for completing the assessment.</p>
+        </div>
+      </div>
+      <div class="field mt-2">
+        <label class="checkbox-label" style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+          <input type="checkbox" name="is_active" {% if assessment.is_active %}checked{% endif %}>
+          <span><strong>Enable Assessment</strong> (Required for section completion)</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions mt-3">
+    <button class="btn btn--primary" type="submit">
+      <i class="fa-solid fa-check"></i> Save Section Assessment
+    </button>
+    <a class="btn btn--ghost" href="{% url 'instructor_app:course_curriculum' module.course.id %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

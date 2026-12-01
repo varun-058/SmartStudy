@@ -1,0 +1,267 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+
+{% block title %}{{ course.title }} · Resource Library{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'instructor_app:course_curriculum' course.id %}" class="btn btn--sm btn--soft hide-sm">
+  <i class="fa-solid fa-arrow-left"></i> Curriculum
+</a>
+<button type="button" class="btn btn--sm btn--primary" data-modal-open="upload-resource-dialog">
+  <i class="fa-solid fa-cloud-arrow-up"></i> Upload Resource
+</button>
+<a href="{% url 'learner:course_resources' course.slug %}" target="_blank" rel="noopener" class="btn btn--sm hide-sm">
+  <i class="fa-solid fa-eye"></i> Learner View
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card card--flat card--pad-sm" style="padding-bottom:1.25rem">
+  {% include "components/_course_journey.html" with course=course current=6 %}
+</div>
+
+<!-- Resource KPI Cards -->
+<div class="kpis" style="margin-bottom:1.5rem">
+  <div class="kpi">
+    <div class="kpi__label"><i class="fa-solid fa-folder-open"></i> Total Resources</div>
+    <div class="kpi__val">{{ stats.total_count }}</div>
+    <div class="kpi__sub">Files available in course</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi__label"><i class="fa-solid fa-download"></i> Total Downloads</div>
+    <div class="kpi__val">{{ stats.total_downloads }}</div>
+    <div class="kpi__sub">Downloaded by learners</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi__label"><i class="fa-solid fa-hard-drive"></i> Storage Used</div>
+    <div class="kpi__val">{{ stats.formatted_size }}</div>
+    <div class="kpi__sub">Uploaded materials size</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi__label"><i class="fa-solid fa-shapes"></i> File Breakdown</div>
+    <div class="kpi__val" style="font-size:var(--fs-md);padding-top:.4rem">
+      <span class="badge" title="PDFs"><i class="fa-solid fa-file-pdf"></i> {{ stats.pdf_count }}</span>
+      <span class="badge" title="Slides"><i class="fa-solid fa-file-powerpoint"></i> {{ stats.slide_count }}</span>
+      <span class="badge" title="Docs"><i class="fa-solid fa-file-word"></i> {{ stats.doc_count }}</span>
+      <span class="badge" title="Sheets"><i class="fa-solid fa-file-excel"></i> {{ stats.sheet_count }}</span>
+      <span class="badge" title="Archives"><i class="fa-solid fa-file-zipper"></i> {{ stats.archive_count }}</span>
+    </div>
+    <div class="kpi__sub">Distribution across formats</div>
+  </div>
+</div>
+
+<!-- Filters and Search Toolbar -->
+<div class="card card--pad-md" style="margin-bottom:1.5rem">
+  <form method="get" class="row row--between" style="flex-wrap:wrap;gap:1rem">
+    <div class="row" style="flex:1;min-width:260px;gap:.6rem">
+      <input type="text" name="q" value="{{ search_query }}" class="input" placeholder="Search by title, description, or filename..." style="flex:1">
+      <button type="submit" class="btn btn--sm btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+      {% if search_query or current_type != 'all' or current_module %}
+      <a href="{% url 'instructor_app:course_resource_list' course.id %}" class="btn btn--sm btn--ghost" title="Clear Filters">Reset</a>
+      {% endif %}
+    </div>
+
+    <div class="row" style="gap:.6rem;flex-wrap:wrap">
+      <!-- File Type Filter -->
+      <select name="type" class="select select--sm" onchange="this.form.submit()">
+        <option value="all" {% if current_type == 'all' %}selected{% endif %}>All Types</option>
+        <option value="pdf" {% if current_type == 'pdf' %}selected{% endif %}>PDF Documents</option>
+        <option value="ppt" {% if current_type == 'ppt' %}selected{% endif %}>Presentations (PPT/PPTX)</option>
+        <option value="doc" {% if current_type == 'doc' %}selected{% endif %}>Word Documents (DOC/DOCX)</option>
+        <option value="xls" {% if current_type == 'xls' %}selected{% endif %}>Spreadsheets (XLS/XLSX/CSV)</option>
+        <option value="zip" {% if current_type == 'zip' %}selected{% endif %}>Archives (ZIP/TAR)</option>
+        <option value="image" {% if current_type == 'image' %}selected{% endif %}>Images (PNG/JPG/WEBP)</option>
+        <option value="txt" {% if current_type == 'txt' %}selected{% endif %}>Text & Notes (TXT/MD)</option>
+      </select>
+
+      <!-- Module Filter -->
+      <select name="module" class="select select--sm" onchange="this.form.submit()">
+        <option value="">All Modules</option>
+        {% for m in modules %}
+        <option value="{{ m.id }}" {% if current_module == m.id|stringformat:"s" %}selected{% endif %}>M{{ m.order }}: {{ m.title|truncatechars:35 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+<!-- Resources Table -->
+{% if resources %}
+<div class="card card--pad-sm">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:40px"></th>
+          <th>Resource Title &amp; Description</th>
+          <th>Associated Scope</th>
+          <th>File Details</th>
+          <th>Downloads</th>
+          <th>Uploaded</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in resources %}
+        <tr>
+          <td style="text-align:center;font-size:1.25rem">
+            <i class="{{ r.file_icon_class }}" style="color:var(--primary)"></i>
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:var(--fs-base)">{{ r.title }}</div>
+            {% if r.description %}
+            <div class="xs muted" style="margin-top:.2rem;max-width:380px">{{ r.description|truncatechars:120 }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.lesson %}
+            <span class="badge badge--soft" title="{{ r.lesson.title }}">
+              <i class="fa-solid fa-book-open"></i> M{{ r.lesson.module.order }}.L{{ r.lesson.order }}: {{ r.lesson.title|truncatechars:25 }}
+            </span>
+            {% elif r.module %}
+            <span class="badge badge--soft" title="{{ r.module.title }}">
+              <i class="fa-solid fa-layer-group"></i> Module {{ r.module.order }}: {{ r.module.title|truncatechars:25 }}
+            </span>
+            {% else %}
+            <span class="badge"><i class="fa-solid fa-globe"></i> Course-wide</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="xs"><strong>{{ r.file_name|default:"Resource File" }}</strong></div>
+            <div class="xs muted">{{ r.file_type|upper }} · {{ r.formatted_size }}</div>
+          </td>
+          <td>
+            <span class="badge badge--outline"><i class="fa-solid fa-download"></i> {{ r.download_count }}</span>
+          </td>
+          <td>
+            <span class="xs muted">{{ r.created_at|date:"M d, Y" }}</span>
+          </td>
+          <td style="text-align:right">
+            <div class="row" style="justify-content:flex-end;gap:.4rem">
+              {% if r.is_previewable %}
+              <a href="{% url 'instructor_app:preview_lesson_resource' r.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--ghost" title="Preview in browser">
+                <i class="fa-solid fa-eye"></i>
+              </a>
+              {% endif %}
+              <a href="{% url 'instructor_app:download_lesson_resource' r.id %}" class="btn btn--sm btn--ghost" title="Download file">
+                <i class="fa-solid fa-download"></i>
+              </a>
+              <a href="{% url 'instructor_app:course_resource_edit' r.id %}" class="btn btn--sm btn--ghost" title="Edit resource">
+                <i class="fa-solid fa-pen"></i>
+              </a>
+              <form method="post" action="{% url 'instructor_app:lesson_resource_delete' r.id %}" style="display:inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--sm btn--ghost" style="color:var(--danger)"
+                  data-confirm="Are you sure you want to delete the resource “{{ r.title }}”? This action cannot be undone."
+                  data-confirm-title="Delete Resource" data-confirm-ok="Delete">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card card--pad-lg text-center" style="padding:3.5rem 1.5rem">
+  <div style="font-size:3rem;color:var(--muted);margin-bottom:1rem">
+    <i class="fa-solid fa-folder-open"></i>
+  </div>
+  <h3 style="margin-bottom:.5rem">No Learning Resources Found</h3>
+  {% if search_query or current_type != 'all' or current_module %}
+  <p class="muted" style="max-width:480px;margin:0 auto 1.5rem">
+    No resources matched your filter criteria. Try resetting your search query or selecting "All Types".
+  </p>
+  <a href="{% url 'instructor_app:course_resource_list' course.id %}" class="btn btn--sm btn--soft">Reset Filters</a>
+  {% else %}
+  <p class="muted" style="max-width:480px;margin:0 auto 1.5rem">
+    Enhance your course by providing downloadable lecture slides, cheat sheets, code templates, exercise datasets, and supplementary reading.
+  </p>
+  <button type="button" class="btn btn--primary" data-modal-open="upload-resource-dialog">
+    <i class="fa-solid fa-cloud-arrow-up"></i> Upload Your First Resource
+  </button>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Upload Resource Modal Dialog -->
+<div class="modal" id="upload-resource-dialog" aria-hidden="true" role="dialog" aria-labelledby="upload-res-title">
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__dialog card card--pad-lg" style="max-width:560px;width:100%">
+    <div class="row row--between mb-3">
+      <h3 id="upload-res-title" style="margin:0"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Course Resource</h3>
+      <button type="button" class="btn btn--sm btn--ghost" data-modal-close aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <form method="post" action="{% url 'instructor_app:course_resource_upload' course.id %}" enctype="multipart/form-data" class="stack" style="--stack:1rem">
+      {% csrf_token %}
+      
+      <div>
+        <label class="label" for="res-title">Resource Title <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="res-title" name="title" class="input" placeholder="e.g. Algorithmic Patterns Cheat Sheet, Module 1 Slide Deck" required>
+      </div>
+
+      <div>
+        <label class="label" for="res-desc">Description (Optional)</label>
+        <textarea id="res-desc" name="description" class="textarea" rows="2" placeholder="Briefly describe what this resource contains and how learners should use it..."></textarea>
+      </div>
+
+      <div>
+        <label class="label" for="res-file">File Attachment <span style="color:var(--danger)">*</span></label>
+        <input type="file" id="res-file" name="resource_file" class="input" required>
+        <div class="xs muted" style="margin-top:.35rem">
+          Supported formats: <strong>PDF, PPT, PPTX, DOC, DOCX, TXT, XLS, XLSX, ZIP, PNG, JPG</strong>. Max 50 MB.
+        </div>
+      </div>
+
+      <div>
+        <label class="label" for="res-module">Associated Module (Optional)</label>
+        <select id="res-module" name="module_id" class="select" onchange="filterLessonOptions(this.value)">
+          <option value="">Course-wide Resource (General)</option>
+          {% for m in modules %}
+          <option value="{{ m.id }}">Module {{ m.order }}: {{ m.title }}</option>
+          {% endfor %}
+        </select>
+        <div class="xs muted" style="margin-top:.35rem">Associate with a specific module, or leave blank for a course-wide resource.</div>
+      </div>
+
+      <div id="lesson-selector-wrap">
+        <label class="label" for="res-lesson">Associated Lesson (Optional)</label>
+        <select id="res-lesson" name="lesson_id" class="select">
+          <option value="">None (Module-level resource)</option>
+          {% for m in modules %}
+            {% for l in m.lessons.all %}
+            <option value="{{ l.id }}" data-module="{{ m.id }}">M{{ m.order }}.L{{ l.order }}: {{ l.title }}</option>
+            {% endfor %}
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row row--between" style="margin-top:1.25rem">
+        <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn--primary"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Resource</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function filterLessonOptions(moduleId) {
+  const lessonSelect = document.getElementById('res-lesson');
+  if (!lessonSelect) return;
+  const options = lessonSelect.querySelectorAll('option[data-module]');
+  options.forEach(opt => {
+    if (!moduleId || opt.getAttribute('data-module') === moduleId) {
+      opt.style.display = '';
+    } else {
+      opt.style.display = 'none';
+      if (opt.selected) opt.selected = false;
+    }
+  });
+}
+</script>
+{% endblock %}

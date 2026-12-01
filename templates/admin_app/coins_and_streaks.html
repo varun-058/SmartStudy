@@ -1,0 +1,280 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block title %}Learner Coins &amp; Daily Streaks{% endblock %}
+{% block page_title %}Coins &amp; Daily Streaks{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2><i class="fa-solid fa-coins"></i> Learner Coins &amp; Daily Streaks Governance</h2>
+    <p class="mb-0">Monitor learner coin balances, track consecutive study streaks, audit transactions, and execute manual adjustments.</p>
+  </div>
+</div>
+
+<!-- Platform Level KPI Cards -->
+<div class="grid grid--4 mb-4" style="gap: 1rem;">
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(245, 158, 11, 0.12); color: #d97706;">
+      <i class="fa-solid fa-coins"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ total_coins_distributed }}</span>
+      <span class="stat-card__lbl">Total Coins Distributed</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+      <i class="fa-solid fa-vault"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ current_circulating_coins }}</span>
+      <span class="stat-card__lbl">Current Circulating Balance</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(249, 115, 22, 0.12); color: #ea580c;">
+      <i class="fa-solid fa-fire"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ active_streaks_count }}</span>
+      <span class="stat-card__lbl">Active Daily Streaks</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(59, 130, 246, 0.12); color: #2563eb;">
+      <i class="fa-solid fa-medal"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ milestones_awarded_count }}</span>
+      <span class="stat-card__lbl">Milestones Unlocked</span>
+    </div>
+  </div>
+</div>
+
+<div class="split" style="grid-template-columns: 1.6fr 1.4fr; gap: 1.5rem; align-items: start;">
+  <!-- Left Column: Learner Balances & Search -->
+  <div class="stack" style="--stack: 1.25rem;">
+    <section class="card">
+      <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+        <div>
+          <h3 class="mb-0">Learners &amp; Streaks</h3>
+          <span class="small muted">Ranked by coin balance and active streak</span>
+        </div>
+        <form method="get" class="row" style="gap:0.5rem;">
+          <input type="text" name="q" value="{{ q }}" placeholder="Search learner..." class="form-input" style="padding:0.35rem 0.6rem;font-size:0.875rem;max-width:180px;">
+          <button type="submit" class="btn btn--sm btn--primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+          {% if q %}<a href="{% url 'admin_app:admin_coins_and_streaks' %}" class="btn btn--sm btn--ghost" title="Clear filter"><i class="fa-solid fa-xmark"></i></a>{% endif %}
+        </form>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="table" style="font-size:0.875rem;">
+          <thead>
+            <tr>
+              <th>Learner</th>
+              <th style="text-align:right;">Coins</th>
+              <th style="text-align:center;">Streak</th>
+              <th style="text-align:center;">Best</th>
+              <th style="text-align:center;">Active Days</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for learner in page_obj %}
+              <tr {% if selected_learner and selected_learner.id == learner.id %}style="background:rgba(59,130,246,0.06);"{% endif %}>
+                <td>
+                  <strong>{{ learner.get_full_name|default:learner.username }}</strong>
+                  <div class="xs muted">@{{ learner.username }} &bull; {{ learner.email }}</div>
+                </td>
+                <td style="text-align:right;font-weight:700;color:#d97706;">
+                  <i class="fa-solid fa-coins"></i> {{ learner.learner_profile.coin_balance|default:0 }}
+                </td>
+                <td style="text-align:center;">
+                  {% if learner.streak and learner.streak.current_streak_days %}
+                    <span class="badge" style="background:rgba(249,115,22,0.15);color:#ea580c;font-weight:700;">
+                      <i class="fa-solid fa-fire"></i> {{ learner.streak.current_streak_days }}d
+                    </span>
+                  {% else %}
+                    <span class="muted">0</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:center;" class="muted">
+                  {{ learner.streak.longest_streak_days|default:0 }}d
+                </td>
+                <td style="text-align:center;" class="muted">
+                  {{ learner.streak.total_active_days|default:0 }}
+                </td>
+                <td style="text-align:right;white-space:nowrap;">
+                  <a href="?learner_id={{ learner.id }}{% if q %}&q={{ q }}{% endif %}" class="btn btn--xs btn--soft" title="Inspect Ledger">
+                    <i class="fa-solid fa-list-check"></i>
+                  </a>
+                  <button type="button" class="btn btn--xs btn--primary" onclick="setAdjustLearner('{{ learner.id }}', '{{ learner.username|escapejs }}', '{{ learner.learner_profile.coin_balance|default:0 }}')" title="Adjust Coins">
+                    <i class="fa-solid fa-sliders"></i>
+                  </button>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" class="text-center muted" style="padding:2rem;">
+                  No learners found matching "{{ q }}".
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+        <div style="display:flex;justify-content:center;gap:0.5rem;padding:0.75rem 0;" class="small">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}" class="btn btn--xs btn--ghost">&laquo; Prev</a>
+          {% endif %}
+          <span class="muted" style="align-self:center;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}" class="btn btn--xs btn--ghost">Next &raquo;</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Configured Streak Milestones -->
+    <section class="card">
+      <div class="panel-head">
+        <h3 class="mb-0"><i class="fa-solid fa-award"></i> Configured Streak Milestones</h3>
+      </div>
+      <div class="grid grid--3" style="--gap:0.75rem;">
+        {% for days, info in streak_milestones_config.items %}
+          <div style="padding:0.6rem 0.75rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-size:0.75rem;">+{{ info.coins }} coins</span>
+              <i class="fa-solid {{ info.badge }}" style="color:{{ info.color }};"></i>
+            </div>
+            <div class="font-bold small mt-1">{{ info.title }}</div>
+            <div class="xs muted">{{ days }} Consecutive Days</div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- Right Column: Auditable Adjustment & Transaction Ledger -->
+  <div class="stack" style="--stack: 1.25rem;">
+    <!-- Manual Coin Adjustment Card -->
+    <section class="card" id="adjustment-card" style="border-top:3px solid var(--primary);">
+      <div class="panel-head">
+        <h3 class="mb-0"><i class="fa-solid fa-sliders"></i> Auditable Coin Adjustment</h3>
+      </div>
+      <p class="small muted mb-3">Add or deduct coins for a specific learner. Every adjustment is recorded in the immutable audit ledger.</p>
+
+      <form id="adjust-form" method="post" action="{% url 'admin_app:admin_adjust_coins' 0 %}">
+        {% csrf_token %}
+        <div class="form-group mb-2">
+          <label class="small font-bold" for="adjust-learner-label">Target Learner</label>
+          <div id="selected-learner-display" class="small" style="padding:0.4rem 0.6rem;background:var(--surface-sunken);border-radius:6px;border:1px solid var(--border);">
+            {% if selected_learner %}
+              <strong>@{{ selected_learner.username }}</strong> ({{ selected_learner.get_full_name|default:selected_learner.email }}) &bull; Current: {{ selected_learner.learner_profile.coin_balance|default:0 }} coins
+            {% else %}
+              <span class="muted">Select a learner from the table on the left</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="small font-bold" for="adjust-amount">Adjustment Amount (+ to add, - to deduct)</label>
+          <input type="number" id="adjust-amount" name="amount" class="form-input" placeholder="e.g. 50 or -20" required style="width:100%;">
+          <span class="xs muted">Coin balance cannot drop below zero.</span>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="small font-bold" for="adjust-reason">Audit Reason / Description</label>
+          <input type="text" id="adjust-reason" name="description" class="form-input" placeholder="e.g. Exceptional community contribution" required style="width:100%;">
+        </div>
+
+        <button type="submit" id="adjust-submit-btn" class="btn btn--primary btn--sm" {% if not selected_learner %}disabled{% endif %}>
+          <i class="fa-solid fa-check"></i> Execute Adjustment
+        </button>
+      </form>
+    </section>
+
+    <!-- Recent Platform Coin Ledger -->
+    <section class="card">
+      <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 class="mb-0"><i class="fa-solid fa-clock-rotate-left"></i> Coin Ledger Audit</h3>
+          {% if selected_learner %}
+            <span class="small" style="color:var(--primary);">Filtered for @{{ selected_learner.username }}</span>
+          {% else %}
+            <span class="small muted">Showing recent platform activity</span>
+          {% endif %}
+        </div>
+        {% if selected_learner %}
+          <a href="{% url 'admin_app:admin_coins_and_streaks' %}" class="btn btn--xs btn--ghost">Show All</a>
+        {% endif %}
+      </div>
+
+      <div style="overflow-x:auto;max-height:480px;overflow-y:auto;">
+        <table class="table" style="font-size:0.8rem;">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Learner</th>
+              <th>Description</th>
+              <th style="text-align:right;">Amount</th>
+              <th style="text-align:right;">After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in recent_transactions %}
+              <tr>
+                <td class="xs muted" style="white-space:nowrap;">{{ tx.created_at|date:"M j H:i" }}</td>
+                <td><strong>@{{ tx.learner.username }}</strong></td>
+                <td>{{ tx.description }}</td>
+                <td style="text-align:right;white-space:nowrap;">
+                  {% if tx.amount > 0 %}
+                    <span style="color:#059669;font-weight:700;">+{{ tx.amount }}</span>
+                  {% elif tx.amount < 0 %}
+                    <span style="color:#dc2626;font-weight:700;">{{ tx.amount }}</span>
+                  {% else %}
+                    <span class="muted">0</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:right;font-weight:600;">
+                  {{ tx.balance_after }}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-center muted" style="padding:1.5rem;">
+                  No coin transactions recorded yet.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+function setAdjustLearner(id, username, balance) {
+  const form = document.getElementById('adjust-form');
+  form.action = "{% url 'admin_app:admin_adjust_coins' 999999 %}".replace('999999', id);
+  const display = document.getElementById('selected-learner-display');
+  display.innerHTML = `<strong>@${username}</strong> &bull; Current Balance: <strong>${balance}</strong> coins`;
+  document.getElementById('adjust-submit-btn').removeAttribute('disabled');
+  document.getElementById('adjust-amount').focus();
+  document.getElementById('adjustment-card').scrollIntoView({ behavior: 'smooth' });
+}
+{% if selected_learner %}
+document.addEventListener('DOMContentLoaded', function() {
+  setAdjustLearner('{{ selected_learner.id }}', '{{ selected_learner.username|escapejs }}', '{{ selected_learner.learner_profile.coin_balance|default:0 }}');
+});
+{% endif %}
+</script>
+{% endblock %}

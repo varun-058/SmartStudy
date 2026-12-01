@@ -1,0 +1,407 @@
+{% extends 'base.html' %}
+{% load static ss_tags %}
+
+{% block title %}Perks Catalogue &amp; Items — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section">
+  <!-- Page Header -->
+  <div class="page-title mb-4" style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1.5rem;">
+    <div>
+      <span class="eyebrow"><i class="fa-solid fa-gift"></i> Rewards &amp; Personalization</span>
+      <h1 class="mb-1">Virtual Perks Catalogue</h1>
+      <p class="muted mb-0">Redeem your hard-earned study coins to customize your learning profile, interface themes, and study session tools.</p>
+    </div>
+    <!-- Live Coin Balance Card -->
+    <div class="card" style="padding: 0.85rem 1.4rem; display: flex; align-items: center; gap: 1rem; border-top: 3px solid #f59e0b; background: var(--surface);">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(245, 158, 11, 0.15); color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 1.35rem;">
+        <i class="fa-solid fa-coins"></i>
+      </div>
+      <div>
+        <span class="xs muted font-bold uppercase tracking-wider" style="display:block;">Available Coins</span>
+        <span class="font-bold" style="font-size: 1.4rem; color: #d97706;" id="live-coin-balance">{{ coin_balance }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div class="tabs-nav mb-4" style="display: flex; gap: 0.75rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; flex-wrap: wrap;">
+    <button type="button" class="btn btn--sm btn--primary tab-filter-btn" data-target="all">
+      <i class="fa-solid fa-border-all mr-1"></i> All Perks
+    </button>
+    <button type="button" class="btn btn--sm btn--ghost tab-filter-btn" data-target="PROFILE">
+      <i class="fa-solid fa-user-pen mr-1"></i> Profile Customization
+    </button>
+    <button type="button" class="btn btn--sm btn--ghost tab-filter-btn" data-target="THEME">
+      <i class="fa-solid fa-palette mr-1"></i> Interface Themes
+    </button>
+    <button type="button" class="btn btn--sm btn--ghost tab-filter-btn" data-target="EXPERIENCE">
+      <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Learning Experience
+    </button>
+    <button type="button" class="btn btn--sm btn--ghost tab-filter-btn" data-target="MY_PERKS" style="margin-left: auto;">
+      <i class="fa-solid fa-box-open mr-1"></i> My Unlocked Perks ({{ my_perks|length }})
+    </button>
+  </div>
+
+  <!-- Messages Feedback Alert (AJAX + Django) -->
+  <div id="perk-alert-box" style="display: none;" class="mb-4"></div>
+
+  <!-- CATALOGUE SECTIONS -->
+  <div id="catalogue-container">
+    {% for cat in catalog %}
+      <div class="category-section mb-5" data-category="{{ cat.key }}">
+        <div class="section-head section-head--row mb-3">
+          <div>
+            <h2 style="font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem;" class="mb-1">
+              <i class="fa-solid {{ cat.icon }} text-primary"></i> {{ cat.label }}
+            </h2>
+            <p class="small muted mb-0">Unlock unique {{ cat.label|lower }} with your study coins.</p>
+          </div>
+          <span class="badge badge--neutral">{{ cat.perks|length }} perk{{ cat.perks|length|pluralize }}</span>
+        </div>
+
+        <div class="grid grid--3" style="--gap: 1.25rem;">
+          {% for perk in cat.perks %}
+            <div class="card perk-card {% if perk.is_owned %}is-unlocked{% endif %} {% if perk.is_active %}is-active{% endif %}" 
+                 id="perk-card-{{ perk.id }}"
+                 style="display: flex; flex-direction: column; justify-content: space-between; position: relative; border-radius: var(--r-md); transition: transform 0.2s ease, box-shadow 0.2s ease; {% if perk.is_active %}border-color: {{ perk.accent_color|default:'var(--primary)' }}; box-shadow: 0 0 0 2px {{ perk.accent_color|default:'var(--primary)' }};{% endif %}">
+              
+              <!-- Card Top Preview -->
+              <div>
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem;">
+                  <!-- Icon & Visual Preview -->
+                  <div class="perk-preview-box" 
+                       style="width: 54px; height: 54px; border-radius: 14px; background: {{ perk.accent_color|default:'#5b4bf5' }}18; color: {{ perk.accent_color|default:'#5b4bf5' }}; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; border: 1.5px solid {{ perk.accent_color|default:'#5b4bf5' }}40;">
+                    <i class="fa-solid {{ perk.icon_class|default:'fa-gift' }}"></i>
+                  </div>
+
+                  <!-- Badges / Status Pills -->
+                  <div style="text-align: right;">
+                    {% if perk.is_active %}
+                      <span class="badge badge--success" style="font-size: 0.75rem; font-weight: 700;">
+                        <i class="fa-solid fa-circle-check mr-1"></i> Active
+                      </span>
+                    {% elif perk.is_owned %}
+                      <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 0.75rem; font-weight: 600;">
+                        <i class="fa-solid fa-lock-open mr-1"></i> Unlocked
+                      </span>
+                    {% else %}
+                      <span class="badge badge--secondary" style="font-size: 0.75rem;">
+                        <i class="fa-solid fa-lock mr-1"></i> Locked
+                      </span>
+                    {% endif %}
+
+                    {% if perk.is_reusable %}
+                      <div class="xs muted mt-1">Reusable Perk</div>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <!-- Info -->
+                <h3 style="font-size: 1.05rem; margin-bottom: 0.35rem;">{{ perk.name }}</h3>
+                <p class="small muted" style="min-height: 40px; margin-bottom: 0.75rem; line-height: 1.45;">
+                  {{ perk.description }}
+                </p>
+
+                <!-- Customization Slot Tag -->
+                {% if perk.customization_slot != 'NONE' %}
+                  <div class="mb-2">
+                    <span class="badge badge--soft xs" style="color: var(--text-2);">
+                      Slot: {{ perk.customization_slot }}
+                    </span>
+                  </div>
+                {% endif %}
+              </div>
+
+              <!-- Card Bottom Actions & Price -->
+              <div class="pt-3 mt-2" style="border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+                <div>
+                  <span class="xs muted font-bold uppercase" style="display: block;">Price</span>
+                  <span class="font-bold" style="color: #d97706; font-size: 1.1rem;">
+                    <i class="fa-solid fa-coins"></i> {{ perk.coin_price }}
+                  </span>
+                </div>
+
+                <!-- Action Button Group -->
+                <div id="perk-actions-{{ perk.id }}">
+                  {% if not perk.is_owned or perk.is_reusable %}
+                    <button type="button" 
+                            class="btn btn--sm btn--primary redeem-btn" 
+                            data-perk-id="{{ perk.id }}"
+                            data-perk-name="{{ perk.name }}"
+                            data-perk-price="{{ perk.coin_price }}"
+                            data-is-reusable="{% if perk.is_reusable %}true{% else %}false{% endif %}">
+                      <i class="fa-solid fa-cart-shopping mr-1"></i>
+                      {% if perk.is_reusable and perk.is_owned %}Buy Again{% else %}Unlock{% endif %}
+                    </button>
+                  {% endif %}
+
+                  {% if perk.is_owned and perk.customization_slot != 'NONE' %}
+                    {% if perk.is_active %}
+                      <button type="button" 
+                              class="btn btn--sm btn--outline toggle-btn" 
+                              data-perk-id="{{ perk.id }}"
+                              data-action="deactivate">
+                        <i class="fa-solid fa-power-off mr-1"></i> Deactivate
+                      </button>
+                    {% else %}
+                      <button type="button" 
+                              class="btn btn--sm btn--soft toggle-btn" 
+                              data-perk-id="{{ perk.id }}"
+                              data-action="activate">
+                        <i class="fa-solid fa-wand-magic mr-1"></i> Equip
+                      </button>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </div>
+
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- MY UNLOCKED PERKS VIEW (FILTERABLE SECTION) -->
+  <div id="my-perks-section" style="display: none;" class="mb-5">
+    <div class="section-head section-head--row mb-3">
+      <div>
+        <h2 style="font-size: 1.25rem;"><i class="fa-solid fa-box-open text-primary mr-1"></i> My Unlocked Perks</h2>
+        <p class="small muted mb-0">Manage and switch between your equipped profile frames, themes, and timer skins.</p>
+      </div>
+      <span class="badge badge--success">{{ my_perks|length }} Item{{ my_perks|length|pluralize }} Owned</span>
+    </div>
+
+    {% if my_perks %}
+      <div class="table-wrap card">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Perk &amp; Details</th>
+              <th>Category</th>
+              <th>Slot</th>
+              <th>Unlocked On</th>
+              <th>Purchases</th>
+              <th>State</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lp in my_perks %}
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: {{ lp.perk.accent_color|default:'#5b4bf5' }}20; color: {{ lp.perk.accent_color|default:'#5b4bf5' }}; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+                      <i class="fa-solid {{ lp.perk.icon_class|default:'fa-gift' }}"></i>
+                    </div>
+                    <div>
+                      <strong>{{ lp.perk.name }}</strong>
+                      <div class="xs muted">{{ lp.perk.description|truncatechars:65 }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="badge badge--neutral">{{ lp.perk.get_category_display }}</span></td>
+                <td><code>{{ lp.perk.customization_slot }}</code></td>
+                <td>{{ lp.unlocked_at|date:"M d, Y" }}</td>
+                <td>{{ lp.purchase_count }}</td>
+                <td>
+                  {% if lp.is_active %}
+                    <span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> Active</span>
+                  {% else %}
+                    <span class="badge badge--secondary">Inactive</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: right;">
+                  {% if lp.perk.customization_slot != 'NONE' %}
+                    {% if lp.is_active %}
+                      <button type="button" class="btn btn--xs btn--outline toggle-btn" data-perk-id="{{ lp.perk.id }}" data-action="deactivate">
+                        Deactivate
+                      </button>
+                    {% else %}
+                      <button type="button" class="btn btn--xs btn--primary toggle-btn" data-perk-id="{{ lp.perk.id }}" data-action="activate">
+                        Equip
+                      </button>
+                    {% endif %}
+                  {% else %}
+                    <span class="xs muted">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card empty">
+        <div class="empty__icon"><i class="fa-solid fa-gift"></i></div>
+        <h3>No Perks Unlocked Yet</h3>
+        <p class="muted">Explore the catalogue above and spend your study coins on profile frames and interface themes!</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Fair Play & Rules Notice -->
+  <div class="card card--subtle" style="padding: 1rem 1.25rem; border-left: 4px solid var(--primary);">
+    <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+      <i class="fa-solid fa-shield-halved text-primary" style="font-size: 1.25rem; margin-top: 0.15rem;"></i>
+      <div>
+        <strong style="font-size: 0.95rem;">Fair Play &amp; Academic Integrity Policy</strong>
+        <p class="small muted mb-0 mt-1">
+          SmartStudy virtual perks are purely visual customization enhancements. Coins are earned exclusively through genuine educational activities (completing lessons, quizzes, assignments, and streaks). Perks do not unlock test answers or grant unfair advantages.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation Modal for Unlock -->
+<div id="unlock-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+  <div class="card" style="max-width: 440px; width: 90%; padding: 1.75rem; box-shadow: var(--shadow-xl); border-radius: var(--r-lg);">
+    <div style="text-align: center; margin-bottom: 1.25rem;">
+      <div style="width: 58px; height: 58px; border-radius: 16px; background: rgba(245, 158, 11, 0.15); color: #d97706; display: inline-flex; align-items: center; justify-content: center; font-size: 1.75rem; margin-bottom: 0.75rem;">
+        <i class="fa-solid fa-coins"></i>
+      </div>
+      <h3 id="modal-perk-title" style="margin-bottom: 0.25rem;">Confirm Coin Redemption</h3>
+      <p class="small muted mb-0" id="modal-perk-desc">Spend your coins to unlock this perk.</p>
+    </div>
+
+    <div style="background: var(--surface-2); padding: 0.85rem 1rem; border-radius: var(--r-md); margin-bottom: 1.5rem; text-align: center;">
+      <span class="xs muted uppercase font-bold" style="display: block;">Deduction Amount</span>
+      <span class="font-bold" style="font-size: 1.5rem; color: #d97706;" id="modal-perk-price">50 coins</span>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+      <button type="button" class="btn btn--outline" id="modal-cancel-btn">Cancel</button>
+      <button type="button" class="btn btn--primary" id="modal-confirm-btn">
+        <i class="fa-solid fa-check mr-1"></i> Unlock Now
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const alertBox = document.getElementById('perk-alert-box');
+  const coinBalanceEl = document.getElementById('live-coin-balance');
+  const unlockModal = document.getElementById('unlock-modal');
+  let pendingPerkId = null;
+
+  function showAlert(message, type = 'success') {
+    alertBox.style.display = 'block';
+    alertBox.className = 'alert alert--' + type + ' mb-4';
+    alertBox.innerHTML = '<i class="fa-solid fa-' + (type === 'success' ? 'circle-check' : 'triangle-exclamation') + ' mr-2"></i>' + message;
+    alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Tabs filtering
+  const filterBtns = document.querySelectorAll('.tab-filter-btn');
+  const sections = document.querySelectorAll('.category-section');
+  const myPerksSec = document.getElementById('my-perks-section');
+  const catContainer = document.getElementById('catalogue-container');
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      filterBtns.forEach(b => {
+        b.classList.remove('btn--primary');
+        b.classList.add('btn--ghost');
+      });
+      this.classList.remove('btn--ghost');
+      this.classList.add('btn--primary');
+
+      const target = this.getAttribute('data-target');
+      if (target === 'MY_PERKS') {
+        catContainer.style.display = 'none';
+        myPerksSec.style.display = 'block';
+      } else {
+        catContainer.style.display = 'block';
+        myPerksSec.style.display = 'none';
+        sections.forEach(sec => {
+          if (target === 'all' || sec.getAttribute('data-category') === target) {
+            sec.style.display = 'block';
+          } else {
+            sec.style.display = 'none';
+          }
+        });
+      }
+    });
+  });
+
+  // Modal handlers
+  document.querySelectorAll('.redeem-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      pendingPerkId = this.getAttribute('data-perk-id');
+      const name = this.getAttribute('data-perk-name');
+      const price = this.getAttribute('data-perk-price');
+
+      document.getElementById('modal-perk-title').textContent = 'Unlock ' + name;
+      document.getElementById('modal-perk-price').textContent = price + ' coins';
+      unlockModal.style.display = 'flex';
+    });
+  });
+
+  document.getElementById('modal-cancel-btn').addEventListener('click', function() {
+    unlockModal.style.display = 'none';
+    pendingPerkId = null;
+  });
+
+  document.getElementById('modal-confirm-btn').addEventListener('click', function() {
+    if (!pendingPerkId) return;
+    const perkId = pendingPerkId;
+    unlockModal.style.display = 'none';
+
+    fetch('/api/perks/' + perkId + '/redeem/', {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(res => res.json().then(data => ({ status: res.status, ok: res.ok, data })))
+    .then(({ ok, data }) => {
+      if (ok && data.status === 'success') {
+        showAlert(data.message, 'success');
+        if (data.new_coin_balance !== undefined) {
+          coinBalanceEl.textContent = data.new_coin_balance;
+        }
+        setTimeout(() => window.location.reload(), 1200);
+      } else {
+        showAlert(data.message || 'Redemption failed.', 'danger');
+      }
+    })
+    .catch(err => {
+      showAlert('Network error while redeeming perk.', 'danger');
+    });
+  });
+
+  // Equip / Deactivate handlers
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const perkId = this.getAttribute('data-perk-id');
+      const action = this.getAttribute('data-action');
+
+      fetch('/api/perks/' + perkId + '/toggle/', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfToken,
+          'Content-Type': 'application/json'
+        }
+      })
+      .then(res => res.json().then(data => ({ status: res.status, ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (ok && data.status === 'success') {
+          showAlert(data.message, 'success');
+          setTimeout(() => window.location.reload(), 800);
+        } else {
+          showAlert(data.message || 'Action failed.', 'danger');
+        }
+      })
+      .catch(err => {
+        showAlert('Network error updating perk.', 'danger');
+      });
+    });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Edit Subcategory: {{ subcategory.name }}{% endblock %}
+{% block page_title %}Edit Subcategory{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Edit Subcategory</h2>
+    <p class="mb-0">Modify subcategory name, parent category, or marketplace visibility.</p>
+  </div>
+  <a href="{% url 'admin_app:categories' %}" class="btn btn--soft"><i class="fa-solid fa-arrow-left"></i> Back to Categories</a>
+</div>
+
+<div class="split" style="grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+  <section class="card">
+    <form method="post" class="field-group" data-loading="Saving…">
+      {% csrf_token %}
+      <div class="field">
+        <label class="label" for="category_id">Parent Category <span class="req">*</span></label>
+        <select class="select" id="category_id" name="category_id" required>
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if subcategory.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label" for="name">Subcategory Name <span class="req">*</span></label>
+        <input class="input" id="name" name="name" required maxlength="100" value="{{ subcategory.name }}">
+      </div>
+
+      <div class="field">
+        <label class="label" for="description">Description</label>
+        <textarea class="textarea" id="description" name="description" rows="3" style="min-height:90px">{{ subcategory.description }}</textarea>
+      </div>
+
+      <div class="field">
+        <label class="checkbox-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="checkbox" name="is_active" {% if subcategory.is_active %}checked{% endif %}>
+          <span><strong>Active &amp; Visible</strong> (Available for course tagging and learner browsing)</span>
+        </label>
+      </div>
+
+      <div class="row mt-3" style="gap: 0.75rem;">
+        <button class="btn btn--primary" type="submit"><i class="fa-solid fa-check"></i> Save Subcategory</button>
+        <a href="{% url 'admin_app:categories' %}" class="btn btn--soft">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h3>Subcategory Stats</h3>
+    <ul class="stats-list mt-2" style="list-style: none; padding: 0; display: grid; gap: 0.75rem;">
+      <li class="row row--between" style="padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">
+        <span class="muted">Parent Category:</span>
+        <strong>{{ subcategory.category.name }}</strong>
+      </li>
+      <li class="row row--between" style="padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">
+        <span class="muted">Total Courses:</span>
+        <strong>{{ subcategory.total_course_count }}</strong>
+      </li>
+      <li class="row row--between" style="padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">
+        <span class="muted">Published Courses:</span>
+        <strong>{{ subcategory.published_course_count }}</strong>
+      </li>
+      <li class="row row--between">
+        <span class="muted">Slug:</span>
+        <code>{{ subcategory.slug }}</code>
+      </li>
+    </ul>
+
+    <hr class="my-3">
+    <h4>Safety Rules</h4>
+    <p class="small muted">
+      Subcategories containing courses cannot be deleted. If you no longer want instructors to assign courses to this subcategory, deactivate it.
+    </p>
+  </section>
+</div>
+{% endblock %}

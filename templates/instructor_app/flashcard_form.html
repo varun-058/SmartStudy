@@ -1,0 +1,116 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}{% if card %}Edit Flashcard{% else %}Create Flashcard{% endif %} — Instructor Studio{% endblock %}
+{% block page_title %}{% if card %}Edit Flashcard{% else %}Create New Flashcard{% endif %}{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:flashcard_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Flashcards
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container container--narrow">
+  <div class="page-title">
+    <div>
+      <h2>{% if card %}Edit Flashcard{% else %}Create New Flashcard{% endif %}</h2>
+      <p class="mb-0">Add active recall flashcards to help enrolled learners master course concepts.</p>
+    </div>
+  </div>
+
+  <form method="POST" class="card card--pad stack" style="--stack:1.25rem">
+    {% csrf_token %}
+
+    <div class="field">
+      <label class="label" for="course_id">Course <span class="req">*</span></label>
+      <select id="course_id" name="course_id" required class="select">
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if card and card.course_id == c.id %}selected{% elif selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="module_id">Associated Module (Optional)</label>
+      <select id="module_id" name="module_id" class="select">
+        <option value="">— No specific module —</option>
+        {% for m in modules %}
+        <option value="{{ m.id }}" data-course="{{ m.course_id }}" {% if card and card.module_id == m.id %}selected{% endif %}>{{ m.course.title }} · {{ m.title }}</option>
+        {% endfor %}
+      </select>
+      <span class="field-hint">Organize flashcards by a specific course module.</span>
+    </div>
+
+    <div class="field">
+      <label class="label" for="lesson_id">Associated Lesson (Optional)</label>
+      <select id="lesson_id" name="lesson_id" class="select">
+        <option value="">— No specific lesson —</option>
+        {% for l in lessons %}
+        <option value="{{ l.id }}" data-course="{{ l.module.course_id }}" data-module="{{ l.module_id }}" {% if card and card.lesson_id == l.id %}selected{% endif %}>{{ l.module.title }} · {{ l.title }}</option>
+        {% endfor %}
+      </select>
+      <span class="field-hint">Attaching to a lesson allows learners to revise it directly from the lesson player.</span>
+    </div>
+
+    <div class="field">
+      <label class="label" for="topic">Topic / Category Tag (Optional)</label>
+      <input type="text" id="topic" name="topic" class="input" placeholder="e.g. Asynchronous Python, CSS Grid, SQL Joins" value="{{ card.topic|default:'' }}">
+    </div>
+
+    <div class="field">
+      <label class="label" for="front">Question or Concept Prompt (Front Side) <span class="req">*</span></label>
+      <textarea id="front" name="front" rows="3" required class="input" placeholder="e.g. What is the difference between synchronous and asynchronous execution?">{{ card.front|default:'' }}</textarea>
+      <span class="field-hint">This is what the learner sees first before tapping to reveal the answer.</span>
+    </div>
+
+    <div class="field">
+      <label class="label" for="back">Answer or Explanation (Back Side) <span class="req">*</span></label>
+      <textarea id="back" name="back" rows="5" required class="input" placeholder="e.g. Synchronous execution blocks the current thread until complete, whereas asynchronous execution allows other tasks to continue while awaiting I/O.">{{ card.back|default:'' }}</textarea>
+      <span class="field-hint">Revealed when the learner flips the card. Supports Markdown.</span>
+    </div>
+
+    <div class="field">
+      <label class="label" for="code_snippet">Code Snippet (Optional)</label>
+      <textarea id="code_snippet" name="code_snippet" rows="3" class="input" style="font-family:monospace;font-size:var(--fs-sm);" placeholder="Optional example code snippet">{{ card.code_snippet|default:'' }}</textarea>
+    </div>
+
+    <div class="row row--between pt-2" style="border-top:1px solid var(--border)">
+      <a href="{% url 'instructor_app:flashcard_list' %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        <i class="fa-solid fa-check"></i> {% if card %}Update Flashcard{% else %}Save Flashcard{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var courseSelect = document.getElementById('course_id');
+  var moduleSelect = document.getElementById('module_id');
+  var lessonSelect = document.getElementById('lesson_id');
+
+  function filterDropdowns() {
+    var cId = courseSelect.value;
+    if (moduleSelect) {
+      Array.from(moduleSelect.options).forEach(function (opt) {
+        if (!opt.value) return;
+        opt.hidden = opt.getAttribute('data-course') !== cId;
+      });
+    }
+    if (lessonSelect) {
+      Array.from(lessonSelect.options).forEach(function (opt) {
+        if (!opt.value) return;
+        opt.hidden = opt.getAttribute('data-course') !== cId;
+      });
+    }
+  }
+
+  if (courseSelect) {
+    courseSelect.addEventListener('change', filterDropdowns);
+    filterDropdowns();
+  }
+});
+</script>
+{% endblock %}

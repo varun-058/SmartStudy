@@ -1,0 +1,346 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Flashcards — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight" data-page="flashcards"
+     data-deck-create-url="{% url 'learner:api_flashcard_deck_create' %}"
+     data-card-add-url="{% url 'learner:api_flashcard_add' 0 %}"
+     data-card-update-url="{% url 'learner:api_flashcard_update' 0 %}"
+     data-card-delete-url="{% url 'learner:api_flashcard_delete' 0 %}"
+     data-deck-delete-url="{% url 'learner:api_flashcard_deck_delete' 0 %}"
+     data-personal-card-create-url="{% url 'learner:personal_flashcard_create' %}">
+
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Active Recall</span>
+    <div class="row row--between row--wrap">
+      <div>
+        <h1 class="mb-0">Flashcards</h1>
+        <p class="mt-1 mb-0 muted">Practice active recall with personal flashcards and instructor-curated course cards.</p>
+      </div>
+      <div class="row row--wrap mt-1">
+        <a class="btn" href="{% url 'learner:revision_center' %}">
+          <i class="fa-solid fa-rotate"></i> Revision Dashboard
+        </a>
+        <a class="btn" href="{% url 'learner:revision_session' %}">
+          <i class="fa-solid fa-play"></i> Start Revision
+        </a>
+        <button type="button" class="btn btn--primary" data-modal-open="personal-card-dialog">
+          <i class="fa-solid fa-plus"></i> New Personal Flashcard
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div data-tabs class="tabs mb-3" role="tablist" aria-label="Flashcards tabs">
+    <button class="tab" role="tab" id="tab-personal" aria-controls="panel-personal" aria-selected="true">
+      <i class="fa-solid fa-user-pen mr-1"></i> Personal Flashcards ({{ personal_flashcards.count }})
+    </button>
+    <button class="tab" role="tab" id="tab-course" aria-controls="panel-course" aria-selected="false" tabindex="-1">
+      <i class="fa-solid fa-graduation-cap mr-1"></i> Course Flashcards ({{ course_flashcards.count }})
+    </button>
+    <button class="tab" role="tab" id="tab-decks" aria-controls="panel-decks" aria-selected="false" tabindex="-1">
+      <i class="fa-solid fa-layer-group mr-1"></i> Custom Decks ({{ decks|length }})
+    </button>
+  </div>
+
+  {# ---------------- 1. PERSONAL FLASHCARDS PANEL ---------------- #}
+  <div class="tab-panel" role="tabpanel" id="panel-personal" aria-labelledby="tab-personal">
+    <div class="row row--between mb-2">
+      <div>
+        <h2 style="font-size:var(--fs-lg)" class="mb-0">My Personal Flashcards</h2>
+        <p class="small muted mb-0">Private flashcards created by you. Only you can see and review these cards.</p>
+      </div>
+      <button type="button" class="btn btn--sm btn--primary" data-modal-open="personal-card-dialog">
+        <i class="fa-solid fa-plus"></i> Add Personal Card
+      </button>
+    </div>
+
+    {% if personal_flashcards %}
+    <div class="grid grid--auto" style="--min:280px">
+      {% for card in personal_flashcards %}
+      <article class="fcard" data-card="{{ card.id }}" data-front="{{ card.front }}" data-back="{{ card.back }}" data-topic="{{ card.topic }}" data-code="{{ card.code_snippet }}" data-hint="{{ card.hint }}">
+        <div class="row row--between" style="gap:.5rem; margin-bottom:.5rem">
+          <span class="fcard__label"><i class="fa-solid fa-lock xs mr-1"></i> Personal</span>
+          {% if card.course %}
+          <span class="badge badge--ghost small">{{ card.course.title|truncatechars:20 }}</span>
+          {% endif %}
+          {% if card.topic %}
+          <span class="badge badge--soft small">{{ card.topic }}</span>
+          {% endif %}
+        </div>
+
+        <p class="fcard__text font-bold">{{ card.front }}</p>
+        {% if card.code_snippet %}
+        <pre class="code mb-2" style="font-size:var(--fs-xs)"><code>{{ card.code_snippet }}</code></pre>
+        {% endif %}
+
+        <details class="mb-2">
+          <summary class="small font-medium text-primary" style="cursor:pointer">Show answer</summary>
+          <div class="mt-1 small lesson-body">{{ card.back|md }}</div>
+          {% if card.hint %}
+          <p class="xs muted mt-1 mb-0"><strong>Hint:</strong> {{ card.hint }}</p>
+          {% endif %}
+        </details>
+
+        <div class="row row--between mt-auto pt-1" style="border-top:1px solid var(--border)">
+          <div class="xs muted">
+            {% if card.progresses.first and card.progresses.first.last_reviewed_at %}
+            Reviewed {{ card.progresses.first.last_reviewed_at|date:"M d" }}
+            {% else %}
+            Due for review
+            {% endif %}
+          </div>
+          <div class="row" style="gap:.25rem">
+            <button type="button" class="btn btn--sm btn--ghost" data-edit-card="{{ card.id }}" title="Edit card">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button type="button" class="btn btn--sm btn--ghost text-danger" data-delete-card="{{ card.id }}" title="Delete card">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card card--pad text-center py-5">
+      <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--muted)">
+        <i class="fa-solid fa-user-pen"></i>
+      </div>
+      <h3>No Personal Flashcards Yet</h3>
+      <p class="muted small" style="max-width:480px; margin:0 auto 1.5rem">
+        Create personal active recall flashcards for formulas, syntax, or key concepts you find challenging.
+      </p>
+      <button type="button" class="btn btn--primary" data-modal-open="personal-card-dialog">
+        <i class="fa-solid fa-plus"></i> Create Your First Flashcard
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ---------------- 2. COURSE FLASHCARDS PANEL ---------------- #}
+  <div class="tab-panel" role="tabpanel" id="panel-course" aria-labelledby="tab-course" hidden>
+    <div class="panel-head mb-2">
+      <div>
+        <h2 style="font-size:var(--fs-lg)" class="mb-0">Instructor Course Flashcards</h2>
+        <p class="small muted mb-0">Flashcards prepared by course instructors to reinforce lesson content.</p>
+      </div>
+      <a href="{% url 'learner:revision_session' %}" class="btn btn--sm btn--primary">
+        <i class="fa-solid fa-play"></i> Revise Due Cards
+      </a>
+    </div>
+
+    {% if course_flashcards %}
+    <div class="grid grid--auto" style="--min:280px">
+      {% for card in course_flashcards %}
+      <article class="fcard" data-card="{{ card.id }}">
+        <div class="row row--between" style="gap:.5rem; margin-bottom:.5rem">
+          <span class="badge badge--primary small">{{ card.course.title|truncatechars:22 }}</span>
+          {% if card.topic %}
+          <span class="badge badge--soft small">{{ card.topic }}</span>
+          {% endif %}
+        </div>
+
+        {% if card.lesson %}
+        <div class="xs muted mb-1"><i class="fa-solid fa-file-lines mr-1"></i> {{ card.lesson.title }}</div>
+        {% endif %}
+
+        <p class="fcard__text font-bold">{{ card.front }}</p>
+        {% if card.code_snippet %}
+        <pre class="code mb-2" style="font-size:var(--fs-xs)"><code>{{ card.code_snippet }}</code></pre>
+        {% endif %}
+
+        <details class="mb-2">
+          <summary class="small font-medium text-primary" style="cursor:pointer">Show answer</summary>
+          <div class="mt-1 small lesson-body">{{ card.back|md }}</div>
+          {% if card.hint %}
+          <p class="xs muted mt-1 mb-0"><strong>Hint:</strong> {{ card.hint }}</p>
+          {% endif %}
+        </details>
+
+        <div class="row row--between mt-auto pt-1" style="border-top:1px solid var(--border)">
+          <span class="xs muted">by {{ card.created_by.get_full_display_name }}</span>
+          <a href="{% url 'learner:revision_session' %}?course_id={{ card.course_id }}" class="btn btn--sm btn--ghost">
+            <i class="fa-solid fa-rotate"></i> Revise
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card card--pad text-center py-5">
+      <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--muted)">
+        <i class="fa-solid fa-graduation-cap"></i>
+      </div>
+      <h3>No Course Flashcards Available</h3>
+      <p class="muted small" style="max-width:480px; margin:0 auto 1.5rem">
+        As instructors add flashcards to your enrolled courses, they will automatically appear here for revision.
+      </p>
+      <a href="{% url 'learner:course_catalog' %}" class="btn btn--primary">Browse Courses</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ---------------- 3. DECKS PANEL ---------------- #}
+  <div class="tab-panel" role="tabpanel" id="panel-decks" aria-labelledby="tab-decks" hidden>
+    <div class="panel-head mb-2">
+      <div>
+        <h2 style="font-size:var(--fs-lg)" class="mb-0">Custom Study Decks</h2>
+        <p class="small muted mb-0">Group cards into structured study collections.</p>
+      </div>
+      <button type="button" class="btn btn--sm btn--primary" data-modal-open="deck-dialog">
+        <i class="fa-solid fa-plus"></i> New Deck
+      </button>
+    </div>
+
+    {% for deck in decks %}
+    <section class="card mb-3" data-deck="{{ deck.id }}" aria-labelledby="deck-{{ deck.id }}">
+      <div class="panel-head">
+        <div>
+          <h3 id="deck-{{ deck.id }}" style="font-size:var(--fs-md)" class="mb-0">{{ deck.title }}</h3>
+          <div class="small muted">
+            {% if deck.course %}{{ deck.course.title }} · {% endif %}
+            {{ deck.cards.all|length }} card{{ deck.cards.all|length|pluralize }} · by {{ deck.creator.get_full_display_name }}
+            {% if not deck.is_public %} · <i class="fa-solid fa-lock"></i> private{% endif %}
+          </div>
+        </div>
+        {% if deck.creator_id == user.id or is_admin %}
+        <div class="row">
+          <button type="button" class="btn btn--sm btn--soft" data-add-card="{{ deck.id }}">
+            <i class="fa-solid fa-plus"></i> Add card
+          </button>
+          <button type="button" class="btn btn--sm btn--danger" data-delete-deck="{{ deck.id }}" data-name="{{ deck.title }}">
+            <i class="fa-solid fa-trash"></i> Delete deck
+          </button>
+        </div>
+        {% endif %}
+      </div>
+      {% if deck.description %}<p class="small mb-2">{{ deck.description }}</p>{% endif %}
+
+      {% if deck.cards.all %}
+      <div class="grid grid--auto" style="--min:260px">
+        {% for card in deck.cards.all %}
+        <article class="fcard" data-card="{{ card.id }}" data-front="{{ card.front }}" data-back="{{ card.back }}" data-code="{{ card.code_snippet }}" data-hint="{{ card.hint }}">
+          <div class="fcard__label">Front</div>
+          <p class="fcard__text font-bold">{{ card.front }}</p>
+          {% if card.code_snippet %}<pre class="code mb-2" style="font-size:var(--fs-xs)"><code>{{ card.code_snippet }}</code></pre>{% endif %}
+          <details>
+            <summary class="small font-medium text-primary" style="cursor:pointer">Show answer</summary>
+            <div class="mt-1 small lesson-body">{{ card.back|md }}</div>
+            {% if card.hint %}<p class="xs muted mt-1 mb-0">Hint: {{ card.hint }}</p>{% endif %}
+          </details>
+          {% if deck.creator_id == user.id or is_admin %}
+          <div class="row row--between mt-auto pt-1" style="border-top:1px solid var(--border)">
+            <span></span>
+            <div class="row" style="gap:.25rem">
+              <button type="button" class="btn btn--sm btn--ghost" data-edit-card="{{ card.id }}"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" class="btn btn--sm btn--ghost text-danger" data-delete-card="{{ card.id }}"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty" style="padding:1.5rem">
+        <div class="empty__icon"><i class="fa-regular fa-clone"></i></div>
+        <h3>No cards in this deck yet</h3>
+        {% if deck.creator_id == user.id %}<p>Add your first card to this deck.</p>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+    {% empty %}
+    <div class="card card--pad text-center py-5">
+      <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--muted)"><i class="fa-regular fa-clone"></i></div>
+      <h3>No custom decks yet</h3>
+      <p class="muted small mb-2">Decks help you organize cards into thematic revision sets.</p>
+      <button type="button" class="btn btn--primary" data-modal-open="deck-dialog"><i class="fa-solid fa-plus"></i> Create a deck</button>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{# ---------------- PERSONAL FLASHCARD CREATION / EDIT MODAL ---------------- #}
+<dialog class="modal" id="personal-card-dialog" aria-labelledby="pcd-t">
+  <form id="personal-card-form" method="POST" action="{% url 'learner:personal_flashcard_create' %}" class="modal__form">
+    {% csrf_token %}
+    <input type="hidden" id="pcd-card-id" name="card_id">
+    <div class="modal__head">
+      <h3 id="pcd-t">New Personal Flashcard</h3>
+      <button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal__body field-group">
+      <div class="field">
+        <label class="label" for="pcd-course">Related Course (Optional)</label>
+        <select class="select" id="pcd-course" name="course_id">
+          <option value="">— Independent (No Course) —</option>
+          {% for c in courses %}
+          <option value="{{ c.id }}">{{ c.title }}</option>
+          {% endfor %}
+        </select>
+        <span class="field-hint">Organize your card under one of your courses.</span>
+      </div>
+
+      <div class="field">
+        <label class="label" for="pcd-topic">Topic / Category Tag (Optional)</label>
+        <input class="input" id="pcd-topic" name="topic" placeholder="e.g. Algorithms, Django Models, Grammar">
+      </div>
+
+      <div class="field">
+        <label class="label" for="pcd-front">Question or Term (Front) <span class="req">*</span></label>
+        <textarea class="textarea" id="pcd-front" name="front" rows="2" required placeholder="What do you want to recall?" style="min-height:70px"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="label" for="pcd-back">Answer or Explanation (Back) <span class="req">*</span></label>
+        <textarea class="textarea" id="pcd-back" name="back" rows="3" required placeholder="The correct answer or definition." style="min-height:90px"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="label" for="pcd-code">Code Snippet (Optional)</label>
+        <textarea class="textarea textarea--code" id="pcd-code" name="code_snippet" rows="3" spellcheck="false" placeholder="Optional code block" style="min-height:70px"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="label" for="pcd-hint">Hint (Optional)</label>
+        <input class="input" id="pcd-hint" name="hint" maxlength="300" placeholder="Optional memory clue">
+      </div>
+    </div>
+    <div class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="pcd-save-btn">Save Flashcard</button>
+    </div>
+  </form>
+</dialog>
+
+{# ---------------- DECK CREATION MODAL ---------------- #}
+<dialog class="modal" id="deck-dialog" aria-labelledby="dk-t">
+  <form id="deck-form" novalidate>
+    <div class="modal__head"><h3 id="dk-t">New deck</h3><button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal__body field-group">
+      <div class="field"><label class="label" for="dk-title">Title <span class="req">*</span></label><input class="input" id="dk-title" required maxlength="200"></div>
+      <div class="field"><label class="label" for="dk-desc">Description</label><textarea class="textarea" id="dk-desc" rows="2" style="min-height:70px"></textarea></div>
+      <div class="field"><label class="label" for="dk-course">Link to a course</label><select class="select" id="dk-course"><option value="">No course (not scheduled for revision)</option>{% for c in courses %}<option value="{{ c.id }}">{{ c.title|truncatechars:50 }}</option>{% endfor %}</select><span class="help">Linked decks add their cards to your daily revision schedule.</span></div>
+      <label class="switch"><input type="checkbox" id="dk-public" checked><span class="switch__track"></span><span>Visible to other learners in the course</span></label>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--ghost" data-modal-close>Cancel</button><button class="btn btn--primary" type="submit">Create deck</button></div>
+  </form>
+</dialog>
+
+{# ---------------- CARD DIALOG (FOR DECK CARDS) ---------------- #}
+<dialog class="modal" id="card-dialog" aria-labelledby="cd-t">
+  <form id="card-form" novalidate>
+    <input type="hidden" id="cd-deck"><input type="hidden" id="cd-card">
+    <div class="modal__head"><h3 id="cd-t">Add card</h3><button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal__body field-group">
+      <div class="field"><label class="label" for="cd-front">Front (question) <span class="req">*</span></label><textarea class="textarea" id="cd-front" rows="2" required style="min-height:70px"></textarea></div>
+      <div class="field"><label class="label" for="cd-back">Back (answer) <span class="req">*</span></label><textarea class="textarea" id="cd-back" rows="3" required style="min-height:90px"></textarea></div>
+      <div class="field"><label class="label" for="cd-code">Code snippet</label><textarea class="textarea textarea--code" id="cd-code" rows="3" spellcheck="false" style="min-height:70px"></textarea></div>
+      <div class="field"><label class="label" for="cd-hint">Hint</label><input class="input" id="cd-hint" maxlength="300"></div>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--ghost" data-modal-close>Cancel</button><button class="btn btn--primary" type="submit" id="cd-save">Save card</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

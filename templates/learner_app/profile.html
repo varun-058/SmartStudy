@@ -1,0 +1,255 @@
+{% extends base_template|default:'base.html' %}
+{% load ss_tags %}
+{% block title %}Account Settings — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+{% block page_title %}Profile &amp; Settings{% endblock %}
+
+{% block content %}
+<div class="container container--narrow section--tight">
+  <div class="page-head row row--between row--wrap" style="align-items:flex-start">
+    <div>
+      <span class="eyebrow">Account</span>
+      <h1>Profile &amp; Settings</h1>
+      <p class="mb-0">Manage your personal information, learning portfolio visibility, and public credentials.</p>
+    </div>
+    {% if user.is_learner_user %}
+    <div class="row mt-1" style="gap:.5rem">
+      <a href="{% url 'learner:portfolio' user.username %}" class="btn btn--sm btn--soft">
+        <i class="fa-solid fa-briefcase"></i> View My Portfolio
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <form method="post" enctype="multipart/form-data" data-loading="Saving changes…" class="stack" style="--stack:1.5rem">
+    {% csrf_token %}
+    {% if from_studio %}<input type="hidden" name="from_studio" value="1">{% endif %}
+
+    {# Section 1: Basic Information #}
+    <section class="card card--pad-lg">
+      <h2 style="font-size:var(--fs-lg)"><i class="fa-solid fa-user" style="color:var(--primary)"></i> Basic Information</h2>
+      <div class="field-group mt-2">
+        <div class="row row--wrap mb-2" style="gap:1.25rem;align-items:center">
+          <span class="avatar avatar--xl">
+            {% if user.avatar %}
+              <img src="{{ user.avatar.url }}" alt="{{ user.get_full_display_name }}">
+            {% else %}
+              {{ user|initials }}
+            {% endif %}
+          </span>
+          <div class="grow">
+            <label class="label" for="avatar">Change Profile Picture</label>
+            <input class="input" id="avatar" name="avatar" type="file" accept="image/png, image/jpeg, image/webp, image/gif">
+            <span class="help">Max file size: 5 MB. Formats: JPG, PNG, WEBP, GIF.</span>
+          </div>
+        </div>
+
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="first_name">First name</label>
+            <input class="input" id="first_name" name="first_name" type="text" value="{{ user.first_name }}">
+          </div>
+          <div class="field">
+            <label class="label" for="last_name">Last name</label>
+            <input class="input" id="last_name" name="last_name" type="text" value="{{ user.last_name }}">
+          </div>
+        </div>
+
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="username">Username</label>
+            <input class="input" id="username" type="text" value="{{ user.username }}" disabled style="opacity:0.7">
+            <span class="help">Your public portfolio URL is based on your username.</span>
+          </div>
+          <div class="field">
+            <label class="label" for="email">Email address <span class="req">*</span></label>
+            <input class="input" id="email" name="email" type="email" required value="{{ user.email }}">
+          </div>
+        </div>
+
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="phone">Phone number</label>
+            <input class="input" id="phone" name="phone" type="tel" value="{{ user.phone }}">
+          </div>
+          <div class="field">
+            <label class="label" for="location">Location (optional)</label>
+            <input class="input" id="location" name="location" type="text" value="{{ learner_profile.location|default:'' }}" placeholder="City, Country">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="bio">Biography</label>
+          <textarea class="textarea" id="bio" name="bio" rows="3" placeholder="Tell peers and instructors about your learning goals and background...">{{ user.bio }}</textarea>
+        </div>
+      </div>
+    </section>
+
+    {# Section 2: Learner Profile & Learning Portfolio Settings #}
+    {% if learner_profile %}
+    <section class="card card--pad-lg">
+      <h2 style="font-size:var(--fs-lg)"><i class="fa-solid fa-graduation-cap" style="color:var(--primary)"></i> Learning Background &amp; Skills</h2>
+      <div class="field-group mt-2">
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="education">Education</label>
+            <input class="input" id="education" name="education" type="text" value="{{ learner_profile.education }}" placeholder="e.g. B.S. in Computer Science">
+          </div>
+          <div class="field">
+            <label class="label" for="area_of_interest">Area of Interest</label>
+            <input class="input" id="area_of_interest" name="area_of_interest" type="text" value="{{ learner_profile.area_of_interest }}" placeholder="e.g. Full-Stack Web Development, AI, Data Science">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="skills">Skills</label>
+          <input class="input" id="skills" name="skills" type="text" value="{{ learner_profile.skills }}" placeholder="e.g. Python, Django, JavaScript, SQL, Git">
+          <span class="help">Comma-separated tags representing topics and technologies you have studied.</span>
+          {% if learner_profile.skills_list %}
+          <div class="row row--wrap mt-2" style="gap:.35rem">
+            {% for sk in learner_profile.skills_list %}
+              <span class="badge badge--soft"><i class="fa-solid fa-code"></i> {{ sk }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card card--pad-lg">
+      <h2 style="font-size:var(--fs-lg)"><i class="fa-solid fa-globe" style="color:var(--primary)"></i> Social &amp; Portfolio Links</h2>
+      <div class="field-group mt-2">
+        <div class="field">
+          <label class="label" for="website_url">Personal Website or Portfolio URL</label>
+          <div class="input-icon"><i class="fa-solid fa-globe"></i><input class="input" id="website_url" name="website_url" type="url" value="{{ learner_profile.website_url }}" placeholder="https://yourportfolio.com"></div>
+        </div>
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="github_url">GitHub Profile URL</label>
+            <div class="input-icon"><i class="fa-brands fa-github"></i><input class="input" id="github_url" name="github_url" type="url" value="{{ learner_profile.github_url }}" placeholder="https://github.com/username"></div>
+          </div>
+          <div class="field">
+            <label class="label" for="linkedin_url">LinkedIn Profile URL</label>
+            <div class="input-icon"><i class="fa-brands fa-linkedin"></i><input class="input" id="linkedin_url" name="linkedin_url" type="url" value="{{ learner_profile.linkedin_url }}" placeholder="https://linkedin.com/in/username"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card card--pad-lg">
+      <h2 style="font-size:var(--fs-lg)"><i class="fa-solid fa-shield-halved" style="color:var(--primary)"></i> Portfolio Visibility &amp; Privacy</h2>
+      <p class="small muted mb-3">Control whether other visitors can see your learning accomplishments and verified certificates.</p>
+
+      <div class="stack" style="--stack:1rem">
+        <label class="switch">
+          <input type="checkbox" name="is_portfolio_public" {% if learner_profile.is_portfolio_public %}checked{% endif %}>
+          <span class="switch__track"></span>
+          <span>
+            <strong>Make Learning Portfolio Public</strong>
+            <div class="xs muted">When enabled, your portfolio is viewable by anyone at <code>/portfolio/{{ user.username }}/</code>. When disabled, only you and administrators can view it.</div>
+          </span>
+        </label>
+
+        <label class="switch">
+          <input type="checkbox" name="show_certificates_public" {% if learner_profile.show_certificates_public %}checked{% endif %}>
+          <span class="switch__track"></span>
+          <span>
+            <strong>Display Earned Certificates</strong>
+            <div class="xs muted">Show your verified course completion certificates and credential codes on your portfolio.</div>
+          </span>
+        </label>
+
+        <label class="switch">
+          <input type="checkbox" name="show_skills_public" {% if learner_profile.show_skills_public %}checked{% endif %}>
+          <span class="switch__track"></span>
+          <span>
+            <strong>Display Demonstrated Skills</strong>
+            <div class="xs muted">Show your technical skills and topics on your public portfolio.</div>
+          </span>
+        </label>
+
+        <label class="switch">
+          <input type="checkbox" name="show_achievements_public" {% if learner_profile.show_achievements_public %}checked{% endif %}>
+          <span class="switch__track"></span>
+          <span>
+            <strong>Display Achievements &amp; Badges</strong>
+            <div class="xs muted">Show your milestone badges and study streak.</div>
+          </span>
+        </label>
+      </div>
+
+      {# Completed Courses Selection #}
+      {% if completed_enrollments %}
+      <div class="mt-4 pt-3" style="border-top:1px solid var(--border)">
+        <label class="label">Choose Completed Courses to Showcase</label>
+        <p class="xs muted mb-2">Select specific completed courses to highlight on your public portfolio. If none are selected, all completed courses will be shown by default.</p>
+        <div class="stack" style="--stack:.5rem">
+          {% for enr in completed_enrollments %}
+          <label class="row" style="gap:.5rem;align-items:center;cursor:pointer">
+            <input type="checkbox" name="featured_courses" value="{{ enr.course.id }}" {% if enr.course.id in featured_course_ids %}checked{% endif %}>
+            <span class="small"><strong>{{ enr.course.title }}</strong> · Finished {{ enr.completed_at|date:"M j, Y" }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# Section 3: Instructor Profile #}
+    {% if instructor_profile %}
+    <section class="card card--pad-lg">
+      <h2 style="font-size:var(--fs-lg)"><i class="fa-solid fa-chalkboard-user" style="color:var(--primary)"></i> Instructor Public Profile</h2>
+      <div class="field-group mt-2">
+        <div class="field">
+          <label class="label" for="headline">Professional Headline</label>
+          <input class="input" id="headline" name="headline" type="text" value="{{ instructor_profile.headline }}" placeholder="e.g. Senior Software Architect &amp; Cloud Specialist">
+        </div>
+        <div class="field">
+          <label class="label" for="instructor_bio">Teaching Biography</label>
+          <textarea class="textarea" id="instructor_bio" name="instructor_bio" rows="4" placeholder="Describe your industry experience, teaching philosophy, and areas of expertise...">{{ instructor_profile.bio }}</textarea>
+        </div>
+        <div class="field">
+          <label class="label" for="areas_of_expertise">Areas of Expertise</label>
+          <input class="input" id="areas_of_expertise" name="areas_of_expertise" type="text" value="{{ instructor_profile.areas_of_expertise }}" placeholder="e.g. Python, Machine Learning, Web Architecture, Django">
+          <span class="help">Comma-separated topics displayed on your course landing pages.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="instructor_skills">Skills &amp; Technologies</label>
+          <input class="input" id="instructor_skills" name="instructor_skills" type="text" value="{{ instructor_profile.skills }}" placeholder="e.g. Django, PyTorch, Docker, Kubernetes, PostgreSQL">
+          <span class="help">Specific technical or pedagogical skills you bring to your courses.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="teaching_experience">Teaching Experience</label>
+          <textarea class="textarea" id="teaching_experience" name="teaching_experience" rows="3" placeholder="Summary of your teaching, training, lecturing, or mentorship experience...">{{ instructor_profile.teaching_experience }}</textarea>
+        </div>
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="inst_website">Instructor Website</label>
+            <input class="input" id="inst_website" name="website" type="url" value="{{ instructor_profile.website }}" placeholder="https://...">
+          </div>
+          <div class="field">
+            <label class="label" for="inst_twitter">Twitter / X Profile</label>
+            <input class="input" id="inst_twitter" name="inst_twitter_url" type="url" value="{{ instructor_profile.twitter_url }}" placeholder="https://twitter.com/...">
+          </div>
+        </div>
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="inst_github">GitHub</label>
+            <input class="input" id="inst_github" name="inst_github_url" type="url" value="{{ instructor_profile.github_url }}" placeholder="https://github.com/...">
+          </div>
+          <div class="field">
+            <label class="label" for="inst_linkedin">LinkedIn</label>
+            <input class="input" id="inst_linkedin" name="inst_linkedin_url" type="url" value="{{ instructor_profile.linkedin_url }}" placeholder="https://linkedin.com/in/...">
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem">
+      <button class="btn btn--primary btn--lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Profile</button>
+      <a href="{% url 'learner:change_password' %}" class="btn btn--outline"><i class="fa-solid fa-key"></i> Change Password</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

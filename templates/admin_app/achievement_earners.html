@@ -1,0 +1,126 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block title %}Earners: {{ achievement.title }} · Achievements{% endblock %}
+{% block page_title %}Achievement Earners{% endblock %}
+
+{% block content %}
+<div class="mb-4" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+  <div>
+    <a href="{% url 'admin_app:admin_achievement_list' %}" class="btn btn--sm btn--outline">
+      <i class="fa-solid fa-arrow-left"></i> Back to Achievements
+    </a>
+  </div>
+  <div>
+    <a href="{% url 'admin_app:admin_achievement_edit' achievement.id %}" class="btn btn--sm btn--outline">
+      <i class="fa-solid fa-pen-to-square"></i> Edit Achievement
+    </a>
+  </div>
+</div>
+
+<!-- Header Card -->
+<div class="card mb-4" style="padding:1.5rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+  <div style="width: 64px; height: 64px; border-radius: 14px; background: rgba(99, 102, 241, 0.12); color: {{ achievement.badge_color|default:'#6366f1' }}; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid {{ achievement.badge_color|default:'#6366f1' }};">
+    <i class="fa-solid {{ achievement.badge_icon|default:'fa-award' }}"></i>
+  </div>
+  <div style="flex-grow: 1;">
+    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.25rem;">
+      <h2 style="margin: 0;">{{ achievement.title }}</h2>
+      <span class="badge" style="background: rgba(99,102,241,0.1); color: var(--primary); font-weight: 600;">
+        {{ achievement.get_category_display }}
+      </span>
+      {% if achievement.is_active %}
+        <span class="badge badge--success">Active</span>
+      {% else %}
+        <span class="badge badge--secondary">Disabled</span>
+      {% endif %}
+    </div>
+    <p class="text-muted" style="margin: 0 0 0.5rem 0;">{{ achievement.description|default:"No description provided." }}</p>
+    <div style="display: flex; gap: 1.5rem; font-size: 0.875rem; color: var(--text-secondary); flex-wrap: wrap;">
+      <span><strong>Requirement:</strong> {{ achievement.unlock_requirement|default:"N/A" }}</span>
+      <span><strong>Metric:</strong> <code>{{ achievement.target_metric }}</code> &ge; {{ achievement.target_value }}</span>
+      <span><strong>Coin Reward:</strong> <i class="fa-solid fa-coins" style="color: #f59e0b;"></i> +{{ achievement.coin_reward }}</span>
+      <span><strong>XP Reward:</strong> <i class="fa-solid fa-bolt" style="color: #6366f1;"></i> +{{ achievement.points_reward }}</span>
+    </div>
+  </div>
+  <div style="text-align: right; min-width: 140px;">
+    <span style="font-size: 2rem; font-weight: 700; color: var(--primary); display: block; line-height: 1;">
+      {{ total_earners }}
+    </span>
+    <span class="text-muted" style="font-size: 0.85rem;">Total Learners Earned</span>
+  </div>
+</div>
+
+<!-- Earners Table -->
+<div class="card">
+  <div class="card__header" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color);">
+    <h3 style="margin: 0; font-size: 1.1rem;"><i class="fa-solid fa-users"></i> Unlocked Learners List</h3>
+    <span class="badge badge--neutral">{{ total_earners }} Earner{{ total_earners|pluralize }}</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Learner</th>
+          <th>Email</th>
+          <th>Unlocked Date</th>
+          <th>Coins Awarded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in page_obj %}
+          <tr>
+            <td>
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span class="avatar avatar--sm" style="background: rgba(99,102,241,0.1); color: var(--primary); font-weight: 600;">
+                  {{ record.learner.first_name|default:record.learner.username|slice:":1"|upper }}
+                </span>
+                <div>
+                  <strong>{{ record.learner.get_full_name|default:record.learner.username }}</strong>
+                  <div class="text-muted" style="font-size: 0.8rem;">@{{ record.learner.username }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="text-muted">{{ record.learner.email|default:"—" }}</span>
+            </td>
+            <td>
+              <i class="fa-regular fa-clock" style="color: var(--text-secondary); margin-right: 0.25rem;"></i>
+              {{ record.unlocked_at|date:"M d, Y · H:i" }}
+            </td>
+            <td>
+              <span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #d97706; font-weight: 600;">
+                <i class="fa-solid fa-coins"></i> +{{ record.coins_awarded|default:achievement.coin_reward }}
+              </span>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" style="text-align: center; padding: 3rem 1rem;">
+              <div style="font-size: 2.5rem; color: var(--text-secondary); opacity: 0.5; margin-bottom: 0.5rem;">
+                <i class="fa-solid fa-award"></i>
+              </div>
+              <p class="text-muted" style="margin: 0;">No learners have unlocked this achievement badge yet.</p>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div style="padding: 1rem; border-top: 1px solid var(--border-color); display: flex; justify-content: center; gap: 0.5rem;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn btn--sm btn--outline">&laquo; Previous</a>
+      {% endif %}
+      <span class="btn btn--sm btn--ghost" style="pointer-events: none;">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      </span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn btn--sm btn--outline">Next &raquo;</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

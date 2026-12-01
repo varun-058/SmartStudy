@@ -1,0 +1,90 @@
+{% extends "base_studio.html" %}
+{% block title %}Course Learning Analytics — SmartStudy{% endblock %}
+
+{% block content %}
+<div class="p-8 max-w-7xl mx-auto">
+  <div class="flex items-center justify-between pb-6 mb-8 border-b border-slate-200 dark:border-slate-800">
+    <div>
+      <h1 class="text-3xl font-bold text-slate-900 dark:text-white">{{ course.title }}</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Curriculum drop-offs, exercise bottlenecks, and lesson engagement statistics.</p>
+    </div>
+    <a href="{% url 'instructor_app:course_curriculum' course.id %}" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 rounded-xl transition">Back to Curriculum</a>
+  </div>
+
+  <!-- Key Performance Indicators -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Enrolled</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ analytics.total_enrollments }}</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Completion Rate</div>
+      <div class="text-2xl font-bold text-emerald-600 mt-2">{{ analytics.completion_rate_pct }}%</div>
+      <div class="text-xs text-slate-500 mt-1">{{ analytics.completed_enrollments }} completed</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Practice Accuracy</div>
+      <div class="text-2xl font-bold text-indigo-600 mt-2">{{ analytics.practice_accuracy_pct }}%</div>
+      <div class="text-xs text-slate-500 mt-1">{{ analytics.practice_attempts_count }} attempts</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Lessons</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ analytics.total_lessons }}</div>
+    </div>
+  </div>
+
+  <!-- Bottlenecks & Struggles Section -->
+  {% if analytics.bottlenecks %}
+  <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-8">
+    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Exercise Bottlenecks</h2>
+    <p class="text-xs text-slate-500 mb-4">Exercises with highest failure counts and excessive hint dependency.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm text-slate-600 dark:text-slate-400">
+        <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="py-3 px-4">Exercise Title</th>
+            <th class="py-3 px-4">Difficulty</th>
+            <th class="py-3 px-4">Total Attempts</th>
+            <th class="py-3 px-4">Failure Rate</th>
+            <th class="py-3 px-4">Avg Hints Used</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          {% for b in analytics.bottlenecks %}
+          <tr>
+            <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">{{ b.title }}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 text-xs rounded-full bg-slate-100 dark:bg-slate-800">{{ b.difficulty }}</span></td>
+            <td class="py-3 px-4">{{ b.total_attempts }}</td>
+            <td class="py-3 px-4 font-bold text-rose-600">{{ b.fail_rate_pct }}%</td>
+            <td class="py-3 px-4">{{ b.avg_hints }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Lesson-by-Lesson Drop-off Breakdown -->
+  <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Curriculum Retention & Drop-offs</h2>
+    <p class="text-xs text-slate-500 mb-4">Detailed completion progress across every lesson in sequence.</p>
+    <div class="space-y-4">
+      {% for l in analytics.lesson_analytics %}
+      <div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">{{ l.module_title }}</div>
+          <div class="text-sm font-bold text-slate-900 dark:text-white">{{ l.order }}. {{ l.lesson_title }}</div>
+        </div>
+        <div class="text-right">
+          <div class="text-sm font-bold text-slate-900 dark:text-white">{{ l.completions_count }} <span class="text-xs text-slate-500 font-normal">learners ({{ l.completion_rate_pct }}%)</span></div>
+          {% if l.drop_off_rate_pct >= 25.0 %}
+          <div class="text-[11px] font-semibold text-rose-500">⚠ High drop-off: {{ l.drop_off_rate_pct }}% drop</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

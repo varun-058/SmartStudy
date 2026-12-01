@@ -1,0 +1,139 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block page_title %}Challenge Learners — {{ challenge.title }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'admin_app:admin_challenge_list' %}" class="btn btn--subtle btn--sm">
+  <i class="fa-solid fa-arrow-left me-1"></i> Back to Challenges
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="stack" style="--stack:1.25rem">
+  <!-- Challenge Profile Card -->
+  <div class="card p-4" style="border-left:4px solid {{ challenge.accent_color|default:'#3b82f6' }};">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <span style="width:48px;height:48px;border-radius:10px;background:{{ challenge.accent_color }}15;color:{{ challenge.accent_color }};display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+          <i class="fa-solid {{ challenge.icon_class|default:'fa-trophy' }}"></i>
+        </span>
+        <div>
+          <h2 class="h3 mb-0">{{ challenge.title }}</h2>
+          <div class="small muted">
+            <code>{{ challenge.code }}</code> &bull;
+            <span class="badge {% if challenge.frequency == 'DAILY' %}badge--info{% else %}badge--accent{% endif %}">
+              {{ challenge.get_frequency_display }}
+            </span>
+            &bull; Target: <strong>{{ challenge.target_value }} {{ challenge.get_target_metric_display }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:1.5rem;">
+        <div>
+          <div class="xs uppercase font-bold muted">Completions</div>
+          <div class="h3 mb-0 text-success">{{ total_completions }}</div>
+        </div>
+        <div>
+          <div class="xs uppercase font-bold muted">Total Assigned</div>
+          <div class="h3 mb-0">{{ total_assigned }}</div>
+        </div>
+        <div>
+          <div class="xs uppercase font-bold muted">Coins Awarded</div>
+          <div class="h3 mb-0 text-warning">+{{ total_coins_awarded }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Learner Progress Records Table -->
+  <div class="card p-0">
+    <div class="card__header p-3" style="border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
+      <h3 class="h4 mb-0">Learner Progress &amp; Completion Records</h3>
+      <span class="small muted">{{ page_obj.paginator.count }} total records</span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Period Window</th>
+            <th>Progress Achieved</th>
+            <th>Status</th>
+            <th>Reward Credited</th>
+            <th>Completed At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in page_obj %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.6rem;">
+                  <span class="avatar avatar--sm">
+                    {% if rec.learner.avatar %}<img src="{{ rec.learner.avatar.url }}" alt="">{% else %}{{ rec.learner|initials }}{% endif %}
+                  </span>
+                  <div>
+                    <strong>{{ rec.learner.get_full_name|default:rec.learner.username }}</strong>
+                    <div class="xs muted">@{{ rec.learner.username }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="small font-bold">{{ rec.period_start|date:"M j, Y" }}</div>
+                <div class="xs muted">to {{ rec.period_end|date:"M j, Y" }}</div>
+              </td>
+              <td>
+                <div class="small font-bold">{{ rec.current_progress }} / {{ challenge.target_value }} ({{ rec.progress_percentage }}%)</div>
+                <div class="progress progress--sm mt-1" style="height:4px;width:120px;">
+                  <span style="--w:{{ rec.progress_percentage }}%;background:{{ challenge.accent_color|default:'#3b82f6' }};"></span>
+                </div>
+              </td>
+              <td>
+                {% if rec.status == 'COMPLETED' %}
+                  <span class="badge badge--success">Completed</span>
+                {% elif rec.status == 'IN_PROGRESS' %}
+                  <span class="badge badge--info">In Progress</span>
+                {% else %}
+                  <span class="badge badge--neutral">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if rec.is_rewarded %}
+                  <span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:700;">
+                    <i class="fa-solid fa-coins me-1"></i> +{{ rec.coins_awarded|default:challenge.coin_reward }}
+                  </span>
+                {% else %}
+                  <span class="xs muted">&mdash;</span>
+                {% endif %}
+              </td>
+              <td class="small muted">
+                {{ rec.completed_at|date:"M j, Y, g:i a"|default:"Not completed" }}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-center p-4 muted">
+                No learners have been assigned or completed this challenge yet.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <div class="card__footer p-3" style="border-top:1px solid #e2e8f0;display:flex;justify-content:center;gap:0.5rem;">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}" class="btn btn--sm btn--subtle">&laquo; Previous</a>
+        {% endif %}
+        <span class="small muted p-2">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="btn btn--sm btn--subtle">Next &raquo;</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

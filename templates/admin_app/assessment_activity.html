@@ -1,0 +1,152 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}Assessment & Evaluation Activity{% endblock %}
+{% block page_title %}Assessment Activity{% endblock %}
+{% block top_actions %}
+<div class="row">
+  <a href="{% url 'admin_app:admin_quiz_list' %}" class="btn btn--sm btn--soft">
+    <i class="fa-solid fa-circle-question"></i> All Quizzes
+  </a>
+  <a href="{% url 'admin_app:admin_assignment_list' %}" class="btn btn--sm btn--soft">
+    <i class="fa-solid fa-file-pen"></i> All Assignments
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Assessment &amp; Evaluation Activity</h2>
+    <p class="mb-0">Platform-wide health metrics for quizzes, learner evaluations, and assignment submissions.</p>
+  </div>
+</div>
+
+<div class="kpis mb-3">
+  <div class="kpi">
+    <span class="icon-tile icon-tile--blue"><i class="fa-solid fa-circle-question"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_quizzes }}</span>
+      <span class="stat__label">Quizzes ({{ published_quizzes }} Live)</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--green"><i class="fa-solid fa-chart-line"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ quiz_pass_rate }}%</span>
+      <span class="stat__label">Pass Rate ({{ total_quiz_attempts }} Attempts)</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-file-pen"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_assignments }}</span>
+      <span class="stat__label">Assignments ({{ total_submissions }} Subs)</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-check-double"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ review_rate }}%</span>
+      <span class="stat__label">Review Rate ({{ reviewed_submissions }} Graded)</span>
+    </div>
+  </div>
+</div>
+
+<div class="split">
+  <!-- Recent Quiz Attempts -->
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-clock-rotate-left mr-1"></i> Recent Quiz Attempts</h3>
+      <a href="{% url 'admin_app:admin_quiz_list' %}" class="small">View all</a>
+    </div>
+    {% if recent_attempts %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Quiz</th>
+            <th>Score</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for att in recent_attempts %}
+          <tr>
+            <td>
+              <div class="row">
+                <span class="avatar" style="--size:28px">{{ att.learner|initials }}</span>
+                <div>
+                  <strong>{{ att.learner.username }}</strong>
+                  <div class="xs muted">{{ att.started_at|date:"M j, H:i" }}</div>
+                </div>
+              </div>
+            </td>
+            <td><strong>{{ att.quiz.title|truncatechars:26 }}</strong></td>
+            <td><strong>{{ att.marks_obtained }}</strong> / {{ att.total_marks }} <span class="xs muted">({{ att.percentage }}%)</span></td>
+            <td>
+              {% if att.passed %}
+              <span class="badge badge--success badge--dot">Pass</span>
+              {% else %}
+              <span class="badge badge--danger badge--dot">Fail</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="small muted mb-0"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> No quiz attempts recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <!-- Recent Assignment Submissions -->
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-inbox mr-1"></i> Recent Submissions</h3>
+      <a href="{% url 'admin_app:admin_assignment_list' %}" class="small">View all</a>
+    </div>
+    {% if recent_submissions %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Assignment</th>
+            <th>Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in recent_submissions %}
+          <tr>
+            <td>
+              <div class="row">
+                <span class="avatar" style="--size:28px">{{ sub.learner|initials }}</span>
+                <div>
+                  <strong>{{ sub.learner.username }}</strong>
+                  <div class="xs muted">{{ sub.assignment.course.title|truncatechars:20 }}</div>
+                </div>
+              </div>
+            </td>
+            <td><strong>{{ sub.assignment.title|truncatechars:26 }}</strong></td>
+            <td>
+              {% if sub.status == 'Reviewed' %}
+              <span class="badge badge--success badge--dot">Reviewed</span>
+              {% else %}
+              <span class="badge badge--warning badge--dot">Submitted</span>
+              {% endif %}
+            </td>
+            <td class="xs muted">{{ sub.submitted_at|date:"M j, H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="small muted mb-0"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> No assignment submissions recorded yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

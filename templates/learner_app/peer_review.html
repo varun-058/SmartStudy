@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Peer Review — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--narrow section--tight" data-page="peer-review">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Community</span>
+    <h1>Peer Review</h1>
+    <p class="mb-0">Submit your work, then give classmates constructive, rubric-based feedback. Reviews are anonymous.</p>
+  </div>
+
+  {% for it in items %}
+  {% with a=it.assignment %}
+  <section class="card card--pad-lg mb-3" aria-labelledby="as-{{ a.id }}">
+    <div class="row row--between row--wrap"><div><span class="small muted">{{ a.course.title }}</span><h2 id="as-{{ a.id }}" style="font-size:var(--fs-lg)" class="mb-0">{{ a.title }}</h2></div>
+      <div class="row row--wrap">{% if it.mine %}<span class="badge badge--success"><i class="fa-solid fa-check"></i> Submitted</span>{% else %}<span class="badge badge--warning">Not submitted</span>{% endif %}{% if a.deadline %}<span class="badge"><i class="fa-regular fa-clock"></i> Due {{ a.deadline|date:"M j, H:i" }}</span>{% endif %}</div></div>
+    <div class="lesson-body mt-2">{{ a.instructions|md }}</div>
+
+    {% if a.rubric_criteria %}
+    <details class="mt-2"><summary class="small"><strong>Rubric</strong> ({{ a.rubric_criteria|length }} criteria)</summary>
+      <ul class="small" style="padding-left:1.2rem">{% for crit in a.rubric_criteria %}<li><strong>{{ crit.name }}</strong> — up to {{ crit.max_points }} pts{% if crit.description %}: {{ crit.description }}{% endif %}</li>{% endfor %}</ul></details>
+    {% endif %}
+
+    <div data-tabs class="tabs mt-3" role="tablist" aria-label="Peer review sections">
+      <button class="tab" role="tab" id="t-s{{ a.id }}" aria-controls="p-s{{ a.id }}" aria-selected="true">My submission</button>
+      <button class="tab" role="tab" id="t-r{{ a.id }}" aria-controls="p-r{{ a.id }}" aria-selected="false" tabindex="-1">To review ({{ it.done_reviews }}/{{ it.to_review|length }})</button>
+      <button class="tab" role="tab" id="t-f{{ a.id }}" aria-controls="p-f{{ a.id }}" aria-selected="false" tabindex="-1">Feedback received ({{ it.received|length }})</button>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="p-s{{ a.id }}" aria-labelledby="t-s{{ a.id }}">
+      <form data-peer-submit data-url="{% url 'learner:api_peer_review_submit' a.id %}" class="field-group" novalidate>
+        <div class="field"><label class="label" for="c-{{ a.id }}">Your work <span class="req">*</span></label><textarea class="textarea" id="c-{{ a.id }}" name="content" rows="7" required minlength="{{ a.min_word_count }}" placeholder="Write your solution or explanation…">{{ it.mine.content }}</textarea><span class="help">At least {{ a.min_word_count }} characters. {% if it.mine %}Resubmitting replaces your previous version.{% endif %}</span></div>
+        <div class="field"><label class="label" for="u-{{ a.id }}">Link to project (optional)</label><input class="input" id="u-{{ a.id }}" name="attachment_url" type="url" value="{{ it.mine.attachment_url }}" placeholder="https://"></div>
+        <div class="form-error" data-error role="alert" hidden></div>
+        <button class="btn btn--primary" type="submit"><i class="fa-solid fa-paper-plane"></i> {% if it.mine %}Resubmit{% else %}Submit for review{% endif %}</button>
+      </form>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="p-r{{ a.id }}" aria-labelledby="t-r{{ a.id }}" hidden>
+      {% for ev in it.to_review %}
+      <article class="card card--flat card--pad-sm mb-2" style="background:var(--surface-2)">
+        <div class="row row--between"><strong class="small">Peer submission #{{ ev.submission.id }}</strong>{% if ev.status == 'COMPLETED' %}<span class="badge badge--success">Reviewed · {{ ev.score }}/100</span>{% else %}<span class="badge badge--warning">Pending</span>{% endif %}</div>
+        <div class="lesson-body mt-1" style="font-size:var(--fs-sm)">{{ ev.submission.content|md }}</div>
+        {% if ev.submission.attachment_url %}<a class="small" href="{{ ev.submission.attachment_url }}" target="_blank" rel="noopener nofollow ugc"><i class="fa-solid fa-arrow-up-right-from-square"></i> Attached link</a>{% endif %}
+        {% if ev.status != 'COMPLETED' %}
+        <form data-peer-eval data-url="{% url 'learner:api_peer_review_evaluate' ev.submission.id %}" class="field-group mt-2" novalidate>
+          {% for crit in a.rubric_criteria %}
+          <div class="field"><label class="label" for="rb-{{ ev.id }}-{{ forloop.counter }}">{{ crit.name }} <span class="muted">(0–{{ crit.max_points }})</span></label><input class="input" id="rb-{{ ev.id }}-{{ forloop.counter }}" type="number" min="0" max="{{ crit.max_points }}" data-crit="{{ crit.name }}" data-max="{{ crit.max_points }}" value="0" style="max-width:120px"></div>
+          {% endfor %}
+          {% if not a.rubric_criteria %}<div class="field"><label class="label" for="sc-{{ ev.id }}">Overall score (0–100)</label><input class="input" id="sc-{{ ev.id }}" type="number" min="0" max="100" data-overall value="70" style="max-width:120px"></div>{% endif %}
+          <div class="field"><label class="label" for="fb-{{ ev.id }}">Feedback <span class="req">*</span></label><textarea class="textarea" id="fb-{{ ev.id }}" name="feedback" rows="3" required placeholder="What worked well, and what could be improved?"></textarea></div>
+          <div class="form-error" data-error role="alert" hidden></div>
+          <button class="btn btn--primary btn--sm" type="submit">Submit review</button>
+        </form>
+        {% endif %}
+      </article>
+      {% empty %}<p class="small muted mb-0">{% if it.mine %}No reviews have been assigned to you for this assignment yet.{% else %}Submit your own work first — reviews are assigned once you've submitted.{% endif %}</p>{% endfor %}
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="p-f{{ a.id }}" aria-labelledby="t-f{{ a.id }}" hidden>
+      {% for ev in it.received %}
+      <article class="quote mb-2"><div class="row row--between"><strong class="small">Anonymous peer</strong><span class="badge badge--primary">{{ ev.score }}/100</span></div><p class="mb-0 mt-1" style="font-size:var(--fs-base)">{{ ev.feedback_text }}</p>
+        {% if ev.rubric_scores %}<div class="row row--wrap mt-1" style="gap:.4rem">{% for k, v in ev.rubric_scores.items %}<span class="badge">{{ k }}: {{ v }}</span>{% endfor %}</div>{% endif %}</article>
+      {% empty %}<p class="small muted mb-0">No feedback yet. Peers will review your submission soon.</p>{% endfor %}
+    </div>
+  </section>
+  {% endwith %}
+  {% empty %}
+  <div class="empty"><div class="empty__icon"><i class="fa-solid fa-people-arrows"></i></div><h3>No peer-review assignments</h3><p>When an instructor adds a peer-review assignment to a course you're enrolled in, it appears here.</p><a class="btn btn--primary mt-1" href="{% url 'learner:my_courses' %}">Go to my courses</a></div>
+  {% endfor %}
+</div>
+{% endblock %}

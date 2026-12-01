@@ -1,0 +1,189 @@
+{% load ss_tags %}
+<section class="hero">
+  <div class="container container--wide hero__grid">
+    <div>
+      <span class="pill-note"><b>NEW</b> Learn by trying, not by watching</span>
+      <h1>Don't just watch it. <span class="gradient-text">Try it first.</span></h1>
+      <p class="hero__lead">{{ platform_settings.site_name|default:"SmartStudy" }} gives you a problem before the explanation, brings back what you're about to forget, and keeps you coming back — so skills actually stick.</p>
+      <form class="hero-search" action="{% url 'learner:course_catalog' %}" method="get" role="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <label class="sr-only" for="hero-q">Search courses</label>
+        <input id="hero-q" class="input" type="search" name="q" placeholder="What do you want to learn?">
+        <button class="btn btn--primary btn--sm" type="submit">Search</button>
+      </form>
+      {% if categories %}<div class="chip-row" aria-label="Popular topics">{% for c in categories|slice:":4" %}<a class="chip" href="{% url 'learner:course_catalog' %}?category={{ c.slug }}">{{ c.name }}</a>{% endfor %}</div>{% endif %}
+      <div class="hero__cta">
+        <a href="{% url 'learner:course_catalog' %}" class="btn btn--primary btn--lg">Explore courses <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="{% url 'learner:register' %}" class="btn btn--lg">Create free account</a>
+      </div>
+      <div class="hero__proof">
+        <div class="stat"><span class="stat__value" data-count="{{ total_courses }}">{{ total_courses }}</span><span class="stat__label">Live courses</span></div>
+        <div class="stat"><span class="stat__value" data-count="{{ total_learners }}">{{ total_learners }}</span><span class="stat__label">Learners</span></div>
+        <div class="stat"><span class="stat__value" data-count="{{ categories|length }}">{{ categories|length }}</span><span class="stat__label">Topics</span></div>
+      </div>
+    </div>
+
+    <div class="try" data-reveal>
+      <span class="float-chip float-chip--a"><i class="fa-solid fa-fire"></i> Build a streak</span>
+      <span class="float-chip float-chip--b"><i class="fa-solid fa-rotate"></i> Revise on schedule</span>
+      <div class="try__card" data-try data-answer="4">
+        <div class="try__top"><span class="badge badge--primary"><i class="fa-solid fa-lightbulb"></i> Learn by Trying</span><span class="xs muted">Try it — 10 seconds</span></div>
+        <div class="code-window">
+          <div class="code-window__bar"><i class="dot dot--r"></i><i class="dot dot--y"></i><i class="dot dot--g"></i><span style="margin-left:.5rem">predict.py</span></div>
+<pre class="code"><code>a = [1, 2, 3]
+b = a
+b.append(4)
+print(len(a))</code></pre>
+        </div>
+        <div class="try__q">What do you think this prints?</div>
+        <div class="try__opts" role="group" aria-label="Choose an answer">
+          <button type="button" class="try__opt" value="3">3</button>
+          <button type="button" class="try__opt" value="4">4</button>
+          <button type="button" class="try__opt" value="Error">Error</button>
+        </div>
+        <div class="try__reveal" aria-live="polite"><strong class="try__verdict"></strong> <span>Both names point at the <em>same</em> list, so appending through <code>b</code> changes what <code>a</code> sees. Courses here start with questions like this — then explain why.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# Dynamic Course Carousels #}
+{% url 'learner:course_catalog' as catalog_url %}
+
+{% if featured_courses %}
+  {% include "components/_course_carousel.html" with carousel_id="featured" title="Featured Courses" eyebrow="Featured" subtitle="Start with courses curated and recommended by educators" courses=featured_courses enrolled=enrolled see_all_url=catalog_url %}
+{% endif %}
+
+{% if popular_courses %}
+  {% include "components/_course_carousel.html" with carousel_id="popular" title="Popular Courses" eyebrow="Trending" subtitle="The most joined courses by learners this month" courses=popular_courses enrolled=enrolled see_all_url=catalog_url %}
+{% endif %}
+
+{% if top_rated_courses %}
+  {% include "components/_course_carousel.html" with carousel_id="top-rated" title="Top Rated Courses" eyebrow="Highest Rated" subtitle="Highly reviewed courses with exceptional learner ratings" courses=top_rated_courses enrolled=enrolled see_all_url=catalog_url %}
+{% endif %}
+
+{% if recent_courses %}
+  {% include "components/_course_carousel.html" with carousel_id="recent" title="Recently Added Courses" eyebrow="Fresh Content" subtitle="Explore the latest published courses and modules" courses=recent_courses enrolled=enrolled see_all_url=catalog_url %}
+{% endif %}
+
+{% if not featured_courses and not popular_courses and not top_rated_courses and not recent_courses %}
+<section class="section">
+  <div class="container container--wide">
+    <div class="empty"><div class="empty__icon"><i class="fa-solid fa-book-open"></i></div><h3>Courses are on their way</h3><p>No courses are published yet. Check back soon.</p></div>
+  </div>
+</section>
+{% endif %}
+
+{% if categories %}
+<section class="section" style="padding-top:0">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">Topics</span><h2>Find your path</h2></div>
+    <div class="cat-grid">
+      {% for c in categories %}
+      <a class="cat-tile" href="{% url 'learner:course_catalog' %}?category={{ c.slug }}" data-reveal style="--d:{{ forloop.counter0|mul:50 }}ms">
+        <span class="icon-tile icon-tile--{% cycle 'blue' 'cyan' 'green' 'amber' %}"><i class="fa-solid fa-{{ c.icon_name|fa_icon }}"></i></span>
+        <span><b>{{ c.name }}</b><small>{{ c.description|truncatechars:48 }}</small></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" style="background:var(--bg-soft)" id="how-it-works">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">How it works</span><h2>A better loop than "watch and forget"</h2><p>Every lesson follows the same simple rhythm.</p></div>
+    <div class="steps">
+      <div class="step" data-reveal><h3>Learn by Trying</h3><p class="mb-0">Face the problem first. Guess, experiment, get it wrong — that's where understanding starts.</p></div>
+      <div class="step" data-reveal style="--d:80ms"><h3>Practice</h3><p class="mb-0">Run real code, predict output, find bugs. Hints appear one step at a time, only when you ask.</p></div>
+      <div class="step" data-reveal style="--d:160ms"><h3>Explain Your Answer</h3><p class="mb-0">Put the idea in your own words. If you can explain it, you know it.</p></div>
+      <div class="step" data-reveal style="--d:240ms"><h3>Daily Revision</h3><p class="mb-0">Short, scheduled reviews bring ideas back right before you'd forget them.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container container--wide stack" style="--stack:5rem">
+    <div class="feature">
+      <div data-reveal>
+        <span class="eyebrow">Learn by Trying</span><h2>Questions before answers</h2>
+        <p>Each lesson opens with a short challenge. You commit to a prediction, then read the explanation with a real question in your head — a far stickier way to learn.</p>
+        <ul><li><i class="fa-solid fa-check"></i>Predict output, spot bugs, run code in a safe sandbox</li><li><i class="fa-solid fa-check"></i>Five levels of hints — from a gentle nudge to a worked example</li><li><i class="fa-solid fa-check"></i>Explain your answer and get specific feedback</li></ul>
+      </div>
+      <div class="code-window" data-reveal style="--d:120ms">
+        <div class="code-window__bar"><i class="dot dot--r"></i><i class="dot dot--y"></i><i class="dot dot--g"></i><span style="margin-left:.5rem">practice.py</span></div>
+<pre class="code"><code>def two_sum(nums, target):
+    seen = {}
+    for i, n in enumerate(nums):
+        if target - n in seen:
+            return seen[target - n], i
+        seen[n] = i
+
+print(two_sum([2, 7, 11, 15], 9))   # → 0 1</code></pre>
+      </div>
+    </div>
+    <div class="feature feature--flip">
+      <div data-reveal>
+        <span class="eyebrow">Daily Revision</span><h2>Remember what you learn</h2>
+        <p>Flashcards and quick questions return on a smart schedule. A few minutes a day keeps your hard-won knowledge from fading.</p>
+        <ul><li><i class="fa-solid fa-check"></i>See exactly what's due today and what's overdue</li><li><i class="fa-solid fa-check"></i>Rate how well you remembered — intervals adapt to you</li><li><i class="fa-solid fa-check"></i>Track which topics you've truly mastered</li></ul>
+      </div>
+      <div class="card card--pad-lg" data-reveal style="--d:120ms">
+        <div class="row row--between mb-2"><span class="badge badge--primary">Revision card</span><span class="xs muted">Due today</span></div>
+        <h3>Why is a hash lookup O(1) on average?</h3>
+        <div class="row mt-2"><span class="btn btn--sm" aria-hidden="true">Again</span><span class="btn btn--sm" aria-hidden="true">Hard</span><span class="btn btn--sm btn--primary" aria-hidden="true">Good</span><span class="btn btn--sm" aria-hidden="true">Easy</span></div>
+      </div>
+    </div>
+    <div class="feature">
+      <div data-reveal>
+        <span class="eyebrow">Achievements</span><h2>Motivation that feels earned</h2>
+        <p>Set your learning goals, keep your streak alive, and collect achievements for real milestones — then show them off in your public portfolio with verifiable certificates.</p>
+      </div>
+      <div class="ach-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));--d:120ms" data-reveal>
+        <div class="ach"><div class="ach__icon"><i class="fa-solid fa-circle-check"></i></div><h4>First Steps</h4></div>
+        <div class="ach"><div class="ach__icon" style="background:linear-gradient(135deg,#ff9f43,#ff4d6d)"><i class="fa-solid fa-fire"></i></div><h4>Unstoppable</h4></div>
+        <div class="ach"><div class="ach__icon"><i class="fa-solid fa-brain"></i></div><h4>Memory Wizard</h4></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% featured_instructors 3 as instructors %}
+{% if instructors %}
+<section class="section" style="background:var(--bg-soft)">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">Instructors</span><h2>Learn from people who build things</h2></div>
+    <div class="grid grid--3">
+      {% for p in instructors %}<div data-reveal>{% include "components/_instructor_card.html" %}</div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% recent_reviews 3 as reviews %}
+{% if reviews %}
+<section class="section">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">Learner reviews</span><h2>What learners say</h2></div>
+    <div class="grid grid--3">
+      {% for r in reviews %}
+      <figure class="quote" style="margin:0" data-reveal>
+        <div class="stars" aria-label="{{ r.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</div>
+        <p class="mt-1">&ldquo;{{ r.comment|truncatechars:180 }}&rdquo;</p>
+        <figcaption class="small muted">{{ r.learner.get_full_display_name }} · <a href="{% url 'learner:course_detail' r.course.slug %}">{{ r.course.title|truncatechars:34 }}</a></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" style="padding-top:0">
+  <div class="container container--wide">
+    <div class="cta-band" data-reveal>
+      <h2>Ready to learn it for real?</h2>
+      <p>Create a free account and start with a question.</p>
+      <div class="row row--wrap" style="justify-content:center"><a href="{% url 'learner:register' %}" class="btn btn--lg">Get started free</a><a href="{% url 'instructor_app:register' %}" class="btn btn--lg" style="--btn-bg:transparent;--btn-fg:#fff;--btn-bd:rgba(255,255,255,.6)">Teach on {{ platform_settings.site_name|default:"SmartStudy" }}</a></div>
+    </div>
+  </div>
+</section>

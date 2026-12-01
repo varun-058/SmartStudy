@@ -1,0 +1,25 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}Confirm Deletion{% endblock %}
+{% block page_title %}Confirm Deletion{% endblock %}
+
+{% block content %}
+<div class="container container--narrow" style="padding-top:2rem">
+  <section class="card card--pad text-center">
+    <div class="empty__icon" style="background:var(--danger-soft); color:var(--danger); margin-inline:auto">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    
+    <h2>Delete {{ item_type }}?</h2>
+    <p class="muted" style="max-width:440px; margin-inline:auto; margin-bottom:1.75rem">
+      Are you sure you want to permanently delete the {{ item_type|lower }} <strong>"{{ item_title }}"</strong>? This action cannot be undone and will permanently delete all associated learner records.
+    </p>
+
+    <form method="post" class="row row--wrap" style="justify-content:center; gap:1rem">
+      {% csrf_token %}
+      <a href="{% url cancel_url %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--danger">Permanently Delete</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

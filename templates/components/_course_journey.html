@@ -1,0 +1,23 @@
+{% load ss_tags %}{# Course journey. Usage: {% include "components/_course_journey.html" with course=course current=6 %} (course may be empty on the create page) #}
+{% if course %}{% course_meta course as jm %}{% endif %}
+<ol class="journey" aria-label="Course creation steps">
+  {% if course %}
+  <li class="{% if course.title %}is-done{% endif %}{% if current == 1 %} is-current{% endif %}"><a href="{% url 'instructor_app:course_edit' course.id %}"><span>Basics</span></a></li>
+  <li class="{% if course.description %}is-done{% endif %}{% if current == 2 %} is-current{% endif %}"><a href="{% url 'instructor_app:course_edit' course.id %}"><span>Description</span></a></li>
+  <li class="{% if course.thumbnail %}is-done{% endif %}{% if current == 3 %} is-current{% endif %}"><a href="{% url 'instructor_app:course_edit' course.id %}"><span>Thumbnail</span></a></li>
+  <li class="{% if course.category_id %}is-done{% endif %}{% if current == 4 %} is-current{% endif %}"><a href="{% url 'instructor_app:course_edit' course.id %}"><span>Category &amp; level</span></a></li>
+  <li class="{% if course.learning_outcomes %}is-done{% endif %}{% if current == 5 %} is-current{% endif %}"><a href="{% url 'instructor_app:course_edit' course.id %}"><span>Objectives</span></a></li>
+  <li class="{% if jm.lessons %}is-done{% endif %}{% if current == 6 %} is-current{% endif %}"><a href="{% url 'instructor_app:course_curriculum' course.id %}"><span>Curriculum</span></a></li>
+  <li class="{% if course.status != 'DRAFT' and course.status != 'REJECTED' %}is-done{% endif %}{% if current == 7 %} is-current{% endif %}"><a href="{% url 'learner:course_detail' course.slug %}" target="_blank" rel="noopener"><span>Preview</span></a></li>
+  <li class="{% if course.status == 'SUBMITTED' or course.status == 'PUBLISHED' %}is-done{% endif %}{% if current == 8 %} is-current{% endif %}"><a href="{% url 'instructor_app:course_curriculum' course.id %}"><span>Submission</span></a></li>
+  {% else %}
+  <li class="{% if current == 1 %}is-current{% endif %}"><span>Basics</span></li>
+  <li class="{% if current == 2 %}is-current{% endif %}"><span>Description</span></li>
+  <li class="{% if current == 3 %}is-current{% endif %}"><span>Thumbnail</span></li>
+  <li class="{% if current == 4 %}is-current{% endif %}"><span>Category &amp; level</span></li>
+  <li class="{% if current == 5 %}is-current{% endif %}"><span>Objectives</span></li>
+  <li><span>Curriculum</span></li>
+  <li><span>Preview</span></li>
+  <li><span>Submission</span></li>
+  {% endif %}
+</ol>

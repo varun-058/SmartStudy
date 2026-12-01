@@ -1,0 +1,146 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Course Certificates — Studio{% endblock %}
+{% block page_title %}Issued Course Certificates{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'instructor_app:course_progress_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-bars-progress"></i> Learner progress
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Course Certificates</h2>
+    <p class="mb-0">Review learners who completed your courses and earned certificates of completion.</p>
+  </div>
+</div>
+
+<div class="kpis mb-3">
+  <div class="kpi">
+    <span class="kpi__label">Certificates Issued</span>
+    <span class="kpi__value">{{ total_certificates }}</span>
+    <span class="kpi__sub">Across authored courses</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi__label">Course Completions</span>
+    <span class="kpi__value">{{ completed_learners }}</span>
+    <span class="kpi__sub">100% lessons finished</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi__label">Active / Valid</span>
+    <span class="kpi__value">{{ valid_certificates }}</span>
+    <span class="kpi__sub">Authentic credentials</span>
+  </div>
+</div>
+
+<div class="card card--pad mb-3">
+  <form method="get" class="table-tools" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
+    <div style="display:flex;gap:.5rem;flex:1;min-width:240px">
+      <input type="text" name="q" value="{{ q|default:'' }}" class="input" placeholder="Search by learner name, email, or certificate ID…" style="max-width:380px">
+      <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+      {% if q or selected_course %}
+      <a href="{% url 'instructor_app:certificate_list' %}" class="btn btn--ghost btn--sm">Reset</a>
+      {% endif %}
+    </div>
+
+    <div style="display:flex;gap:.5rem;align-items:center">
+      <label for="course_filter" class="xs muted">Filter Course:</label>
+      <select id="course_filter" name="course" class="select" onchange="this.form.submit()" style="min-width:200px">
+        <option value="">All Courses</option>
+        {% for c in instructor_courses %}
+        <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+{% if certificates %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Learner</th>
+        <th>Course</th>
+        <th>Certificate ID</th>
+        <th>Completion Date</th>
+        <th>Grade</th>
+        <th>Status</th>
+        <th style="text-align:right">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cert in certificates %}
+      <tr>
+        <td>
+          <strong>{{ cert.learner.get_full_display_name }}</strong>
+          <div class="xs muted">@{{ cert.learner.username }} · {{ cert.learner.email }}</div>
+        </td>
+        <td>
+          <a href="{% url 'instructor_app:course_curriculum' cert.course.id %}" style="color:var(--text);font-weight:600">
+            {{ cert.course.title }}
+          </a>
+        </td>
+        <td>
+          <span class="mono" style="font-size:var(--fs-xs);font-weight:700">{{ cert.certificate_code }}</span>
+        </td>
+        <td class="small muted">
+          {{ cert.issued_at|date:"M j, Y" }}
+        </td>
+        <td class="small">
+          {{ cert.grade_percentage|floatformat:0 }}%
+        </td>
+        <td>
+          {% if cert.is_revoked %}
+          <span class="badge badge--danger"><i class="fa-solid fa-ban"></i> Revoked</span>
+          {% else %}
+          <span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> Valid</span>
+          {% endif %}
+        </td>
+        <td style="text-align:right">
+          <div class="row row--wrap" style="justify-content:flex-end;gap:.35rem">
+            <a class="btn btn--soft btn--sm" href="{% url 'learner:certificate_verify' cert.certificate_code %}" target="_blank" title="Verify Online">
+              <i class="fa-solid fa-eye"></i> View
+            </a>
+            {% if not cert.is_revoked %}
+            <a class="btn btn--secondary btn--sm" href="{% url 'learner:certificate_download_pdf' cert.certificate_code %}" title="Download Official PDF">
+              <i class="fa-solid fa-file-pdf"></i> PDF
+            </a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination mt-3" style="display:flex;justify-content:center;gap:.5rem">
+  {% if page_obj.has_previous %}
+  <a class="btn btn--sm btn--soft" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_course %}&course={{ selected_course.id }}{% endif %}">Previous</a>
+  {% endif %}
+  <span class="small muted" style="padding:.4rem .8rem">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+  <a class="btn btn--sm btn--soft" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_course %}&course={{ selected_course.id }}{% endif %}">Next</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty">
+  <div class="empty__icon"><i class="fa-solid fa-certificate"></i></div>
+  <h3>No Certificates Found</h3>
+  <p class="muted">
+    {% if q or selected_course %}
+    No certificates matched your search criteria.
+    {% else %}
+    Learners who complete 100% of published lessons in your courses will appear here automatically.
+    {% endif %}
+  </p>
+</div>
+{% endif %}
+{% endblock %}

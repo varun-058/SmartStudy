@@ -1,0 +1,141 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}Payments &amp; Transactions — SmartStudy Admin{% endblock %}
+{% block page_title %}Payments &amp; Transactions{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Platform Transactions &amp; Payments</h2>
+    <p class="mb-0">Verified Razorpay test payment records and course purchase history.</p>
+  </div>
+</div>
+
+<div class="kpis mb-3">
+  <div class="kpi">
+    <span class="icon-tile icon-tile--green"><i class="fa-solid fa-receipt"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_successful_count }}</span>
+      <span class="stat__label">Successful Payments</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--rose"><i class="fa-solid fa-indian-rupee-sign"></i></span>
+    <div class="stat">
+      <span class="stat__value">&#8377;{{ total_verified_revenue_inr|floatformat:2 }}</span>
+      <span class="stat__label">Verified Revenue</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-clock"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_pending_count }}</span>
+      <span class="stat__label">Pending Transactions</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--red"><i class="fa-solid fa-triangle-exclamation"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_failed_count }}</span>
+      <span class="stat__label">Failed / Cancelled</span>
+    </div>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" class="table-tools" role="search">
+    <div class="row row--wrap" style="flex:1">
+      <div class="input-icon" style="min-width:240px; flex:1">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="input" id="q" name="q" type="search" value="{{ search }}" placeholder="Search order ID, payment ID, learner, or course…" style="min-height:38px">
+      </div>
+      <select class="select" id="course_id" name="course_id" style="min-height:38px; width:auto">
+        <option value="">All Courses</option>
+        {% for c in all_courses %}
+        <option value="{{ c.id }}" {% if course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title|truncatechars:40 }}</option>
+        {% endfor %}
+      </select>
+      <select class="select" id="status" name="status" style="min-height:38px; width:auto">
+        <option value="">All Statuses</option>
+        <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>Paid</option>
+        <option value="CREATED" {% if status_filter == 'CREATED' %}selected{% endif %}>Order Created</option>
+        <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+        <option value="FAILED" {% if status_filter == 'FAILED' %}selected{% endif %}>Failed</option>
+        <option value="CANCELLED" {% if status_filter == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+      </select>
+      <button class="btn btn--primary btn--sm" type="submit">Filter</button>
+      {% if search or status_filter or course_id %}
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_app:payment_list' %}">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if payments %}
+  <div class="table-wrap">
+    <table class="table" data-table>
+      <thead>
+        <tr>
+          <th>Transaction Identifiers</th>
+          <th>Course</th>
+          <th>Learner</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>
+            <div class="font-mono xs"><strong>Order:</strong> {{ p.razorpay_order_id }}</div>
+            {% if p.razorpay_payment_id %}
+            <div class="font-mono xs muted"><strong>Payment:</strong> {{ p.razorpay_payment_id }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ p.course.title }}</strong>
+            <div class="xs muted">by {{ p.course.instructor.get_full_display_name }}</div>
+          </td>
+          <td>
+            <strong>{{ p.learner.get_full_display_name }}</strong>
+            <div class="xs muted">{{ p.learner.email }}</div>
+          </td>
+          <td class="nowrap">
+            <strong {% if p.status == 'PAID' %}style="color:var(--success)"{% endif %}>&#8377;{{ p.amount_inr|floatformat:2 }}</strong>
+            <div class="xs muted">{{ p.currency }}</div>
+          </td>
+          <td>
+            <span class="badge badge--dot {% if p.status == 'PAID' %}badge--success{% elif p.status == 'FAILED' or p.status == 'CANCELLED' %}badge--danger{% else %}badge--warning{% endif %}">
+              {{ p.get_status_display }}
+            </span>
+          </td>
+          <td class="nowrap xs muted">
+            {{ p.paid_at|default:p.created_at|date:"M j, Y, H:i" }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="pagination" style="padding:1rem;display:flex;justify-content:center;gap:0.5rem">
+    {% if page_obj.has_previous %}
+    <a class="btn btn--sm btn--soft" href="?page={{ page_obj.previous_page_number }}{% if search %}&q={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if course_id %}&course_id={{ course_id }}{% endif %}">&larr; Previous</a>
+    {% endif %}
+    <span class="xs muted" style="align-self:center">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a class="btn btn--sm btn--soft" href="?page={{ page_obj.next_page_number }}{% if search %}&q={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if course_id %}&course_id={{ course_id }}{% endif %}">Next &rarr;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-receipt"></i></div>
+    <h3>No payments found</h3>
+    <p class="muted">No transactions matching your criteria.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

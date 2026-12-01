@@ -1,0 +1,86 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Course Flashcards — Instructor Studio{% endblock %}
+{% block page_title %}Course Flashcards{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:flashcard_create' %}{% if selected_course %}?course={{ selected_course.id }}{% endif %}" class="btn btn--primary btn--sm">
+  <i class="fa-solid fa-plus"></i> Create New Flashcard
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Course Flashcards</h2>
+    <p class="mb-0">Organize and manage active recall flashcards for your courses and lessons.</p>
+  </div>
+</div>
+
+{% if courses.count > 1 %}
+<section class="card card--pad-sm mb-3">
+  <div class="row row--wrap" style="gap:.5rem">
+    <span class="xs muted font-bold uppercase tracking-wider">Course filter:</span>
+    <a href="{% url 'instructor_app:flashcard_list' %}" class="btn btn--sm {% if not selected_course %}btn--primary{% else %}btn--ghost{% endif %}">All Courses</a>
+    {% for c in courses %}
+    <a href="{% url 'instructor_app:flashcard_list' %}?course={{ c.id }}" class="btn btn--sm {% if selected_course and selected_course.id == c.id %}btn--primary{% else %}btn--ghost{% endif %}">{{ c.title|truncatechars:30 }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if flashcards %}
+<div class="stack" style="--stack:1rem">
+  {% for fc in flashcards %}
+  <section class="card card--pad card--hover">
+    <div class="row row--between row--wrap" style="gap:1rem">
+      <div style="flex:1; min-width:280px">
+        <div class="row row--wrap" style="gap:.5rem; margin-bottom:.4rem">
+          <span class="badge badge--primary">{{ fc.course.title }}</span>
+          {% if fc.module %}
+          <span class="badge badge--secondary"><i class="fa-solid fa-folder"></i> {{ fc.module.title }}</span>
+          {% endif %}
+          {% if fc.lesson %}
+          <span class="badge badge--ghost"><i class="fa-solid fa-file-lines"></i> {{ fc.lesson.title }}</span>
+          {% endif %}
+          {% if fc.topic %}
+          <span class="badge badge--soft"><i class="fa-solid fa-tag"></i> {{ fc.topic }}</span>
+          {% endif %}
+        </div>
+        <h3 class="mb-1" style="font-size:var(--fs-md)">{{ fc.front }}</h3>
+        <p class="muted small mb-0">{{ fc.back|truncatechars:180 }}</p>
+      </div>
+
+      <div class="row" style="gap:.5rem; align-items:flex-start">
+        <span class="small muted nowrap mr-2">
+          <i class="fa-solid fa-rotate"></i> {{ fc.reviews.count }} review{{ fc.reviews.count|pluralize }}
+        </span>
+        <a href="{% url 'instructor_app:flashcard_edit' fc.id %}" class="btn btn--sm btn--soft" title="Edit flashcard">
+          <i class="fa-solid fa-pen"></i> Edit
+        </a>
+        <form method="POST" action="{% url 'instructor_app:flashcard_delete' fc.id %}" onsubmit="return confirm('Delete this flashcard?');" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--sm btn--ghost text-danger" title="Delete flashcard">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card card--pad text-center py-5">
+  <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--muted)">
+    <i class="fa-solid fa-clone"></i>
+  </div>
+  <h3>No Flashcards Created Yet</h3>
+  <p class="muted small" style="max-width:480px; margin:0 auto 1.5rem">
+    Flashcards let your learners practice active recall on lessons and topics. Create questions with key terms, formulas, or code concepts.
+  </p>
+  <a href="{% url 'instructor_app:flashcard_create' %}{% if selected_course %}?course={{ selected_course.id }}{% endif %}" class="btn btn--primary">
+    <i class="fa-solid fa-plus"></i> Create First Flashcard
+  </a>
+</div>
+{% endif %}
+{% endblock %}

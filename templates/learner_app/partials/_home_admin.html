@@ -1,0 +1,82 @@
+{% load ss_tags %}
+<div class="container container--wide section--tight">
+  <div class="welcome">
+    <div>
+      <span class="eyebrow">Administrator Workspace</span>
+      <h1>Welcome back, {{ user.first_name|default:user.username }}</h1>
+      <p class="muted mb-0">Manage the SmartStudy platform, author or oversee courses in Studio, and preview any course directly.</p>
+    </div>
+    <div class="row row--wrap" style="gap:.75rem">
+      <a href="{% url 'admin_app:dashboard' %}" class="btn btn--primary"><i class="fa-solid fa-shield-halved"></i> Admin Portal</a>
+      <a href="{% url 'instructor_app:dashboard' %}" class="btn btn--soft"><i class="fa-solid fa-chalkboard-user"></i> Instructor Studio</a>
+      <a href="{% url 'learner:course_catalog' %}" class="btn"><i class="fa-solid fa-compass"></i> Explore Courses</a>
+    </div>
+  </div>
+
+  <div class="grid grid--4 mb-4">
+    <div class="card card--pad">
+      <div class="xs muted mb-1">Published Courses</div>
+      <div style="font-size:var(--fs-2xl);font-weight:700">{{ total_courses|default:0 }}</div>
+    </div>
+    <div class="card card--pad">
+      <div class="xs muted mb-1">Active Learners</div>
+      <div style="font-size:var(--fs-2xl);font-weight:700">{{ total_learners|default:0 }}</div>
+    </div>
+    <div class="card card--pad">
+      <div class="xs muted mb-1">Completed Enrollments</div>
+      <div style="font-size:var(--fs-2xl);font-weight:700">{{ completed_courses_count|default:0 }}</div>
+    </div>
+    <div class="card card--pad">
+      <div class="xs muted mb-1">Issued Certificates</div>
+      <div style="font-size:var(--fs-2xl);font-weight:700">{{ certificates_count|default:0 }}</div>
+    </div>
+  </div>
+
+  <div class="dash">
+    <div class="stack" style="--stack:1.5rem">
+      <section class="card" aria-labelledby="admin-courses-h">
+        <div class="panel-head">
+          <h2 id="admin-courses-h">Courses on SmartStudy</h2>
+          <a href="{% url 'learner:course_catalog' %}" class="small">View all <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        {% if featured_courses %}
+        <div class="divider-list">
+          {% for c in featured_courses|slice:":6" %}
+          <a class="mini-course" href="{% url 'learner:course_detail' c.slug %}">
+            <div class="thumb thumb--{{ c.id|mod:6 }}">
+              {% if c.thumbnail %}<img src="{{ c.thumbnail.url }}" alt="">{% else %}<i class="fa-solid fa-{{ c.category.icon_name|fa_icon }}"></i>{% endif %}
+            </div>
+            <div class="grow">
+              <h4 class="truncate">{{ c.title }}</h4>
+              <div class="xs muted mt-1">{{ c.category.name|default:"General" }} · {{ c.instructor.get_full_display_name }} · {{ c.total_enrollments }} learner{{ c.total_enrollments|pluralize }}</div>
+            </div>
+            <span class="badge badge--soft">View Course</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty" style="padding:2rem 1rem">
+          <div class="empty__icon"><i class="fa-solid fa-book-open"></i></div>
+          <h3>No published courses yet</h3>
+          <p>Create or publish courses in Instructor Studio or review submissions in Admin Portal.</p>
+          <a class="btn btn--primary mt-1" href="{% url 'instructor_app:course_create' %}">Create Course</a>
+        </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="stack" style="--stack:1.5rem" aria-label="Quick Admin Links">
+      <section class="card card--pad">
+        <h3 class="mb-2" style="font-size:var(--fs-md)"><i class="fa-solid fa-bolt" style="color:var(--primary)"></i> Quick Management</h3>
+        <div class="stack" style="--stack:.5rem">
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'admin_app:user_list' %}"><i class="fa-solid fa-users"></i> Manage Users</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'admin_app:instructor_applications' %}"><i class="fa-solid fa-user-check"></i> Instructor Applications</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'admin_app:course_list' %}"><i class="fa-solid fa-book"></i> Course Approvals</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'admin_app:payment_list' %}"><i class="fa-solid fa-receipt"></i> Payments &amp; Orders</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'admin_app:audit_logs' %}"><i class="fa-solid fa-clipboard-list"></i> Audit Logs</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'admin_app:settings' %}"><i class="fa-solid fa-gear"></i> Platform Settings</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>

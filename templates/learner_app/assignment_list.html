@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load static ss_tags %}
+
+{% block title %}My Assignments — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide py-6">
+  <!-- Page Header -->
+  <div class="page-head mb-6">
+    <span class="eyebrow">Coursework</span>
+    <h1>My Assignments</h1>
+    <p class="muted">Complete practical assignments, submit documents, and review instructor feedback and grades.</p>
+  </div>
+
+  {% if assignments %}
+  <div class="stack" style="--stack:1rem">
+    {% for item in assignments %}
+    <div class="card card--pad card--hover">
+      <div class="row row--between row--wrap" style="gap:1rem">
+        <div style="flex:1; min-width:280px">
+          <div class="row row--wrap" style="gap:.5rem; margin-bottom:.35rem">
+            <h3 class="mb-0">{{ item.assignment.title }}</h3>
+            
+            {% if item.status_label == 'Reviewed' %}
+              <span class="badge badge--success badge--dot">
+                Reviewed
+              </span>
+            {% elif item.status_label == 'Submitted' %}
+              <span class="badge badge--warning badge--dot">
+                Submitted (Pending Review)
+              </span>
+            {% else %}
+              <span class="badge badge--dot">
+                Not Submitted
+              </span>
+            {% endif %}
+
+            {% if item.is_overdue %}
+              <span class="badge badge--danger">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> Overdue
+              </span>
+            {% endif %}
+          </div>
+
+          <div class="xs muted mb-1">
+            Course: <strong>{{ item.assignment.course.title }}</strong>
+            {% if item.assignment.lesson %} · Lesson: {{ item.assignment.lesson.title }}{% endif %}
+          </div>
+
+          {% if item.assignment.description %}
+          <p class="small muted mb-2" style="max-width:700px">
+            {{ item.assignment.description|truncatechars:180 }}
+          </p>
+          {% endif %}
+
+          <div class="row row--wrap xs muted" style="gap:1.25rem">
+            <span><i class="fa-solid fa-award mr-1"></i> Total Marks: {{ item.assignment.total_marks }}</span>
+            {% if item.assignment.deadline %}
+            <span style="{% if item.is_overdue %}color:var(--danger); font-weight:700{% endif %}">
+              <i class="fa-regular fa-calendar-xmark mr-1"></i> Deadline: {{ item.assignment.deadline|date:"M j, Y · H:i" }}
+            </span>
+            {% else %}
+            <span><i class="fa-solid fa-calendar-check mr-1"></i> No strict deadline</span>
+            {% endif %}
+
+            {% if item.submission and item.status_label == 'Reviewed' %}
+            <span style="color:var(--success); font-weight:700">
+              <i class="fa-solid fa-star mr-1"></i> Score: {{ item.submission.marks_obtained }}/{{ item.assignment.total_marks }} ({{ item.submission.percentage }}%)
+            </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="row row--wrap" style="gap:.5rem">
+          {% if item.status_label == 'Not Submitted' %}
+          <a href="{% url 'learner:learner_assignment_detail' item.assignment.id %}" class="btn btn--primary">
+            <i class="fa-solid fa-arrow-up-from-bracket mr-1"></i> Submit Work
+          </a>
+          {% elif item.status_label == 'Submitted' %}
+          <a href="{% url 'learner:learner_assignment_result' item.assignment.id %}" class="btn btn--soft">
+            <i class="fa-solid fa-clock mr-1"></i> View Status
+          </a>
+          <a href="{% url 'learner:learner_assignment_detail' item.assignment.id %}" class="btn btn--ghost">
+            Update
+          </a>
+          {% else %}
+          <a href="{% url 'learner:learner_assignment_result' item.assignment.id %}" class="btn btn--primary">
+            <i class="fa-solid fa-check-double mr-1"></i> View Evaluation
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-file-pen"></i></div>
+    <h3>No Assignments Available</h3>
+    <p>You have no pending assignments for your enrolled courses.</p>
+    <a href="{% url 'learner:course_catalog' %}" class="btn btn--primary mt-1">Explore Courses</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

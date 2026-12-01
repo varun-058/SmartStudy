@@ -1,0 +1,456 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block title %}Course Performance Report — Admin Portal{% endblock %}
+{% block page_title %}Course Performance Report{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'admin_app:platform_reports' %}" class="btn btn--sm btn--ghost">
+  <i class="fa-solid fa-arrow-left"></i> Platform Reports
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Administrative Course Performance Inspection</h2>
+    <p class="mb-0">Inspect individual course performance, completion rates, learner assessment scores, and feedback.</p>
+  </div>
+</div>
+
+{% if not all_courses %}
+<div class="card" style="padding:3rem 1.5rem;text-align:center">
+  <div class="empty__icon" style="font-size:3rem;margin-bottom:1rem;color:var(--text-muted)">
+    <i class="fa-solid fa-chart-line"></i>
+  </div>
+  <h3>No Courses Found</h3>
+  <p class="muted">No courses have been created on the platform yet.</p>
+</div>
+{% else %}
+
+<!-- Course & Time Range Selector -->
+<section class="card mb-3" style="padding:1rem 1.25rem">
+  <form method="get" class="row row--wrap" style="gap:1rem;align-items:flex-end">
+    <div class="field grow" style="min-width:280px;margin-bottom:0">
+      <label class="label xs" for="course-select"><strong>Select Course to Inspect</strong></label>
+      <select class="select" id="course-select" name="course_id" onchange="this.form.submit()">
+        {% for c in all_courses %}
+          <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>
+            {{ c.title }} — by {{ c.instructor.get_full_display_name }} ({{ c.get_status_display }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field" style="min-width:180px;margin-bottom:0">
+      <label class="label xs" for="range-select"><strong>Time Range</strong></label>
+      <select class="select" id="range-select" name="range" onchange="this.form.submit()">
+        <option value="all" {% if date_range == 'all' %}selected{% endif %}>All Time</option>
+        <option value="current_month" {% if date_range == 'current_month' %}selected{% endif %}>Current Month</option>
+        <option value="3_months" {% if date_range == '3_months' %}selected{% endif %}>Last 3 Months</option>
+        <option value="6_months" {% if date_range == '6_months' %}selected{% endif %}>Last 6 Months</option>
+      </select>
+    </div>
+
+    <div class="row" style="gap:.5rem;margin-bottom:0">
+      {% if selected_course %}
+        <a class="btn btn--soft btn--sm" href="{% url 'learner:course_detail' selected_course.slug %}" target="_blank">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> View Course Page
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+{% if report %}
+<!-- Section 1: Overview KPIs -->
+<div class="kpis mb-3">
+  <div class="kpi">
+    <span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-users"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ report.overview.total_enrolled }}</span>
+      <span class="stat__label">Total Enrolled</span>
+    </div>
+  </div>
+
+  <div class="kpi">
+    <span class="icon-tile icon-tile--green"><i class="fa-solid fa-circle-check"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ report.overview.completed_learners }}</span>
+      <span class="stat__label">Completed Learners</span>
+    </div>
+  </div>
+
+  <div class="kpi">
+    <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-percent"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ report.overview.overall_completion_rate }}%</span>
+      <span class="stat__label">Completion Rate</span>
+    </div>
+  </div>
+
+  <div class="kpi">
+    <span class="icon-tile icon-tile--purple"><i class="fa-solid fa-star"></i></span>
+    <div class="stat">
+      <span class="stat__value">
+        {% if report.overview.average_rating %}{{ report.overview.average_rating }}{% else %}—{% endif %}
+      </span>
+      <span class="stat__label">Rating ({{ report.overview.approved_reviews_count }} review{{ report.overview.approved_reviews_count|pluralize }})</span>
+    </div>
+  </div>
+</div>
+
+<!-- Section 2: Enrollment Breakdown & Trends -->
+<div class="grid-2 mb-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem">
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-user-plus text-primary"></i> Enrollment Breakdown</h3>
+      <span class="badge {% if report.overview.status == 'PUBLISHED' %}badge--success{% else %}badge--soft{% endif %} xs">
+        {{ report.overview.status_display }}
+      </span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <tbody>
+          <tr>
+            <td>Instructor</td>
+            <td class="right"><strong>{{ selected_course.instructor.get_full_display_name }}</strong> ({{ selected_course.instructor.username }})</td>
+          </tr>
+          <tr>
+            <td><strong>Total Enrollments (in filter)</strong></td>
+            <td class="right"><strong>{{ report.enrollment_report.total_enrollments }}</strong></td>
+          </tr>
+          <tr>
+            <td>Free Enrollments</td>
+            <td class="right"><span class="badge badge--soft">{{ report.enrollment_report.free_enrollments }}</span></td>
+          </tr>
+          <tr>
+            <td>Paid Enrollments</td>
+            <td class="right"><span class="badge badge--success">{{ report.enrollment_report.paid_enrollments }}</span></td>
+          </tr>
+          <tr>
+            <td>New Enrollments This Month</td>
+            <td class="right"><strong>{{ report.enrollment_report.current_month_enrollments }}</strong></td>
+          </tr>
+          <tr>
+            <td>Access Type & Price</td>
+            <td class="right">{{ report.overview.access_type }} {% if report.overview.price > 0 %}(&#8377;{{ report.overview.price|floatformat:"-2" }}){% endif %}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-chart-line text-cyan"></i> Monthly Enrollment Trend</h3>
+      <span class="xs muted">Last 6 Months</span>
+    </div>
+    
+    <div class="chart-box" style="height:220px;position:relative">
+      <canvas id="adminEnrollmentTrendChart" aria-label="Monthly enrollment trend chart"></canvas>
+    </div>
+
+    <div class="mt-2" style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:.5rem">
+      {% for m in report.enrollment_report.monthly_trend %}
+      <div style="text-align:center;font-size:var(--fs-xs)">
+        <div class="muted">{{ m.short_label }}</div>
+        <strong>{{ m.count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- Section 3: Course Progress Report -->
+<div class="grid-2 mb-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem">
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-bars-progress text-amber"></i> Learner Progress State</h3>
+      <span class="xs muted">{{ report.overview.total_enrolled }} Enrolled</span>
+    </div>
+
+    <div class="stack" style="--stack:1rem;padding:.5rem 0">
+      <div>
+        <div class="row row--between mb-1" style="font-size:var(--fs-sm)">
+          <span><strong>Not Started:</strong> Learners with 0% progress</span>
+          <strong>{{ report.progress_report.not_started_count }}</strong>
+        </div>
+        <div class="progress"><span style="--w:{{ report.progress_report.not_started_count|pct_of:report.overview.total_enrolled }}%;background:var(--color-danger, #e53e3e)"></span></div>
+      </div>
+
+      <div>
+        <div class="row row--between mb-1" style="font-size:var(--fs-sm)">
+          <span><strong>In Progress:</strong> Started lessons but not finished</span>
+          <strong>{{ report.progress_report.in_progress_count }}</strong>
+        </div>
+        <div class="progress"><span style="--w:{{ report.progress_report.in_progress_count|pct_of:report.overview.total_enrolled }}%;background:var(--color-warning, #d69e2e)"></span></div>
+      </div>
+
+      <div>
+        <div class="row row--between mb-1" style="font-size:var(--fs-sm)">
+          <span><strong>Completed:</strong> Finished 100% of lessons</span>
+          <strong>{{ report.progress_report.completed_count }}</strong>
+        </div>
+        <div class="progress"><span style="--w:{{ report.progress_report.completed_count|pct_of:report.overview.total_enrolled }}%;background:var(--color-success, #38a169)"></span></div>
+      </div>
+
+      <hr>
+
+      <div class="row row--between" style="font-size:var(--fs-sm)">
+        <span><strong>Average Learner Completion:</strong></span>
+        <span class="badge badge--primary">{{ report.progress_report.avg_completion_percentage }}%</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-chart-pie text-purple"></i> Completion Distribution</h3>
+      <span class="xs muted">State breakdown</span>
+    </div>
+
+    <div class="chart-box" style="height:220px;position:relative">
+      <canvas id="adminProgressDoughnutChart" aria-label="Course completion distribution chart"></canvas>
+    </div>
+  </section>
+</div>
+
+<!-- Section 4: Quiz & Assignment Performance -->
+<div class="grid-2 mb-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem">
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-circle-question text-cyan"></i> Quiz Performance</h3>
+      <span class="badge badge--soft xs">{{ report.quiz_report.total_quizzes }} Quiz{{ report.quiz_report.total_quizzes|pluralize:"zes" }}</span>
+    </div>
+
+    {% if report.quiz_report.has_quizzes %}
+    <div class="kpis mb-2" style="grid-template-columns:repeat(2,1fr)">
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value" style="font-size:var(--fs-lg)">{{ report.quiz_report.total_attempts }}</span>
+          <span class="stat__label">Total Attempts</span>
+        </div>
+      </div>
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value" style="font-size:var(--fs-lg)">{{ report.quiz_report.avg_score }}%</span>
+          <span class="stat__label">Avg Score</span>
+        </div>
+      </div>
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value text-success" style="font-size:var(--fs-lg)">{{ report.quiz_report.highest_score }}%</span>
+          <span class="stat__label">Highest Score</span>
+        </div>
+      </div>
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value text-danger" style="font-size:var(--fs-lg)">{{ report.quiz_report.lowest_score }}%</span>
+          <span class="stat__label">Lowest Score</span>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty" style="padding:1.5rem">
+      <p class="muted mb-0">No quizzes for this course.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-file-pen text-purple"></i> Assignment Performance</h3>
+      <span class="badge badge--soft xs">{{ report.assignment_report.total_assignments }} Assignment{{ report.assignment_report.total_assignments|pluralize }}</span>
+    </div>
+
+    {% if report.assignment_report.has_assignments %}
+    <div class="kpis mb-2" style="grid-template-columns:repeat(2,1fr)">
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value" style="font-size:var(--fs-lg)">{{ report.assignment_report.total_submissions }}</span>
+          <span class="stat__label">Submissions</span>
+        </div>
+      </div>
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value text-success" style="font-size:var(--fs-lg)">{{ report.assignment_report.reviewed_submissions }}</span>
+          <span class="stat__label">Reviewed</span>
+        </div>
+      </div>
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value text-warning" style="font-size:var(--fs-lg)">{{ report.assignment_report.pending_submissions }}</span>
+          <span class="stat__label">Pending</span>
+        </div>
+      </div>
+      <div class="kpi" style="padding:.75rem">
+        <div class="stat">
+          <span class="stat__value" style="font-size:var(--fs-lg)">{{ report.assignment_report.avg_marks }}</span>
+          <span class="stat__label">Avg Marks</span>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty" style="padding:1.5rem">
+      <p class="muted mb-0">No assignments for this course.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Section 5: Course Ratings & Reviews -->
+<div class="grid-2 mb-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem">
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-star text-amber"></i> Course Ratings</h3>
+      <span class="badge badge--soft xs">{{ report.review_report.total_approved_reviews }} Approved Reviews</span>
+    </div>
+
+    {% if report.review_report.has_reviews %}
+    <div class="row row--wrap mb-3" style="gap:1.5rem;align-items:center">
+      <div style="text-align:center;min-width:110px">
+        <div style="font-size:3rem;font-weight:700;line-height:1;color:var(--text-1)">{{ report.review_report.average_rating }}</div>
+        <div class="stars my-1" style="color:#f5a623">
+          {% for i in "12345" %}{% if forloop.counter <= report.review_report.average_rating %}★{% else %}☆{% endif %}{% endfor %}
+        </div>
+        <div class="xs muted">{{ report.review_report.total_approved_reviews }} total reviews</div>
+      </div>
+
+      <div class="grow stack" style="--stack:.35rem">
+        {% for star, count in report.review_report.distribution.items reversed %}
+        <div class="row" style="font-size:var(--fs-xs);gap:.5rem;align-items:center">
+          <span style="min-width:45px">{{ star }} star{{ star|pluralize }}</span>
+          <div class="progress grow" style="height:8px">
+            <span style="--w:{{ count|pct_of:report.review_report.total_approved_reviews }}%;background:#f5a623"></span>
+          </div>
+          <span style="min-width:30px;text-align:right" class="muted">{{ count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="chart-box" style="height:180px;position:relative">
+      <canvas id="adminRatingsBarChart" aria-label="Course ratings distribution chart"></canvas>
+    </div>
+    {% else %}
+    <div class="empty" style="padding:1.5rem">
+      <p class="muted mb-0">No approved reviews for this course.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-comments text-cyan"></i> Recent Approved Reviews</h3>
+      <span class="xs muted">Latest feedback</span>
+    </div>
+
+    {% if report.review_report.recent_reviews %}
+    <div class="stack" style="--stack:.75rem;max-height:420px;overflow-y:auto;padding-right:.25rem">
+      {% for r in report.review_report.recent_reviews %}
+      <div class="quote" style="padding:.75rem 1rem;background:var(--surface-sunken);border-radius:var(--radius-md)">
+        <div class="row row--between">
+          <strong>{{ r.learner.get_full_display_name }}</strong>
+          <span class="stars" style="color:#f5a623">
+            {% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}
+          </span>
+        </div>
+        <p class="my-1" style="font-size:var(--fs-sm)">{{ r.comment }}</p>
+        <div class="xs muted">{{ r.created_at|date:"M j, Y" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty" style="padding:1.5rem">
+      <p class="muted mb-0">No reviews to display.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (!window.Chart || typeof SS === 'undefined') return;
+  SS.chartDefaults();
+
+  {% if report %}
+  var ctxTrend = document.getElementById('adminEnrollmentTrendChart');
+  if (ctxTrend) {
+    new Chart(ctxTrend, {
+      type: 'line',
+      data: {
+        labels: {{ report.charts.enrollment_labels|safe }},
+        datasets: [{
+          label: 'Enrollments',
+          data: {{ report.charts.enrollment_counts|safe }},
+          borderColor: SS.cssVar('--color-primary', '#4f46e5'),
+          backgroundColor: 'rgba(79, 70, 229, 0.1)',
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  var ctxProg = document.getElementById('adminProgressDoughnutChart');
+  if (ctxProg) {
+    new Chart(ctxProg, {
+      type: 'doughnut',
+      data: {
+        labels: {{ report.charts.progress_labels|safe }},
+        datasets: [{
+          data: {{ report.charts.progress_counts|safe }},
+          backgroundColor: [
+            SS.cssVar('--color-danger', '#e53e3e'),
+            SS.cssVar('--color-warning', '#d69e2e'),
+            SS.cssVar('--color-success', '#38a169')
+          ]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+      }
+    });
+  }
+
+  var ctxRatings = document.getElementById('adminRatingsBarChart');
+  if (ctxRatings) {
+    new Chart(ctxRatings, {
+      type: 'bar',
+      data: {
+        labels: {{ report.charts.rating_labels|safe }},
+        datasets: [{
+          label: 'Reviews',
+          data: {{ report.charts.rating_counts|safe }},
+          backgroundColor: '#f5a623',
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+  {% endif %}
+});
+</script>
+{% endblock %}

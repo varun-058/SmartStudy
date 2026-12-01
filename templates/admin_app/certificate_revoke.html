@@ -1,0 +1,24 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Revoke certificate{% endblock %}
+{% block page_title %}Revoke certificate{% endblock %}
+
+{% block content %}
+<div class="page-title"><div><h2>Revoke certificate</h2><p class="mb-0">A revoked certificate stays on record but fails public verification.</p></div></div>
+<div class="card card--pad-lg" style="max-width:640px">
+  <dl class="stack" style="--stack:.75rem;margin:0">
+    <div><dt class="xs muted">Learner</dt><dd style="margin:0"><strong>{{ certificate.learner.get_full_display_name }}</strong> <span class="muted">@{{ certificate.learner.username }}</span></dd></div>
+    <div><dt class="xs muted">Course</dt><dd style="margin:0">{{ certificate.course.title }}</dd></div>
+    <div><dt class="xs muted">Certificate ID</dt><dd style="margin:0" class="mono">{{ certificate.certificate_code }}</dd></div>
+    <div><dt class="xs muted">Issued</dt><dd style="margin:0">{{ certificate.issued_at|date:"F j, Y" }}</dd></div>
+    <div><dt class="xs muted">Status</dt><dd style="margin:0">{% if certificate.is_revoked %}<span class="badge badge--danger">Already revoked</span>{% else %}<span class="badge badge--success">Valid</span>{% endif %}</dd></div>
+  </dl>
+  {% if not certificate.is_revoked %}
+  <form method="post" class="field-group mt-3" data-loading="Revoking…">
+    {% csrf_token %}
+    <div class="field"><label class="label" for="reason">Reason <span class="req">*</span></label><textarea class="textarea" id="reason" name="reason" rows="3" required placeholder="e.g. Academic dishonesty confirmed on review"></textarea><span class="help">Shown to anyone who verifies this certificate.</span></div>
+    <div class="row"><a class="btn btn--ghost" href="{% url 'learner:certificate_verify' certificate.certificate_code %}">Cancel</a><button class="btn btn--danger" type="submit" data-confirm="Revoke this certificate? This is recorded in the audit log." data-confirm-title="Revoke certificate" data-confirm-ok="Revoke"><i class="fa-solid fa-ban"></i> Revoke certificate</button></div>
+  </form>
+  {% else %}<div class="alert alert--warning mt-3"><i class="fa-solid fa-ban"></i><p>Revoked: {{ certificate.revocation_reason }}</p></div>{% endif %}
+</div>
+{% endblock %}

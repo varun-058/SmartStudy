@@ -1,0 +1,826 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}{{ lesson.title }} · {{ course.title }}{% endblock %}
+{% block body_class %}in-player{% endblock %}
+{% block mobile_nav %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="player" data-player
+     data-lesson-id="{{ lesson.id }}"
+     data-complete-url="{% url 'learner:api_lesson_complete' lesson.id %}"
+     data-video-progress-url="{% url 'learner:api_lesson_video_progress' lesson.id %}"
+     data-initial-position="{{ progress.last_video_position_seconds|default:0 }}"
+     data-next-url="{% if next_lesson %}{% url 'learner:learning_player' course_slug=course.slug lesson_id=next_lesson.id %}{% endif %}"
+     data-done="{% if lesson.id in completed_ids %}1{% else %}0{% endif %}">
+
+  <div class="player__main">
+    <div class="player__bar">
+      <button type="button" class="btn btn--icon btn--ghost side-toggle" data-side-toggle aria-label="Open curriculum"><i class="fa-solid fa-list"></i></button>
+      <div class="grow">
+        <div class="crumb truncate"><a href="{% url 'learner:course_detail' course.slug %}" title="Return to Course Overview">{{ course.title }}</a> · {{ lesson.module.title }}</div>
+        <div class="row" style="gap:.5rem;align-items:center">
+          <h1 class="truncate mb-0">{{ lesson.title }}</h1>
+          <span class="badge badge--soft xs hide-sm" style="font-weight:600">Lesson {{ current_lesson_index }} of {{ total_flat_lessons_count }}</span>
+        </div>
+      </div>
+      <div class="row" style="gap:.4rem;align-items:center">
+        <button type="button" class="btn btn--icon btn--ghost" id="focus-mode-btn" data-tip="Focus mode (distraction-free)" aria-label="Toggle focus mode"><i class="fa-solid fa-expand"></i></button>
+        <a href="{% url 'learner:revision_session' %}?lesson_id={{ lesson.id }}" class="btn btn--icon btn--ghost" aria-label="Revise flashcards for this lesson" data-tip="Lesson flashcards"><i class="fa-solid fa-clone"></i></a>
+        <button type="button" class="btn btn--icon {% if lesson_notes %}btn--soft{% else %}btn--ghost{% endif %}" data-modal-open="notes-dialog" aria-label="My notes for this lesson" data-tip="My notes" style="position:relative">
+          <i class="fa-solid fa-note-sticky"></i>
+          {% if lesson_notes %}
+            <span class="badge badge--primary xs" style="position:absolute;top:-4px;right:-4px;padding:1px 5px;font-size:0.65rem;border-radius:10px">{{ lesson_notes.count }}</span>
+          {% endif %}
+        </button>
+        <a href="{% url 'learner:course_detail' course.slug %}" class="btn btn--icon btn--ghost hide-sm" data-tip="Course Overview" aria-label="Course Overview"><i class="fa-solid fa-house"></i></a>
+      </div>
+      <div class="row hide-sm" style="min-width:180px; gap:0.5rem; align-items:center;">
+        <span class="xs muted">Course:</span>
+        <div class="progress grow" role="progressbar" aria-valuenow="{{ enrollment.progress_percentage|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><span data-progress-bar style="--w:{{ enrollment.progress_percentage|floatformat:0 }}%"></span></div>
+        <strong class="small" data-progress-text>{{ enrollment.progress_percentage|floatformat:0 }}%</strong>
+      </div>
+    </div>
+
+    <div class="player__content">
+      {% if is_preview %}
+      <div class="alert alert--warning mb-3" style="display:flex;align-items:center;gap:.75rem">
+        <i class="fa-solid fa-eye" style="font-size:1.25rem"></i>
+        <div class="grow">
+          <strong>Instructor Course Preview Mode</strong>
+          <p class="xs mb-0">You are previewing this lesson as a learner sees it. Progress is not tracked and no enrollment records are created.</p>
+        </div>
+        <a href="{% url 'instructor_app:course_curriculum' course.id %}" class="btn btn--sm btn--soft">
+          <i class="fa-solid fa-pen-ruler"></i> Back to Studio
+        </a>
+      </div>
+      {% endif %}
+
+      <div class="row row--between row--wrap" style="align-items:center;margin-bottom:1rem;gap:.5rem">
+        <div class="row row--wrap" style="gap:.5rem;align-items:center">
+          <span class="badge badge--primary"><i class="fa-solid fa-{{ lesson.lesson_type|lesson_icon }}"></i> {{ lesson.get_lesson_type_display }}</span>
+          <span class="badge"><i class="fa-regular fa-clock"></i> {{ lesson.estimated_duration_minutes }} min</span>
+          <span class="badge badge--success" data-done-badge {% if lesson.id not in completed_ids %}hidden{% endif %}><i class="fa-solid fa-check"></i> Completed</span>
+        </div>
+        <div class="row" style="gap:.5rem">
+          <a href="{% url 'learner:course_resources' course.slug %}" class="btn btn--sm btn--soft" title="Course Resource Library">
+            <i class="fa-solid fa-folder-open"></i> Resources ({{ total_course_resources }})
+          </a>
+        </div>
+      </div>
+
+      {# ---------- Video Player ---------- #}
+      {% if lesson.video_file %}
+      <div class="video-container-card mb-3">
+        <div class="video-frame">
+          <video id="lesson-video" controls preload="metadata" playsinline src="{{ lesson.video_file.url }}">
+            Your browser does not support HTML5 video.
+          </video>
+          <div class="video-error-overlay" id="video-error" hidden>
+            <i class="fa-solid fa-triangle-exclamation" style="font-size:2rem;color:var(--danger)"></i>
+            <p class="mb-0 mt-2"><strong>Video Unavailable</strong></p>
+            <p class="xs muted mb-0">The video file could not be loaded or played. Please try refreshing or check course notes below.</p>
+          </div>
+        </div>
+        <div class="video-controls-bar">
+          <div class="video-playback-info">
+            <span class="video-time-display"><span id="v-cur-time">0:00</span> / <span id="v-dur-time">--:--</span></span>
+            {% if progress.last_video_position_seconds > 0 %}
+            <button type="button" class="btn btn--xs btn--soft" id="btn-resume-video" title="Resume from your last saved position">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Resume from {{ progress.last_video_position_seconds|duration_label }}
+            </button>
+            {% endif %}
+          </div>
+          <div class="video-speed-controls" role="group" aria-label="Playback speed">
+            <span class="xs muted mr-1"><i class="fa-solid fa-gauge-high"></i> Speed:</span>
+            <button type="button" class="btn-speed" data-speed="0.75">0.75x</button>
+            <button type="button" class="btn-speed is-active" data-speed="1">1x</button>
+            <button type="button" class="btn-speed" data-speed="1.25">1.25x</button>
+            <button type="button" class="btn-speed" data-speed="1.5">1.5x</button>
+            <button type="button" class="btn-speed" data-speed="1.75">1.75x</button>
+            <button type="button" class="btn-speed" data-speed="2">2x</button>
+          </div>
+        </div>
+      </div>
+      {% elif lesson.video_url %}
+      <div class="video-container-card mb-3">
+        <div class="video-frame">
+          {% with e=lesson.video_url|embed_url %}
+            {% if e %}
+              <iframe src="{{ e }}" title="{{ lesson.title }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+            {% else %}
+              <video id="lesson-video" controls preload="metadata" playsinline src="{{ lesson.video_url }}"></video>
+              <div class="video-error-overlay" id="video-error" hidden>
+                <i class="fa-solid fa-triangle-exclamation" style="font-size:2rem;color:var(--danger)"></i>
+                <p class="mb-0 mt-2"><strong>Video Unavailable</strong></p>
+                <p class="xs muted mb-0">The video link could not be loaded. Please check course notes below.</p>
+              </div>
+            {% endif %}
+          {% endwith %}
+        </div>
+        {% with e=lesson.video_url|embed_url %}
+          {% if not e %}
+          <div class="video-controls-bar">
+            <div class="video-playback-info">
+              <span class="video-time-display"><span id="v-cur-time">0:00</span> / <span id="v-dur-time">--:--</span></span>
+              {% if progress.last_video_position_seconds > 0 %}
+              <button type="button" class="btn btn--xs btn--soft" id="btn-resume-video" title="Resume from your last saved position">
+                <i class="fa-solid fa-rotate-left mr-1"></i> Resume from {{ progress.last_video_position_seconds|duration_label }}
+              </button>
+              {% endif %}
+            </div>
+            <div class="video-speed-controls" role="group" aria-label="Playback speed">
+              <span class="xs muted mr-1"><i class="fa-solid fa-gauge-high"></i> Speed:</span>
+              <button type="button" class="btn-speed" data-speed="0.75">0.75x</button>
+              <button type="button" class="btn-speed is-active" data-speed="1">1x</button>
+              <button type="button" class="btn-speed" data-speed="1.25">1.25x</button>
+              <button type="button" class="btn-speed" data-speed="1.5">1.5x</button>
+              <button type="button" class="btn-speed" data-speed="1.75">1.75x</button>
+              <button type="button" class="btn-speed" data-speed="2">2x</button>
+            </div>
+          </div>
+          {% endif %}
+        {% endwith %}
+      </div>
+      {% endif %}
+
+      {# ---------- PDF Viewer (when lesson is PDF or has PDF material attached) ---------- #}
+      {% if pdf_resource %}
+      <div class="pdf-viewer-card mb-3">
+        <div class="pdf-viewer-header">
+          <div class="row" style="gap:.6rem;align-items:center">
+            <i class="fa-solid fa-file-pdf text-danger" style="font-size:1.35rem"></i>
+            <div>
+              <strong style="font-size:var(--fs-sm)">{{ pdf_resource.title|default:lesson.title }}</strong>
+              <div class="xs muted">PDF Document · {{ pdf_resource.file_size_bytes|filesizeformat }}</div>
+            </div>
+          </div>
+          <div class="row" style="gap:.4rem">
+            <a href="{% url 'learner:resource_preview' pdf_resource.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft" title="Open in new window">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Tab
+            </a>
+            <a href="{% url 'learner:resource_download' pdf_resource.id %}" class="btn btn--sm btn--primary" title="Download PDF document">
+              <i class="fa-solid fa-download"></i> Download PDF
+            </a>
+          </div>
+        </div>
+        <div class="pdf-frame-wrapper">
+          <iframe src="{% url 'learner:resource_preview' pdf_resource.id %}" title="{{ lesson.title }}">
+            <p class="p-3 text-center">Your browser does not support embedded PDFs. <a href="{% url 'learner:resource_download' pdf_resource.id %}">Download the PDF document</a>.</p>
+          </iframe>
+        </div>
+      </div>
+      {% elif lesson.lesson_type == 'PDF' %}
+      <div class="card card--pad mb-3" style="border-left:4px solid var(--primary)">
+        <div class="row" style="gap:.75rem;align-items:center">
+          <i class="fa-solid fa-file-pdf text-primary" style="font-size:1.5rem"></i>
+          <div>
+            <strong>PDF Learning Document</strong>
+            <p class="small muted mb-0">The PDF version for this lesson is being prepared. You can read the full explanation text below.</p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {# ---------- Learn by Trying ---------- #}
+      {% if lesson.intro_challenge_enabled and lesson.intro_challenge_prompt %}
+      <section class="try-block" data-intro data-url="{% url 'learner:api_intro_challenge' lesson.id %}" aria-labelledby="try-h">
+        <div class="try-block__label"><i class="fa-solid fa-lightbulb"></i> Learn by Trying</div>
+        <h2 id="try-h">{{ lesson.intro_challenge_prompt }}</h2>
+        {% if lesson.intro_challenge_code %}
+        <div class="code-window mb-2"><div class="code-window__bar"><i class="dot dot--r"></i><i class="dot dot--y"></i><i class="dot dot--g"></i><span style="margin-left:.5rem">try-it.py</span></div><pre class="code"><code>{{ lesson.intro_challenge_code }}</code></pre></div>
+        {% endif %}
+        <form data-intro-form class="stack" {% if progress.intro_challenge_attempted %}hidden{% endif %}>
+          <div class="field"><label class="label" for="prediction">Your prediction</label><input class="input" id="prediction" name="prediction" autocomplete="off" placeholder="Type what you think will happen…" required></div>
+          <div class="row row--wrap"><button class="btn btn--primary" type="submit">Lock in my answer</button><button class="btn btn--ghost" type="button" data-intro-skip>Skip — show me the lesson</button></div>
+        </form>
+        <div class="feedback feedback--info {% if progress.intro_challenge_attempted %}is-on{% endif %}" data-intro-result role="status">
+          <i class="fa-solid fa-circle-info"></i>
+          <div><b data-intro-title>{% if progress.intro_challenge_attempted %}Your earlier prediction{% endif %}</b><p data-intro-text>{% if progress.intro_challenge_attempted %}You answered: {{ progress.intro_challenge_answer }}{% endif %}</p></div>
+        </div>
+      </section>
+      {% endif %}
+
+      {# ---------- Explanation (unlocked after the challenge) ---------- #}
+      <section class="reveal-lock {% if lesson.intro_challenge_enabled and lesson.intro_challenge_prompt and not progress.intro_challenge_attempted %}is-locked{% endif %}" data-lock>
+        <div class="lesson-body">{{ lesson.content|md }}</div>
+        {% if lesson.summary_takeaways %}
+        <div class="takeaways mt-3"><h3><i class="fa-solid fa-key"></i> Key takeaways</h3><ul style="margin:0;padding-left:1.2rem">{% for line in lesson.summary_takeaways|split_lines %}<li>{{ line }}</li>{% endfor %}</ul></div>
+        {% endif %}
+        {% if lesson.followup_challenge_prompt or lesson.followup_challenge_code %}
+        <section class="try-block mt-3" data-followup data-url="{% url 'learner:api_followup_challenge' lesson.id %}" aria-labelledby="fu-h">
+          <div class="try-block__label"><i class="fa-solid fa-repeat"></i> Try again with what you learned</div>
+          <h2 id="fu-h">{{ lesson.followup_challenge_prompt|default:"Now that you've read the explanation, what's your answer?" }}</h2>
+          {% if lesson.followup_challenge_code %}<div class="code-window mb-2"><pre class="code"><code>{{ lesson.followup_challenge_code }}</code></pre></div>{% endif %}
+          <form class="row row--wrap" novalidate><div class="field grow"><label class="sr-only" for="fu-answer">Your answer</label><input class="input" id="fu-answer" name="followup_answer" autocomplete="off" placeholder="Your refined answer" required></div><button class="btn btn--primary" type="submit">Check my thinking</button></form>
+          <div class="feedback mt-2" data-followup-result role="status"><i class="fa-solid"></i><div><b></b><p></p></div></div>
+        </section>
+        {% endif %}
+        <div class="reveal-lock__cta"><div class="card"><i class="fa-solid fa-lock muted"></i><p class="small mb-0 mt-1"><strong>Make your prediction above</strong> to unlock the explanation.</p></div></div>
+      </section>
+
+      {# ---------- Practice ---------- #}
+      {% if exercises %}
+      <section aria-labelledby="practice-h" class="stack" style="--stack:1.25rem">
+        <div class="row row--between"><div><span class="eyebrow">Practice</span><h2 id="practice-h" style="font-size:var(--fs-xl)" class="mb-0">Now you try it</h2></div><span class="small muted">{{ exercises|length }} activit{{ exercises|length|pluralize:"y,ies" }}</span></div>
+        {% for ex in exercises %}
+        {% exercise_attempt past_attempts ex.id as prev %}
+        {% with opts=ex.options_json|json_list %}
+        <article class="activity {% if prev and prev.is_correct %}is-solved{% endif %}" id="act-{{ ex.id }}" data-activity data-id="{{ ex.id }}" data-type="{{ ex.activity_type }}"
+                 data-submit-url="{% url 'learner:api_exercise_submit' ex.id %}" data-hint-url="{% url 'learner:api_exercise_hint' ex.id %}" aria-labelledby="act-title-{{ ex.id }}">
+          <header class="activity__head">
+            <div class="row"><span class="icon-tile" style="width:34px;height:34px;border-radius:10px;font-size:.85rem"><i class="fa-solid fa-{{ ex.activity_type|activity_icon }}"></i></span><strong class="small">{{ ex.get_activity_type_display }}</strong></div>
+            <div class="row">
+              <span class="small muted">{{ ex.get_difficulty_display }}</span>
+              <span class="diff-dots" aria-hidden="true">{% with n=ex.difficulty|diff_level %}<i class="{% if n >= 1 %}on{% endif %}"></i><i class="{% if n >= 2 %}on{% endif %}"></i><i class="{% if n >= 3 %}on{% endif %}"></i>{% endwith %}</span>
+              <span class="badge badge--accent">{{ ex.points }} pts</span>
+              <span class="solved-pill"><i class="fa-solid fa-circle-check"></i> Solved</span>
+            </div>
+          </header>
+          <div class="activity__body">
+            <h3 id="act-title-{{ ex.id }}">{{ ex.title }}</h3>
+            <p class="activity__prompt">{{ ex.prompt }}</p>
+
+            {% if ex.activity_type == 'PREDICT_OUTPUT' or ex.activity_type == 'FIND_ERROR' or ex.activity_type == 'FILL_BLANKS' %}
+              {% if ex.starter_code %}<pre class="code"><code>{{ ex.starter_code }}</code></pre>{% endif %}
+            {% endif %}
+            {% if ex.activity_type == 'EXPLAIN_ANSWER' and ex.starter_code %}
+              <div class="flawed"><b><i class="fa-solid fa-triangle-exclamation"></i> Someone's answer — what's wrong with it?</b><pre>{{ ex.starter_code }}</pre></div>
+            {% endif %}
+
+            {% if ex.activity_type == 'CODE' or ex.activity_type == 'CODE_RUN' %}
+              <div class="field"><label class="label" for="code-{{ ex.id }}">Your code</label>
+              <textarea class="textarea textarea--code" id="code-{{ ex.id }}" name="code" rows="10" spellcheck="false" data-code data-initial="{{ ex.starter_code }}">{{ ex.starter_code }}</textarea></div>
+
+            {% elif ex.activity_type == 'EXPLAIN_ANSWER' %}
+              <div class="field"><label class="label" for="ans-{{ ex.id }}">Your explanation</label>
+              <textarea class="textarea" id="ans-{{ ex.id }}" name="answer" rows="5" placeholder="Identify the mistake and explain the correct approach in your own words…"></textarea></div>
+
+            {% elif ex.activity_type == 'MATCHING' %}
+              {% with pairs=ex.options_json|json_data %}
+              <div data-matching>
+                <p class="small muted mb-1">Match each item with its partner.</p>
+                <div class="match-list">
+                  {% for pair in pairs %}
+                  <div class="match-row">
+                    <div class="match-left">{{ pair.left }}</div>
+                    <i class="fa-solid fa-arrow-right muted" aria-hidden="true"></i>
+                    <select class="select matching-select" data-left="{{ pair.left }}" aria-label="Match for {{ pair.left }}">
+                      <option value="">Choose a match…</option>
+                      {% for r in pairs|match_rights %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+                    </select>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endwith %}
+
+            {% elif ex.activity_type == 'ORDER_STEPS' %}
+              <div data-ordering>
+                <p class="small muted mb-1">Put the steps in the correct order — drag them, or use the arrow buttons.</p>
+                <ol class="order-list">
+                  {% for step in opts|shuffled %}
+                  <li class="order-item" draggable="true" data-step="{{ step }}">
+                    <i class="fa-solid fa-grip-lines muted" aria-hidden="true"></i>
+                    <span class="grow">{{ step }}</span>
+                    <span class="order-btns">
+                      <button type="button" class="btn btn--icon btn--ghost btn--sm" data-move="up" aria-label="Move up: {{ step }}"><i class="fa-solid fa-chevron-up"></i></button>
+                      <button type="button" class="btn btn--icon btn--ghost btn--sm" data-move="down" aria-label="Move down: {{ step }}"><i class="fa-solid fa-chevron-down"></i></button>
+                    </span>
+                  </li>
+                  {% endfor %}
+                </ol>
+              </div>
+
+            {% elif opts %}
+              <div class="options" role="radiogroup" aria-label="Choose an answer">
+                {% for o in opts %}<label class="option"><input type="radio" name="answer-{{ ex.id }}" value="{{ o }}"><span class="option__dot"></span><span>{{ o }}</span></label>{% endfor %}
+              </div>
+            {% else %}
+              <div class="field"><label class="label" for="ans-{{ ex.id }}">Your answer</label><input class="input" id="ans-{{ ex.id }}" name="answer" autocomplete="off" placeholder="Type your answer…"></div>
+            {% endif %}
+
+            <div class="hints" data-hints hidden><div class="hint-steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div data-hint-list aria-live="polite"></div></div>
+            <div class="terminal" data-terminal hidden></div>
+            <div class="feedback" data-feedback role="status"><i class="fa-solid"></i><div><b></b><p></p></div></div>
+            <div class="stack" data-extra hidden style="--stack:.6rem"></div>
+
+            <div class="activity__foot">
+              <button type="button" class="btn btn--ghost" data-hint-btn><i class="fa-regular fa-lightbulb"></i> Need a hint?</button>
+              <div class="row">
+                {% if ex.activity_type == 'CODE' or ex.activity_type == 'CODE_RUN' %}<button type="button" class="btn btn--ghost" data-reset><i class="fa-solid fa-rotate-left"></i> Reset</button>{% endif %}
+                <button type="button" class="btn btn--primary" data-submit>{% if ex.activity_type == 'CODE' or ex.activity_type == 'CODE_RUN' %}<i class="fa-solid fa-play"></i> Run &amp; check{% else %}Check answer{% endif %}</button>
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endwith %}
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {# ---------- Integrated Learning Tools (Notes, Resources, Assignments, Quizzes, Q&A) ---------- #}
+      <section class="learning-tools-card mb-4" aria-label="Lesson Learning Tools">
+        <nav class="learning-tools-nav" aria-label="Tools navigation">
+          <button type="button" class="learning-tool-tab is-active" data-tool-tab="notes">
+            <i class="fa-solid fa-note-sticky text-primary"></i> Notes
+            {% if lesson_notes %}<span class="badge badge--soft xs">{{ lesson_notes.count }}</span>{% endif %}
+          </button>
+          <button type="button" class="learning-tool-tab" data-tool-tab="resources">
+            <i class="fa-solid fa-paperclip text-primary"></i> Resources
+            {% if lesson.resources.all %}<span class="badge badge--soft xs">{{ lesson.resources.all.count }}</span>{% endif %}
+          </button>
+          <button type="button" class="learning-tool-tab" data-tool-tab="assignments">
+            <i class="fa-solid fa-clipboard-list text-primary"></i> Assignments
+            {% if lesson_assignments %}<span class="badge badge--soft xs">{{ lesson_assignments|length }}</span>{% endif %}
+          </button>
+          <button type="button" class="learning-tool-tab" data-tool-tab="quizzes">
+            <i class="fa-solid fa-circle-question text-primary"></i> Quizzes
+            {% if lesson_quizzes %}<span class="badge badge--soft xs">{{ lesson_quizzes|length }}</span>{% endif %}
+          </button>
+          <button type="button" class="learning-tool-tab" data-tool-tab="discussions">
+            <i class="fa-solid fa-comments text-primary"></i> Q&amp;A
+            {% if discussions %}<span class="badge badge--soft xs">{{ discussions.count }}</span>{% endif %}
+          </button>
+        </nav>
+
+        {# Tool Panel 1: Personal Notes #}
+        <div class="tool-panel is-active" data-tool-panel="notes">
+          <div class="row row--between mb-3">
+            <div>
+              <strong style="font-size:var(--fs-md)">My Notes for this Lesson</strong>
+              <div class="xs muted">Private reflections and study notes for {{ lesson.title }}</div>
+            </div>
+            <div class="row" style="gap:.4rem">
+              <button type="button" class="btn btn--sm btn--primary" data-modal-open="notes-dialog">
+                <i class="fa-solid fa-plus"></i> Add Note
+              </button>
+              <a class="btn btn--sm btn--ghost" href="{% url 'learner:my_notes' %}?course={{ course.id }}" title="View all notes for this course">
+                All Course Notes ({{ course_notes_count }})
+              </a>
+            </div>
+          </div>
+
+          {% if lesson_notes %}
+          <div class="divider-list">
+            {% for n in lesson_notes %}
+            <div class="py-2.5" id="player-note-{{ n.id }}" style="border-bottom:1px solid var(--border)">
+              <div class="row row--between">
+                <strong style="font-size:var(--fs-base)">{{ n.title }}</strong>
+                <div class="row" style="gap:.4rem;align-items:center">
+                  <span class="xs muted">{{ n.updated_at|date:"M j, g:i A" }}</span>
+                  <a href="{% url 'learner:note_edit' n.id %}" class="btn btn--icon btn--sm btn--ghost" title="Edit note"><i class="fa-solid fa-pen-to-square"></i></a>
+                  <form method="post" action="{% url 'learner:note_delete' n.id %}" style="display:inline;margin:0" onsubmit="return confirm('Delete this note?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn--icon btn--sm btn--ghost text-danger" title="Delete note"><i class="fa-solid fa-trash-can"></i></button>
+                  </form>
+                </div>
+              </div>
+              <div class="note-body mt-1 small" style="line-height:1.6">
+                {{ n.content|md }}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="p-4 text-center" style="background:var(--surface-2);border-radius:var(--r-lg)">
+            <i class="fa-solid fa-note-sticky text-muted mb-2" style="font-size:2rem;opacity:.5"></i>
+            <p class="small muted mb-2">No notes recorded yet for this lesson.</p>
+            <button type="button" class="btn btn--sm btn--primary" data-modal-open="notes-dialog">
+              <i class="fa-solid fa-plus"></i> Create First Note
+            </button>
+          </div>
+          {% endif %}
+        </div>
+
+        {# Tool Panel 2: Resources & Downloads #}
+        <div class="tool-panel" data-tool-panel="resources">
+          <div class="row row--between mb-3">
+            <div>
+              <strong style="font-size:var(--fs-md)">Lesson Materials &amp; Downloads</strong>
+              <div class="xs muted">Files provided by instructor for this lesson</div>
+            </div>
+            <a href="{% url 'learner:course_resources' course.slug %}" class="btn btn--sm btn--soft" title="Browse full library">
+              <i class="fa-solid fa-folder-open"></i> Full Course Library ({{ total_course_resources }})
+            </a>
+          </div>
+
+          {% if lesson.resources.all %}
+          <div class="divider-list">
+            {% for r in lesson.resources.all %}
+            <div class="row row--between" style="padding:.75rem 0;gap:.75rem;flex-wrap:wrap;border-bottom:1px solid var(--border)">
+              <div class="row" style="gap:.6rem;flex:1;min-width:220px;align-items:center">
+                <i class="{{ r.file_icon_class }}" style="color:var(--primary);font-size:1.35rem"></i>
+                <div>
+                  <strong style="font-size:var(--fs-sm)">{{ r.title }}</strong>
+                  {% if r.description %}<div class="xs muted">{{ r.description }}</div>{% endif %}
+                  <div class="xs muted">{{ r.file_type|upper }} · {{ r.file_size_bytes|filesizeformat }} · {{ r.download_count }} download{{ r.download_count|pluralize }}</div>
+                </div>
+              </div>
+              <div class="row" style="gap:.4rem;align-items:center">
+                {% if r.is_previewable %}
+                <a href="{% url 'learner:resource_preview' r.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft" title="Preview file in browser">
+                  <i class="fa-solid fa-eye"></i> Preview
+                </a>
+                {% else %}
+                <span class="badge badge--soft xs" title="This file format requires downloading to view on your device"><i class="fa-solid fa-file-arrow-down mr-1"></i> Download to View</span>
+                {% endif %}
+                <a href="{% url 'learner:resource_download' r.id %}" class="btn btn--sm btn--primary" title="Download to device">
+                  <i class="fa-solid fa-download"></i> Download
+                </a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="p-4 text-center" style="background:var(--surface-2);border-radius:var(--r-lg)">
+            <i class="fa-solid fa-file-circle-check text-muted mb-2" style="font-size:2rem;opacity:.5"></i>
+            <p class="small muted mb-2">No downloadable files attached directly to this lesson.</p>
+            <a href="{% url 'learner:course_resources' course.slug %}" class="btn btn--sm btn--soft">
+              <i class="fa-solid fa-folder-open"></i> Browse Course Resource Library ({{ total_course_resources }})
+            </a>
+          </div>
+          {% endif %}
+        </div>
+
+        {# Tool Panel 3: Assignments #}
+        <div class="tool-panel" data-tool-panel="assignments">
+          <div class="row row--between mb-3">
+            <div>
+              <strong style="font-size:var(--fs-md)">Lesson Assignments</strong>
+              <div class="xs muted">Practical assignments and deliverables for this lesson</div>
+            </div>
+            <a href="{% url 'learner:learner_assignment_list' %}" class="btn btn--sm btn--ghost">
+              All Course Assignments ({{ course_assignments_count }})
+            </a>
+          </div>
+
+          {% if lesson_assignments %}
+          <div class="stack" style="--stack:.75rem">
+            {% for a in lesson_assignments %}
+            <div class="card card--pad" style="background:var(--surface-2);border-left:4px solid var(--primary)">
+              <div class="row row--between mb-1">
+                <strong style="font-size:var(--fs-base)">{{ a.title }}</strong>
+                <span class="badge badge--accent">{{ a.total_marks }} marks</span>
+              </div>
+              <p class="small muted mb-2">{{ a.description|truncatewords:35 }}</p>
+              
+              {% if a.id in assignment_submissions %}
+                {% with sub=assignment_submissions|get_item:a.id %}
+                <div class="alert alert--success mb-2 py-1.5 px-2 xs" style="display:flex;align-items:center;gap:.5rem">
+                  <i class="fa-solid fa-circle-check"></i>
+                  <div>
+                    <strong>Submitted on {{ sub.submitted_at|date:"M j, Y" }}</strong>
+                    {% if sub.status == 'Reviewed' %}
+                      — Marks: <strong>{{ sub.marks_obtained }}/{{ a.total_marks }}</strong>
+                      {% if sub.feedback %}<div class="xs mt-0.5">Feedback: {{ sub.feedback }}</div>{% endif %}
+                    {% else %}
+                      <span class="opacity-75">(Under Review)</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <a href="{% url 'learner:learner_assignment_result' a.id %}" class="btn btn--sm btn--soft">
+                  <i class="fa-solid fa-eye"></i> View Submission
+                </a>
+                {% endwith %}
+              {% else %}
+                <div class="row row--between">
+                  {% if a.deadline %}
+                    <span class="xs muted"><i class="fa-regular fa-clock"></i> Due: {{ a.deadline|date:"M j, Y g:i A" }}</span>
+                  {% else %}
+                    <span class="xs muted"><i class="fa-solid fa-infinity"></i> Flexible schedule</span>
+                  {% endif %}
+                  <a href="{% url 'learner:learner_assignment_detail' a.id %}" class="btn btn--sm btn--primary">
+                    <i class="fa-solid fa-upload"></i> Start Assignment
+                  </a>
+                </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% elif lesson.lesson_type == 'ASSIGNMENT' or lesson_assignment_submission %}
+          <div class="card card--pad" style="background:var(--surface-2)">
+            <div class="row row--between mb-2">
+              <strong>Lesson Assignment Submission</strong>
+              {% if lesson_assignment_submission %}
+                <span class="badge badge--{% if lesson_assignment_submission.status == 'GRADED' %}success{% else %}primary{% endif %}">
+                  {{ lesson_assignment_submission.get_status_display }}
+                </span>
+              {% endif %}
+            </div>
+            {% if lesson_assignment_submission %}
+              <p class="small muted mb-2">Submitted on {{ lesson_assignment_submission.submitted_at|date:"M j, Y" }}.</p>
+              {% if lesson_assignment_submission.grade is not None %}
+                <div class="badge badge--success mb-2">Grade: {{ lesson_assignment_submission.grade }}/100</div>
+              {% endif %}
+              {% if lesson_assignment_submission.instructor_feedback %}
+                <div class="alert alert--info py-2 px-3 small mb-2"><strong>Instructor Feedback:</strong> {{ lesson_assignment_submission.instructor_feedback }}</div>
+              {% endif %}
+            {% endif %}
+            <a href="{% url 'learner:submit_lesson_assignment' course_slug=course.slug lesson_id=lesson.id %}" class="btn btn--sm btn--primary">
+              {% if lesson_assignment_submission %}Update / View Submission{% else %}Submit Assignment{% endif %}
+            </a>
+          </div>
+          {% else %}
+          <div class="p-4 text-center" style="background:var(--surface-2);border-radius:var(--r-lg)">
+            <i class="fa-solid fa-clipboard-check text-muted mb-2" style="font-size:2rem;opacity:.5"></i>
+            <p class="small muted mb-2">No assignment is required for this specific lesson.</p>
+            <a href="{% url 'learner:learner_assignment_list' %}" class="btn btn--sm btn--soft">
+              <i class="fa-solid fa-list-check"></i> Browse Course Assignments ({{ course_assignments_count }})
+            </a>
+          </div>
+          {% endif %}
+        </div>
+
+        {# Tool Panel 4: Quizzes #}
+        <div class="tool-panel" data-tool-panel="quizzes">
+          <div class="row row--between mb-3">
+            <div>
+              <strong style="font-size:var(--fs-md)">Lesson Quizzes</strong>
+              <div class="xs muted">Test your knowledge of the concepts covered in this lesson</div>
+            </div>
+            <a href="{% url 'learner:learner_quiz_list' %}" class="btn btn--sm btn--ghost">
+              All Course Quizzes ({{ course_quizzes_count }})
+            </a>
+          </div>
+
+          {% if lesson_quizzes %}
+          <div class="stack" style="--stack:.75rem">
+            {% for q in lesson_quizzes %}
+            <div class="card card--pad" style="background:var(--surface-2);border-left:4px solid var(--accent)">
+              <div class="row row--between mb-1">
+                <strong style="font-size:var(--fs-base)">{{ q.title }}</strong>
+                <span class="badge badge--accent">Pass: {{ q.pass_percentage }}%</span>
+              </div>
+              <p class="small muted mb-2">{{ q.description|default:"Test your understanding with questions on this topic." }}</p>
+
+              {% if q.id in quiz_attempts %}
+                {% with att=quiz_attempts|get_item:q.id %}
+                <div class="row row--between align-center" style="background:var(--surface);padding:.6rem .85rem;border-radius:var(--r-md);margin-bottom:.75rem">
+                  <div>
+                    <span class="xs muted d-block">Latest Score</span>
+                    <strong>{{ att.percentage }}% ({{ att.marks_obtained }}/{{ att.total_marks }})</strong>
+                  </div>
+                  <div>
+                    {% if att.percentage >= q.pass_percentage %}
+                      <span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> Passed</span>
+                    {% else %}
+                      <span class="badge badge--warning"><i class="fa-solid fa-circle-xmark"></i> Incomplete</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="row" style="gap:.4rem">
+                  <a href="{% url 'learner:learner_quiz_result' quiz_id=q.id attempt_id=att.id %}" class="btn btn--sm btn--soft">
+                    <i class="fa-solid fa-square-poll-vertical"></i> View Result
+                  </a>
+                  {% if q.allow_retakes %}
+                  <a href="{% url 'learner:learner_quiz_take' q.id %}" class="btn btn--sm btn--primary">
+                    <i class="fa-solid fa-rotate-right"></i> Retake Quiz
+                  </a>
+                  {% endif %}
+                </div>
+                {% endwith %}
+              {% else %}
+                <div class="row row--between align-center">
+                  <span class="xs muted"><i class="fa-regular fa-clock"></i> Untimed quiz</span>
+                  <a href="{% url 'learner:learner_quiz_take' q.id %}" class="btn btn--sm btn--primary">
+                    <i class="fa-solid fa-play"></i> Take Quiz
+                  </a>
+                </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="p-4 text-center" style="background:var(--surface-2);border-radius:var(--r-lg)">
+            <i class="fa-solid fa-circle-question text-muted mb-2" style="font-size:2rem;opacity:.5"></i>
+            <p class="small muted mb-2">No quiz is required for this specific lesson.</p>
+            <a href="{% url 'learner:learner_quiz_list' %}" class="btn btn--sm btn--soft">
+              <i class="fa-solid fa-list-ol"></i> Browse Course Quizzes ({{ course_quizzes_count }})
+            </a>
+          </div>
+          {% endif %}
+        </div>
+
+        {# Tool Panel 5: Course Discussion & Q&A #}
+        <div class="tool-panel" data-tool-panel="discussions">
+          <div class="row row--between mb-3">
+            <div>
+              <strong style="font-size:var(--fs-md)">Questions &amp; Discussions</strong>
+              <div class="xs muted">Ask questions and discuss topics related to this lesson</div>
+            </div>
+            <div class="row" style="gap:.4rem">
+              <a class="btn btn--sm btn--soft" href="{% url 'learner:course_discussions' course.slug %}?lesson={{ lesson.id }}" title="View discussions for this lesson">
+                <i class="fa-solid fa-filter"></i> Lesson Q&amp;A
+              </a>
+              <a class="btn btn--sm btn--ghost" href="{% url 'learner:course_discussions' course.slug %}">
+                All Discussions
+              </a>
+            </div>
+          </div>
+
+          <form method="post" action="{% url 'learner:course_discussions' course.slug %}" class="field-group card card--pad mb-3" style="background:var(--surface-2)" data-loading="Posting…">
+            {% csrf_token %}
+            <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+            <div class="field">
+              <label class="sr-only" for="q-title">Question title</label>
+              <input class="input" id="q-title" name="title" required maxlength="255" placeholder="Ask a question about {{ lesson.title }}…">
+            </div>
+            <div class="field">
+              <label class="sr-only" for="q-body">Details</label>
+              <textarea class="textarea" id="q-body" name="content" rows="3" required style="min-height:85px" placeholder="Provide background, code snippets, or what you've tried…"></textarea>
+            </div>
+            <div class="row" style="justify-content:flex-end">
+              <button class="btn btn--primary btn--sm" type="submit"><i class="fa-solid fa-paper-plane"></i> Post Question</button>
+            </div>
+          </form>
+
+          <div class="divider-list">
+            {% for d in discussions %}
+            <div style="padding:.75rem 0;border-bottom:1px solid var(--border)">
+              <div class="row row--between">
+                <a href="{% url 'learner:discussion_detail' course.slug d.id %}"><strong>{{ d.title }}</strong></a>
+                <span class="xs muted">{{ d.created_at|date:"M j" }}</span>
+              </div>
+              <p class="small muted mb-1 mt-0">{{ d.content|truncatechars:120 }}</p>
+              <div class="row small muted" style="gap:.75rem">
+                <span>{{ d.author.get_full_display_name }}</span>
+                <span><i class="fa-regular fa-comment"></i> {{ d.replies.count }} repl{{ d.replies.count|pluralize:"y,ies" }}</span>
+              </div>
+            </div>
+            {% empty %}
+            <p class="small muted mb-0 text-center py-3">No questions yet for this lesson — be the first to ask!</p>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    {# ---------- Lesson Navigation Bar ---------- #}
+    <nav class="lesson-nav" aria-label="Lesson navigation">
+      {% if prev_lesson %}
+        <a class="btn" href="{% url 'learner:learning_player' course_slug=course.slug lesson_id=prev_lesson.id %}" title="Go to previous lesson">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span class="lbl truncate">Prev: {{ prev_lesson.title }}</span>
+        </a>
+      {% else %}
+        <a class="btn" href="{% url 'learner:course_detail' course.slug %}" title="Return to course overview">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span class="lbl">Course Overview</span>
+        </a>
+      {% endif %}
+      
+      <form method="post" action="{% url 'learner:lesson_toggle_complete' course_slug=course.slug lesson_id=lesson.id %}" data-complete-form style="display:inline-flex;margin:0;">
+        {% csrf_token %}
+        {% if lesson.id in completed_ids %}
+          <input type="hidden" name="action" value="incomplete">
+          <button type="submit" class="btn btn--soft" title="Click to mark incomplete">
+            <i class="fa-solid fa-circle-check mr-1" style="color:var(--success)"></i> Completed <span class="xs opacity-75">(Mark Incomplete)</span>
+          </button>
+        {% else %}
+          <input type="hidden" name="action" value="complete">
+          {% if next_lesson %}<input type="hidden" name="next_lesson_id" value="{{ next_lesson.id }}">{% endif %}
+          <button type="submit" class="btn btn--success" title="Click to mark complete">
+            <i class="fa-solid fa-check mr-1"></i> Mark as Complete
+          </button>
+        {% endif %}
+      </form>
+
+      {% if next_lesson %}
+        <a class="btn btn--primary" href="{% url 'learner:learning_player' course_slug=course.slug lesson_id=next_lesson.id %}" title="Proceed to next lesson">
+          <span class="lbl truncate">Next: {{ next_lesson.title }}</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </a>
+      {% else %}
+        <a class="btn btn--primary" href="{% url 'learner:course_detail' course.slug %}" title="Complete Course">
+          <span class="lbl">Complete Course</span>
+          <i class="fa-solid fa-flag-checkered"></i>
+        </a>
+      {% endif %}
+    </nav>
+  </div>
+
+  {# ---------- Course Curriculum Sidebar ---------- #}
+  <aside class="player__side" aria-label="Course curriculum">
+    <div class="side-head">
+      <div class="row row--between">
+        <strong>Course Curriculum</strong>
+        <button type="button" class="btn btn--icon btn--ghost side-toggle" data-side-toggle aria-label="Close curriculum"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="small muted mt-0.5">
+        <strong data-completed-count>{{ completed_lessons_count }}</strong> of <strong>{{ total_lessons_count }}</strong> lessons completed (<span data-remaining-count>{{ remaining_lessons_count }}</span> left)
+      </div>
+      <div class="progress mt-2" style="height:6px;" role="progressbar" aria-valuenow="{{ progress_percentage|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
+        <span data-progress-bar style="--w:{{ progress_percentage|floatformat:0 }}%"></span>
+      </div>
+      <div class="mt-2">
+        <input type="text" class="input input--sm side-search" placeholder="Search lessons…" aria-label="Filter curriculum lessons" style="font-size:var(--fs-xs)">
+      </div>
+      <div class="row mt-2" style="gap:.4rem">
+        <a class="btn btn--sm btn--ghost" href="{% url 'learner:course_resources' course.slug %}"><i class="fa-solid fa-folder-open"></i> Resources</a>
+        <a class="btn btn--sm btn--ghost" href="{% url 'learner:course_discussions' course.slug %}"><i class="fa-solid fa-comments"></i> Q&amp;A</a>
+      </div>
+    </div>
+    {% for mod in all_modules %}
+    <details class="side-mod" {% if mod.is_active_module %}open data-active-module="1"{% endif %}>
+      <summary class="side-mod__summary">
+        <div class="row row--between grow">
+          <span class="truncate">{{ mod.title }}</span>
+          <span class="side-mod__count xs muted" data-mod-progress="{{ mod.id }}">{{ mod.completed_count }}/{{ mod.total_count }}</span>
+        </div>
+        <i class="fa-solid fa-chevron-down side-mod__chevron"></i>
+      </summary>
+      <div class="side-mod__lessons">
+        {% for les in mod.lessons.all %}
+        <a class="side-lesson {% if les.id == lesson.id %}is-current{% endif %} {% if les.id in completed_ids %}is-done{% endif %}" data-lesson-link="{{ les.id }}" href="{% url 'learner:learning_player' course_slug=course.slug lesson_id=les.id %}" {% if les.id == lesson.id %}aria-current="page"{% endif %}>
+          <span class="mark {% if les.id in completed_ids %}is-done{% else %}is-pending{% endif %}">
+            {% if les.id in completed_ids %}<i class="fa-solid fa-check"></i>{% else %}<i class="fa-regular fa-circle"></i>{% endif %}
+          </span>
+          <i class="fa-solid fa-{{ les.lesson_type|lesson_icon }} side-lesson__type-icon"></i>
+          <span class="grow truncate">
+            {{ les.title }}
+            <span class="xs muted" style="display:block;font-weight:400">{{ les.estimated_duration_minutes }} min</span>
+          </span>
+          {% if les.id == lesson.id %}<span class="badge badge--primary xs">Now</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </details>
+    {% endfor %}
+  </aside>
+</div>
+
+{# ---------- Notes dialog ---------- #}
+<dialog class="modal" id="notes-dialog" aria-labelledby="notes-title" style="max-width:600px">
+  <div class="modal__head">
+    <h3 id="notes-title" class="mb-0"><i class="fa-solid fa-note-sticky text-primary mr-1"></i> Personal Notes for this Lesson</h3>
+    <button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="modal__body stack" style="--stack:1.25rem">
+    <!-- New Note Form -->
+    <form method="post" action="{% url 'learner:note_create' %}" class="field-group card card--pad" style="background:var(--surface-sunken)">
+      {% csrf_token %}
+      <input type="hidden" name="course" value="{{ course.id }}">
+      <input type="hidden" name="lesson" value="{{ lesson.id }}">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+      <div class="field">
+        <label class="label" for="dlg-note-title">Note Title</label>
+        <input type="text" name="title" id="dlg-note-title" class="input" placeholder="e.g. Key concept from {{ lesson.title }}" maxlength="200" required>
+      </div>
+
+      <div class="field">
+        <div class="row row--between">
+          <label class="label" for="dlg-note-content">Note Content</label>
+          <span class="xs muted">Markdown supported</span>
+        </div>
+        <textarea name="content" id="dlg-note-content" class="textarea" rows="4" placeholder="Record explanations, reflections, examples, or questions…" required></textarea>
+      </div>
+
+      <div class="row row--between pt-1">
+        <span class="xs muted"><i class="fa-solid fa-lock"></i> Private to you</span>
+        <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-plus"></i> Save Note</button>
+      </div>
+    </form>
+
+    <!-- Existing Notes for this lesson -->
+    {% if lesson_notes %}
+    <div>
+      <div class="row row--between mb-2">
+        <strong class="small">Existing Notes ({{ lesson_notes.count }})</strong>
+        <a href="{% url 'learner:my_notes' %}?course={{ course.id }}" class="xs" target="_blank">View all course notes <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+      </div>
+      <div class="stack" style="--stack:.5rem;max-height:220px;overflow-y:auto;padding-right:4px">
+        {% for n in lesson_notes %}
+        <div class="card card--pad" style="padding:.75rem">
+          <div class="row row--between mb-1">
+            <strong class="small">{{ n.title }}</strong>
+            <div class="row" style="gap:.3rem">
+              <span class="xs muted">{{ n.updated_at|date:"M j" }}</span>
+              <a href="{% url 'learner:note_edit' n.id %}" class="btn btn--sm btn--ghost xs" title="Edit"><i class="fa-solid fa-pen"></i></a>
+              <form method="post" action="{% url 'learner:note_delete' n.id %}" style="display:inline;margin:0" onsubmit="return confirm('Delete this note?');">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn--sm btn--ghost xs text-danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
+              </form>
+            </div>
+          </div>
+          <div class="xs muted" style="line-height:1.4">{{ n.content|truncatechars:100 }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="modal__foot row row--between">
+    <a href="{% url 'learner:my_notes' %}" class="btn btn--ghost btn--sm"><i class="fa-solid fa-note-sticky"></i> Open My Notes</a>
+    <button type="button" class="btn btn--ghost btn--sm" data-modal-close>Close</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% load static %}{% static 'js/player.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block page_title %}Learning Challenges — Admin{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'admin_app:admin_challenge_create' %}" class="btn btn--primary btn--sm">
+  <i class="fa-solid fa-plus me-1"></i> New Challenge
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="stack" style="--stack:1.25rem">
+  <!-- Metric Summary Cards -->
+  <div class="grid grid--4" style="--gap:1rem;">
+    <div class="card" style="border-top:3px solid #3b82f6;">
+      <div class="xs uppercase font-bold muted">Total Challenges</div>
+      <div class="h2 mb-0" style="color:#1e293b;">{{ total_challenges }}</div>
+      <div class="xs muted mt-1">{{ active_challenges }} currently active</div>
+    </div>
+    <div class="card" style="border-top:3px solid #10b981;">
+      <div class="xs uppercase font-bold muted">Total Completions</div>
+      <div class="h2 mb-0" style="color:#10b981;">{{ total_completions_all }}</div>
+      <div class="xs muted mt-1">Across all learners</div>
+    </div>
+    <div class="card" style="border-top:3px solid #f59e0b;">
+      <div class="xs uppercase font-bold muted">Coins Distributed</div>
+      <div class="h2 mb-0" style="color:#d97706;">+{{ total_coins_distributed }}</div>
+      <div class="xs muted mt-1">Challenge reward ledger</div>
+    </div>
+    <div class="card" style="border-top:3px solid #8b5cf6;">
+      <div class="xs uppercase font-bold muted">Challenge Types</div>
+      <div class="h2 mb-0" style="color:#8b5cf6;">Daily &amp; Weekly</div>
+      <div class="xs muted mt-1">Auto-assigned per period</div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="card p-3">
+    <form method="get" class="row row--wrap" style="gap:0.75rem;align-items:center;">
+      <div class="grow" style="min-width:220px;">
+        <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Search challenges by title, code or description...">
+      </div>
+      <div style="min-width:160px;">
+        <select name="frequency" class="form-control">
+          <option value="">All Frequencies</option>
+          {% for val, label in frequencies %}
+            <option value="{{ val }}" {% if frequency_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="min-width:150px;">
+        <select name="status" class="form-control">
+          <option value="">All Statuses</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn--sm btn--primary"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+      {% if search or frequency_filter or status_filter %}
+        <a href="{% url 'admin_app:admin_challenge_list' %}" class="btn btn--sm btn--subtle">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Challenges Table -->
+  <div class="card p-0">
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Challenge Details</th>
+            <th>Frequency</th>
+            <th>Metric &amp; Target</th>
+            <th>Coin Reward</th>
+            <th>Completions</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ch in challenges %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                  <span style="width:36px;height:36px;border-radius:8px;background:{{ ch.accent_color }}15;color:{{ ch.accent_color }};display:flex;align-items:center;justify-content:center;font-size:1.1rem;">
+                    <i class="fa-solid {{ ch.icon_class|default:'fa-trophy' }}"></i>
+                  </span>
+                  <div>
+                    <strong style="color:#1e293b;">{{ ch.title }}</strong>
+                    <div class="xs muted"><code>{{ ch.code }}</code> &bull; {{ ch.description|truncatechars:45 }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge {% if ch.frequency == 'DAILY' %}badge--info{% else %}badge--accent{% endif %}">
+                  {{ ch.get_frequency_display }}
+                </span>
+              </td>
+              <td>
+                <div class="small font-bold">{{ ch.target_value }} {{ ch.get_target_metric_display }}</div>
+              </td>
+              <td>
+                <span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:700;">
+                  <i class="fa-solid fa-coins me-1"></i> +{{ ch.coin_reward }}
+                </span>
+              </td>
+              <td>
+                <a href="{% url 'admin_app:admin_challenge_earners' ch.id %}" class="small font-bold" title="View completion records">
+                  {{ ch.total_completions }} completed
+                </a>
+                <div class="xs muted">{{ ch.total_assignments }} assigned</div>
+              </td>
+              <td>
+                {% if ch.is_active %}
+                  <span class="badge badge--success">Active</span>
+                {% else %}
+                  <span class="badge badge--neutral">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div style="display:inline-flex;gap:0.4rem;">
+                  <a href="{% url 'admin_app:admin_challenge_edit' ch.id %}" class="btn btn--xs btn--outline" title="Edit challenge">
+                    <i class="fa-solid fa-pen"></i>
+                  </a>
+                  <a href="{% url 'admin_app:admin_challenge_earners' ch.id %}" class="btn btn--xs btn--subtle" title="View completions">
+                    <i class="fa-solid fa-users"></i>
+                  </a>
+                  <form method="post" action="{% url 'admin_app:admin_challenge_toggle' ch.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--xs {% if ch.is_active %}btn--ghost text-danger{% else %}btn--ghost text-success{% endif %}" title="{% if ch.is_active %}Disable{% else %}Enable{% endif %} challenge">
+                      <i class="fa-solid {% if ch.is_active %}fa-pause{% else %}fa-play{% endif %}"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="text-center p-4 muted">
+                No learning challenges found matching the current filters.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

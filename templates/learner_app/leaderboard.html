@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Leaderboard — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--narrow section--tight" data-page="leaderboard"
+     data-me="{{ user.username }}"
+     data-weekly-url="{% url 'learner:api_leaderboard_weekly_points' %}"
+     data-consistency-url="{% url 'learner:api_leaderboard_consistency' %}"
+     data-achievements-url="{% url 'learner:api_leaderboard_achievements' %}"
+     data-toggle-url="{% url 'learner:api_leaderboard_toggle_opt_in' %}"
+     data-portfolio-base="{% url 'learner:portfolio' 'USERNAME' %}">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Community</span>
+    <h1>Leaderboard</h1>
+    <p class="mb-0">Friendly rankings from real, server-verified activity. Only learners who opt in appear here, and only a display name, level and score are shown.</p>
+  </div>
+
+  {% if is_learner %}
+  <div class="card card--pad-sm mb-3 row row--between row--wrap">
+    <div><strong>Show me on leaderboards</strong><div class="small muted" id="lb-optin-text">{% if opt_in %}You're visible to other learners.{% else %}You're hidden from leaderboards.{% endif %}</div></div>
+    <label class="switch"><input type="checkbox" id="lb-optin" {% if opt_in %}checked{% endif %}><span class="switch__track"></span><span class="sr-only">Participate in leaderboards</span></label>
+  </div>
+  {% endif %}
+
+  <div data-tabs class="tabs" role="tablist" aria-label="Leaderboards">
+    <button class="tab" role="tab" id="t-w" aria-controls="p-w" aria-selected="true">Weekly XP</button>
+    <button class="tab" role="tab" id="t-c" aria-controls="p-c" aria-selected="false" tabindex="-1">Consistency</button>
+    <button class="tab" role="tab" id="t-a" aria-controls="p-a" aria-selected="false" tabindex="-1">Achievements</button>
+  </div>
+  <div class="tab-panel" role="tabpanel" id="p-w" aria-labelledby="t-w"><div class="card card--pad-sm" data-board="weekly"><div class="skeleton skeleton--block"></div></div></div>
+  <div class="tab-panel" role="tabpanel" id="p-c" aria-labelledby="t-c" hidden><div class="card card--pad-sm" data-board="consistency"><div class="skeleton skeleton--block"></div></div></div>
+  <div class="tab-panel" role="tabpanel" id="p-a" aria-labelledby="t-a" hidden><div class="card card--pad-sm" data-board="achievements"><div class="skeleton skeleton--block"></div></div></div>
+</div>
+{% endblock %}

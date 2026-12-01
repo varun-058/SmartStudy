@@ -1,0 +1,83 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}{% if assignment %}Edit Assignment: {{ assignment.title }}{% else %}Create Assignment{% endif %} — Instructor Studio{% endblock %}
+{% block page_title %}{% if assignment %}Edit Assignment{% else %}Create New Assignment{% endif %}{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:assignment_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Assignments
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container container--narrow">
+  <div class="page-title">
+    <div>
+      <h2>{% if assignment %}Edit Assignment{% else %}Create New Assignment{% endif %}</h2>
+      <p class="mb-0">Set task requirements, total marks, deadlines, and submission instructions.</p>
+    </div>
+  </div>
+
+  <form method="POST" class="card card--pad stack" style="--stack:1.25rem">
+    {% csrf_token %}
+
+    <div class="field">
+      <label class="label" for="course_id">Course <span class="req">*</span></label>
+      <select id="course_id" name="course_id" required class="select" {% if assignment %}disabled{% endif %}>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if assignment and assignment.course_id == c.id %}selected{% elif selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+      {% if assignment %}<input type="hidden" name="course_id" value="{{ assignment.course_id }}">{% endif %}
+    </div>
+
+    <div class="field">
+      <label class="label" for="lesson_id">Associated Lesson (Optional)</label>
+      <select id="lesson_id" name="lesson_id" class="select">
+        <option value="">-- No specific lesson (Course-wide assignment) --</option>
+        {% for l in lessons %}
+        <option value="{{ l.id }}" {% if assignment and assignment.lesson_id == l.id %}selected{% endif %}>{{ l.module.title }} &gt; {{ l.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="title">Assignment Title <span class="req">*</span></label>
+      <input id="title" type="text" name="title" required class="input" placeholder="e.g. Build a User Authentication System" value="{{ assignment.title|default:'' }}">
+    </div>
+
+    <div class="field">
+      <label class="label" for="description">Description &amp; Submission Instructions <span class="req">*</span></label>
+      <textarea id="description" name="description" rows="6" required class="textarea" placeholder="Describe the task, requirements, formatting expectations, and grading criteria…">{{ assignment.description|default:'' }}</textarea>
+    </div>
+
+    <div class="grid grid--2">
+      <div class="field">
+        <label class="label" for="total_marks">Total Marks <span class="req">*</span></label>
+        <input id="total_marks" type="number" name="total_marks" min="1" max="1000" class="input" value="{{ assignment.total_marks|default:100 }}">
+      </div>
+
+      <div class="field">
+        <label class="label" for="deadline">Submission Deadline (Optional)</label>
+        <input id="deadline" type="datetime-local" name="deadline" class="input" value="{{ assignment.deadline|date:'Y-m-d\TH:i' }}">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="check">
+        <input type="checkbox" name="is_published" {% if not assignment or assignment.is_published %}checked{% endif %}>
+        <span>Publish assignment (visible to enrolled learners)</span>
+      </label>
+    </div>
+
+    <hr class="mt-2 mb-2">
+
+    <div class="row row--between">
+      <a href="{% url 'instructor_app:assignment_list' %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        {% if assignment %}Save Changes{% else %}Create Assignment{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

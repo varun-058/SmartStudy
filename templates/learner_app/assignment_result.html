@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% load static ss_tags %}
+
+{% block title %}Submission Result: {{ assignment.title }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--narrow py-6">
+  <!-- Breadcrumb -->
+  <div class="row xs muted mb-4" style="gap:.5rem">
+    <a href="{% url 'learner:learner_assignment_list' %}">My Assignments</a>
+    <i class="fa-solid fa-chevron-right" style="font-size:10px"></i>
+    <span style="color:var(--text)">Submission Details</span>
+  </div>
+
+  <!-- Status & Score Header Card -->
+  <section class="card card--pad mb-4">
+    <div class="row row--between row--wrap" style="gap:1rem; border-bottom:1px solid var(--border); padding-bottom:1.5rem">
+      <div>
+        <span class="badge mb-2">{{ course.title }}</span>
+        <h1 class="mb-1">{{ assignment.title }}</h1>
+        <p class="xs muted mb-0">
+          Submitted on {{ submission.submitted_at|date:"M j, Y · H:i" }}
+        </p>
+      </div>
+      <div>
+        {% if submission.status == 'Reviewed' %}
+          <span class="badge badge--success badge--dot" style="font-size:var(--fs-sm); padding:.4rem .8rem">
+            Reviewed
+          </span>
+        {% else %}
+          <span class="badge badge--warning badge--dot" style="font-size:var(--fs-sm); padding:.4rem .8rem">
+            Submitted (Pending Evaluation)
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- If Reviewed: Score Card -->
+    {% if submission.status == 'Reviewed' %}
+    <div class="grid grid--3 mt-3 mb-3 text-center">
+      <div class="card card--pad-sm" style="background:var(--success-soft); border-color:var(--success)">
+        <span class="xs uppercase tracking-wider block mb-1 font-bold" style="color:var(--success)">Marks Awarded</span>
+        <div class="stat__value" style="font-size:var(--fs-xl); color:var(--success)">
+          {{ submission.marks_obtained }} <span class="xs muted font-normal">/ {{ assignment.total_marks }}</span>
+        </div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--success-soft); border-color:var(--success)">
+        <span class="xs uppercase tracking-wider block mb-1 font-bold" style="color:var(--success)">Percentage</span>
+        <div class="stat__value" style="font-size:var(--fs-xl); color:var(--success)">
+          {{ submission.percentage }}%
+        </div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Reviewed At</span>
+        <div class="stat__value" style="font-size:var(--fs-base)">
+          {% if submission.reviewed_at %}{{ submission.reviewed_at|date:"M j, Y · H:i" }}{% else %}Recently{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructor Feedback -->
+    {% if submission.feedback %}
+    <div class="mt-3">
+      <h3 class="small font-bold uppercase tracking-wider mb-2" style="color:var(--success)">
+        <i class="fa-solid fa-comment-dots mr-1"></i> Instructor Feedback &amp; Evaluation
+      </h3>
+      <div class="card card--pad-sm" style="background:var(--success-soft); font-size:var(--fs-sm); line-height:1.6; white-space:pre-wrap; border-color:var(--success)">
+        {{ submission.feedback }}
+      </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Pending Review Message -->
+    <div class="row card card--pad-sm mt-3 mb-3" style="background:var(--surface-2); gap:1rem">
+      <i class="fa-solid fa-hourglass-half text-2xl" style="color:var(--warning)"></i>
+      <div>
+        <strong style="color:var(--text)">Your submission has been received by the instructor.</strong>
+        <p class="xs muted mb-0">Once your instructor reviews your response, marks and feedback will appear here.</p>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Student's Submission Content -->
+    <div class="mt-4 pt-3" style="border-top:1px solid var(--border)">
+      <h3 class="small muted uppercase tracking-wider mb-2">Your Submitted Solution</h3>
+      {% if submission.submission_text %}
+      <div class="card card--pad-sm mb-3" style="background:var(--surface-2); font-size:var(--fs-sm); line-height:1.6; white-space:pre-wrap">
+        {{ submission.submission_text }}
+      </div>
+      {% endif %}
+
+      {% if submission.file %}
+      <div class="card card--pad-sm row row--between" style="background:var(--surface-2)">
+        <div class="row">
+          <i class="fa-solid fa-paperclip text-lg" style="color:var(--primary)"></i>
+          <div>
+            <strong>{{ submission.file.name }}</strong>
+            <div class="xs muted">Uploaded deliverable file</div>
+          </div>
+        </div>
+        <a href="{{ submission.file.url }}" target="_blank" rel="noopener" class="btn btn--primary btn--sm">
+          <i class="fa-solid fa-download"></i> Download Submitted File
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Actions -->
+    <div class="row row--between row--wrap mt-4 pt-3" style="border-top:1px solid var(--border)">
+      <a href="{% url 'learner:learner_assignment_list' %}" class="btn btn--ghost">
+        <i class="fa-solid fa-arrow-left mr-1"></i> All Assignments
+      </a>
+      {% if submission.status != 'Reviewed' %}
+      <a href="{% url 'learner:learner_assignment_detail' assignment.id %}" class="btn btn--soft">
+        <i class="fa-solid fa-pen mr-1"></i> Edit Submission
+      </a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

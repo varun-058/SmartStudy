@@ -1,0 +1,228 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block title %}{% if is_edit %}Edit Achievement - {{ achievement.title }}{% else %}New Achievement Definition{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Achievement{% else %}Create Achievement{% endif %}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="{% url 'admin_app:admin_achievement_list' %}" class="btn btn--sm btn--outline">
+    <i class="fa-solid fa-arrow-left"></i> Back to Achievements
+  </a>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 0 auto; padding: 2rem;">
+  <div class="mb-4" style="border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+    <h2 style="margin: 0 0 0.5rem 0;">
+      <i class="fa-solid fa-medal" style="color: var(--primary);"></i>
+      {% if is_edit %}Edit Achievement: {{ achievement.title }}{% else %}Create New Achievement Definition{% endif %}
+    </h2>
+    <p class="text-muted" style="margin: 0; font-size: 0.9rem;">
+      Define criteria, visual badge styling, target metrics, and gamification rewards (coins and points) for this badge.
+    </p>
+  </div>
+
+  <form method="post" class="stack stack--lg">
+    {% csrf_token %}
+
+    <div class="grid grid--2" style="gap: 1.5rem;">
+      <div>
+        <label for="code" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Achievement Code <span style="color: var(--danger);">*</span>
+        </label>
+        <input type="text" id="code" name="code" class="form-input" required 
+               value="{% if is_edit %}{{ achievement.code }}{% endif %}"
+               {% if is_edit %}readonly style="background: rgba(0,0,0,0.04); cursor: not-allowed;"{% endif %}
+               placeholder="e.g. LEARNING_FIRST_LESSON" 
+               pattern="[A-Za-z0-9_]+"
+               title="Uppercase letters, numbers, and underscores only"
+               style="width: 100%;">
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">
+          Unique identifier (e.g. LEARNING_FIRST_LESSON). Cannot be changed after creation.
+        </small>
+      </div>
+
+      <div>
+        <label for="title" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Title <span style="color: var(--danger);">*</span>
+        </label>
+        <input type="text" id="title" name="title" class="form-input" required 
+               value="{% if is_edit %}{{ achievement.title }}{% endif %}"
+               placeholder="e.g. First Lesson"
+               style="width: 100%;">
+      </div>
+    </div>
+
+    <div>
+      <label for="description" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+        Description
+      </label>
+      <textarea id="description" name="description" class="form-input" rows="2" 
+                placeholder="Explain what the learner accomplishes..."
+                style="width: 100%;">{% if is_edit %}{{ achievement.description }}{% endif %}</textarea>
+    </div>
+
+    <div class="grid grid--2" style="gap: 1.5rem;">
+      <div>
+        <label for="category" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Category
+        </label>
+        <select id="category" name="category" class="form-input" style="width: 100%;">
+          {% for val, label in categories %}
+            <option value="{{ val }}" {% if is_edit and achievement.category == val %}selected{% elif not is_edit and val == 'LEARNING' %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="unlock_requirement" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Unlock Requirement Text
+        </label>
+        <input type="text" id="unlock_requirement" name="unlock_requirement" class="form-input"
+               value="{% if is_edit %}{{ achievement.unlock_requirement }}{% endif %}"
+               placeholder="e.g. Complete your first lesson"
+               style="width: 100%;">
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">Human-readable condition shown to learners.</small>
+      </div>
+    </div>
+
+    <div class="grid grid--2" style="gap: 1.5rem;">
+      <div>
+        <label for="badge_icon" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Badge Icon (FontAwesome class)
+        </label>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="text" id="badge_icon" name="badge_icon" class="form-input"
+                 value="{% if is_edit %}{{ achievement.badge_icon }}{% else %}fa-award{% endif %}"
+                 placeholder="fa-award, fa-book-open, fa-trophy"
+                 style="flex: 1;">
+          <div id="icon-preview" style="width: 40px; height: 40px; border-radius: 8px; background: rgba(99,102,241,0.1); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+            <i class="fa-solid {% if is_edit %}{{ achievement.badge_icon }}{% else %}fa-award{% endif %}"></i>
+          </div>
+        </div>
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">FontAwesome solid icon class (without 'fa-solid').</small>
+      </div>
+
+      <div>
+        <label for="badge_color" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Badge Accent Color
+        </label>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="color" id="badge_color" name="badge_color" class="form-input"
+                 value="{% if is_edit %}{{ achievement.badge_color }}{% else %}#3b82f6{% endif %}"
+                 style="width: 50px; height: 40px; padding: 2px; cursor: pointer;">
+          <input type="text" id="badge_color_hex" class="form-input"
+                 value="{% if is_edit %}{{ achievement.badge_color }}{% else %}#3b82f6{% endif %}"
+                 placeholder="#3b82f6"
+                 style="flex: 1;" readonly>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid--2" style="gap: 1.5rem;">
+      <div>
+        <label for="target_metric" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Target Metric <span style="color: var(--danger);">*</span>
+        </label>
+        <select id="target_metric" name="target_metric" class="form-input" style="width: 100%;">
+          <option value="lessons_completed" {% if is_edit and achievement.target_metric == 'lessons_completed' %}selected{% endif %}>lessons_completed (Completed Lessons count)</option>
+          <option value="quizzes_completed" {% if is_edit and achievement.target_metric == 'quizzes_completed' %}selected{% endif %}>quizzes_completed (Completed Quizzes count)</option>
+          <option value="quizzes_passed" {% if is_edit and achievement.target_metric == 'quizzes_passed' %}selected{% endif %}>quizzes_passed (Passed Quizzes count)</option>
+          <option value="quiz_perfect_score" {% if is_edit and achievement.target_metric == 'quiz_perfect_score' %}selected{% endif %}>quiz_perfect_score (100% Quiz score)</option>
+          <option value="courses_completed" {% if is_edit and achievement.target_metric == 'courses_completed' %}selected{% endif %}>courses_completed (Completed Courses count)</option>
+          <option value="streak_days" {% if is_edit and achievement.target_metric == 'streak_days' %}selected{% endif %}>streak_days (Consecutive Active Days)</option>
+          <option value="custom" {% if is_edit and achievement.target_metric == 'custom' %}selected{% endif %}>custom (Manual or specialized metric)</option>
+        </select>
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">The verified learner engine metric checked during evaluation.</small>
+      </div>
+
+      <div>
+        <label for="target_value" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Target Value <span style="color: var(--danger);">*</span>
+        </label>
+        <input type="number" id="target_value" name="target_value" class="form-input" min="1" required
+               value="{% if is_edit %}{{ achievement.target_value }}{% else %}1{% endif %}"
+               style="width: 100%;">
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">Threshold required to unlock this badge.</small>
+      </div>
+    </div>
+
+    <div class="grid grid--3" style="gap: 1.5rem;">
+      <div>
+        <label for="coin_reward" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          <i class="fa-solid fa-coins" style="color: #f59e0b;"></i> Coin Reward
+        </label>
+        <input type="number" id="coin_reward" name="coin_reward" class="form-input" min="0"
+               value="{% if is_edit %}{{ achievement.coin_reward }}{% else %}10{% endif %}"
+               style="width: 100%;">
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">Coins credited to learner balance upon unlock.</small>
+      </div>
+
+      <div>
+        <label for="points_reward" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          <i class="fa-solid fa-bolt" style="color: #6366f1;"></i> XP Points Reward
+        </label>
+        <input type="number" id="points_reward" name="points_reward" class="form-input" min="0"
+               value="{% if is_edit %}{{ achievement.points_reward }}{% else %}50{% endif %}"
+               style="width: 100%;">
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">Gamification XP granted upon unlock.</small>
+      </div>
+
+      <div>
+        <label for="order" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Display Order
+        </label>
+        <input type="number" id="order" name="order" class="form-input"
+               value="{% if is_edit %}{{ achievement.order }}{% else %}0{% endif %}"
+               style="width: 100%;">
+        <small class="text-muted" style="display: block; margin-top: 0.25rem;">Lower numbers appear first within category.</small>
+      </div>
+    </div>
+
+    <div style="padding: 1rem; background: var(--bg-surface, #f8fafc); border-radius: 8px; border: 1px solid var(--border-color);">
+      <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; margin: 0;">
+        <input type="checkbox" name="is_active" {% if not is_edit or achievement.is_active %}checked{% endif %} style="width: 18px; height: 18px;">
+        <div>
+          <span style="font-weight: 600; display: block;">Active for Evaluation</span>
+          <span class="text-muted" style="font-size: 0.85rem;">When enabled, learners can actively unlock this achievement when meeting criteria.</span>
+        </div>
+      </label>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+      <a href="{% url 'admin_app:admin_achievement_list' %}" class="btn btn--outline">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        <i class="fa-solid fa-floppy-disk"></i> {% if is_edit %}Save Changes{% else %}Create Achievement{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const iconInput = document.getElementById('badge_icon');
+  const iconPreview = document.getElementById('icon-preview');
+  const colorInput = document.getElementById('badge_color');
+  const colorHex = document.getElementById('badge_color_hex');
+
+  function updateIcon() {
+    let iconClass = iconInput.value.trim();
+    if (!iconClass.startsWith('fa-')) {
+      iconClass = 'fa-' + iconClass;
+    }
+    iconPreview.innerHTML = '<i class="fa-solid ' + iconClass + '"></i>';
+  }
+
+  function updateColor() {
+    colorHex.value = colorInput.value;
+    iconPreview.style.color = colorInput.value;
+  }
+
+  iconInput.addEventListener('input', updateIcon);
+  colorInput.addEventListener('input', updateColor);
+  updateColor();
+});
+</script>
+{% endblock %}

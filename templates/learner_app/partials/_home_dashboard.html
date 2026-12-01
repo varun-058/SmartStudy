@@ -1,0 +1,468 @@
+{% load ss_tags %}
+{% learner_snapshot as snap %}
+{% weekly_activity user as week %}
+{% url 'learner:course_catalog' as catalog_url %}
+<div class="container container--wide">
+  <div class="welcome">
+    <div>
+      <span class="eyebrow">Your learning home</span>
+      <h1>Welcome back, {{ user.first_name|default:user.username }}</h1>
+    </div>
+    <div class="row row--wrap">
+      {% if snap.due_total %}<a href="{% url 'learner:revision_session' %}" class="btn btn--primary"><i class="fa-solid fa-rotate"></i> Revise {{ snap.due_total }} card{{ snap.due_total|pluralize }}</a>{% endif %}
+      <a href="{% url 'learner:course_catalog' %}" class="btn">Explore courses</a>
+    </div>
+  </div>
+
+  <div class="dash">
+    <div class="stack" style="--stack:1.5rem">
+      {# --- Continue learning --- #}
+      {% if snap.continue %}
+      {% with c=snap.continue %}
+      <section aria-labelledby="continue-h">
+        <h2 id="continue-h" class="sr-only">Continue learning</h2>
+        <div class="resume">
+          <div class="thumb thumb--{{ c.course.id|mod:6 }}">{% if c.course.thumbnail %}<img src="{{ c.course.thumbnail.url }}" alt="">{% else %}<i class="fa-solid fa-{{ c.course.category.icon_name|fa_icon }}"></i>{% endif %}</div>
+          <div>
+            <span class="eyebrow">Continue learning</span>
+            <h3 class="mb-1">{{ c.course.title }}</h3>
+            {% if c.resume %}<p class="small mb-1">Next up: <strong>{{ c.resume.title }}</strong></p>{% endif %}
+            <div class="progress mb-1" role="progressbar" aria-valuenow="{{ c.enrollment.progress_percentage|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><span style="--w:{{ c.enrollment.progress_percentage|floatformat:0 }}%"></span></div>
+            <div class="small muted mb-2">{{ c.done }} of {{ c.total }} lessons · {{ c.enrollment.progress_percentage|floatformat:0 }}% complete</div>
+            {% if c.resume %}<a class="btn btn--primary" href="{% url 'learner:learning_player' course_slug=c.course.slug lesson_id=c.resume.id %}"><i class="fa-solid fa-play"></i> Resume lesson</a>
+            {% else %}<a class="btn" href="{% url 'learner:course_detail' c.course.slug %}">View course</a>{% endif %}
+          </div>
+        </div>
+      </section>
+      {% endwith %}
+      {% endif %}
+
+      {# --- Today's plan --- #}
+      <section class="card" aria-labelledby="plan-h">
+        <div class="panel-head"><h2 id="plan-h">Today's learning plan</h2>{% if snap.did_today %}<span class="badge badge--success"><i class="fa-solid fa-check"></i> Active today</span>{% endif %}</div>
+        {% if snap.due_total %}
+        <a class="todo" href="{% url 'learner:revision_session' %}"><span class="icon-tile icon-tile--rose"><i class="fa-solid fa-rotate"></i></span><span class="grow"><span class="todo__title">Daily Revision</span><div class="xs muted">{{ snap.due_total }} card{{ snap.due_total|pluralize }} waiting{% if snap.overdue %} · {{ snap.overdue }} overdue{% endif %}</div></span><i class="fa-solid fa-chevron-right muted"></i></a>
+        {% endif %}
+        {% if snap.continue and snap.continue.resume %}
+        <a class="todo" href="{% url 'learner:learning_player' course_slug=snap.continue.course.slug lesson_id=snap.continue.resume.id %}"><span class="icon-tile"><i class="fa-solid fa-lightbulb"></i></span><span class="grow"><span class="todo__title">{{ snap.continue.resume.title }}</span><div class="xs muted">{{ snap.continue.course.title }} · about {{ snap.continue.resume.estimated_duration_minutes }} min</div></span><i class="fa-solid fa-chevron-right muted"></i></a>
+        {% endif %}
+        {% for e in snap.active|slice:"1:3" %}{% if e.resume %}
+        <a class="todo" href="{% url 'learner:learning_player' course_slug=e.course.slug lesson_id=e.resume.id %}"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-forward"></i></span><span class="grow"><span class="todo__title">Up next: {{ e.resume.title }}</span><div class="xs muted">{{ e.course.title }}</div></span><i class="fa-solid fa-chevron-right muted"></i></a>
+        {% endif %}{% endfor %}
+        {% if snap.upcoming %}<p class="small muted mt-2 mb-0"><i class="fa-regular fa-calendar"></i> {{ snap.upcoming }} revision card{{ snap.upcoming|pluralize }} coming up in the next 7 days.</p>{% endif %}
+        {% if not snap.due_total and not snap.continue %}
+        <div class="empty" style="padding:2rem 1rem"><div class="empty__icon"><i class="fa-solid fa-compass"></i></div><h3>Nothing planned yet</h3><p>Pick a course and your plan will fill itself in.</p><a class="btn btn--primary mt-1" href="{% url 'learner:course_catalog' %}">Find a course</a></div>
+        {% elif not snap.due_total %}
+        <p class="small muted mt-2 mb-0"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> No revision due — nicely done.</p>
+        {% endif %}
+      </section>
+
+      {# --- Enrolled courses --- #}
+      <section class="card" aria-labelledby="my-courses-h">
+        <div class="panel-head"><h2 id="my-courses-h">My courses</h2>{% if snap.enrollments %}<span class="small muted">{{ snap.enrollments|length }} enrolled</span>{% endif %}</div>
+        {% if snap.enrollments %}
+        <div class="divider-list">
+          {% for e in snap.enrollments %}
+          <a class="mini-course" href="{% if e.resume %}{% url 'learner:learning_player' course_slug=e.course.slug lesson_id=e.resume.id %}{% else %}{% url 'learner:course_detail' e.course.slug %}{% endif %}">
+            <div class="thumb thumb--{{ e.course.id|mod:6 }}"><i class="fa-solid fa-{{ e.course.category.icon_name|fa_icon }}"></i></div>
+            <div class="grow"><h4 class="truncate">{{ e.course.title }}</h4>
+              <div class="progress progress--sm mt-1"><span style="--w:{{ e.enrollment.progress_percentage|floatformat:0 }}%"></span></div>
+              <div class="xs muted mt-1">{% if e.enrollment.completed %}Completed{% else %}{{ e.enrollment.progress_percentage|floatformat:0 }}% complete{% endif %}</div></div>
+            {% if e.enrollment.completed %}<span class="badge badge--success">Done</span>{% endif %}
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty" style="padding:2rem 1rem"><div class="empty__icon empty__icon--float"><i class="fa-solid fa-book-open"></i></div><h3>You haven't enrolled yet</h3><p>Browse the catalog and start your first lesson in under a minute.</p><a class="btn btn--primary mt-1" href="{% url 'learner:course_catalog' %}">Explore courses</a></div>
+        {% endif %}
+      </section>
+
+      {# --- Animated Spotlight Highlights Carousel --- #}
+      <section class="spotlight-carousel" data-spotlight-carousel aria-label="Learning highlights">
+        <div class="spotlight-orb spotlight-orb--1" aria-hidden="true"></div>
+        <div class="spotlight-orb spotlight-orb--2" aria-hidden="true"></div>
+
+        <div class="spotlight-slides">
+          <article class="spotlight-slide is-active" data-spotlight-slide>
+            <div class="spotlight-slide__body">
+              <span class="spotlight-pill"><i class="fa-solid fa-sparkles"></i> Featured Track</span>
+              <h3>Master High-Impact Engineering &amp; AI Skills</h3>
+              <p>Explore {{ total_courses|default:"curated" }} hands-on courses with interactive coding labs, real-world projects, and verified certificates.</p>
+              <div class="row row--wrap" style="gap:.6rem">
+                <a href="{% url 'learner:course_catalog' %}" class="btn btn--spotlight"><i class="fa-solid fa-compass"></i> Browse Catalog</a>
+                <a href="{% url 'learner:course_catalog' %}?pricing=paid" class="btn btn--spotlight-ghost">Explore Pro Courses</a>
+              </div>
+            </div>
+            <div class="spotlight-slide__art" aria-hidden="true">
+              <div class="spotlight-art-card spotlight-art-card--a"><i class="fa-solid fa-code"></i><span>Hands-on Labs</span></div>
+              <div class="spotlight-art-card spotlight-art-card--b"><i class="fa-solid fa-award"></i><span>Certificates</span></div>
+            </div>
+          </article>
+
+          <article class="spotlight-slide" data-spotlight-slide>
+            <div class="spotlight-slide__body">
+              <span class="spotlight-pill"><i class="fa-solid fa-brain"></i> Active Recall</span>
+              <h3>Retain 3× More with Daily Revision</h3>
+              <p>Short spaced-repetition flashcards and adaptive quick quizzes lock concepts into long-term memory in just 5 minutes a day.</p>
+              <div class="row row--wrap" style="gap:.6rem">
+                <a href="{% url 'learner:revision_session' %}" class="btn btn--spotlight"><i class="fa-solid fa-rotate"></i> Start Revision</a>
+                <a href="{% url 'learner:planner' %}" class="btn btn--spotlight-ghost">Open Study Planner</a>
+              </div>
+            </div>
+            <div class="spotlight-slide__art" aria-hidden="true">
+              <div class="spotlight-art-card spotlight-art-card--a"><i class="fa-solid fa-layer-group"></i><span>Flashcards</span></div>
+              <div class="spotlight-art-card spotlight-art-card--b"><i class="fa-solid fa-bolt"></i><span>Quick Quiz</span></div>
+            </div>
+          </article>
+
+          <article class="spotlight-slide" data-spotlight-slide>
+            <div class="spotlight-slide__body">
+              <span class="spotlight-pill"><i class="fa-solid fa-trophy"></i> Momentum &amp; Rewards</span>
+              <h3>Build Streaks, Earn Coins &amp; Unlock Perks</h3>
+              <p>Complete daily study challenges to collect coins, unlock profile frames and themes, and showcase your public learning portfolio.</p>
+              <div class="row row--wrap" style="gap:.6rem">
+                <a href="{% url 'learner:challenges' %}" class="btn btn--spotlight"><i class="fa-solid fa-fire"></i> View Challenges</a>
+                <a href="{% url 'learner:perks' %}" class="btn btn--spotlight-ghost">Perks Shop</a>
+              </div>
+            </div>
+            <div class="spotlight-slide__art" aria-hidden="true">
+              <div class="spotlight-art-card spotlight-art-card--a"><i class="fa-solid fa-coins"></i><span>Earn Coins</span></div>
+              <div class="spotlight-art-card spotlight-art-card--b"><i class="fa-solid fa-gift"></i><span>Unlock Perks</span></div>
+            </div>
+          </article>
+
+          {% if featured_courses %}
+          {% with spot=featured_courses.0 %}
+          <article class="spotlight-slide" data-spotlight-slide>
+            <div class="spotlight-slide__body">
+              <span class="spotlight-pill"><i class="fa-solid fa-star"></i> Course Spotlight</span>
+              <h3>{{ spot.title }}</h3>
+              <p>{{ spot.subtitle|default:spot.description|truncatechars:125 }}</p>
+              <div class="row row--wrap" style="gap:.6rem">
+                <a href="{% url 'learner:course_detail' spot.slug %}" class="btn btn--spotlight"><i class="fa-solid fa-arrow-right"></i> View Course</a>
+                <span class="spotlight-price-tag">{% if spot.is_free or spot.price <= 0 %}Free{% else %}₹{{ spot.price|floatformat:0 }}{% endif %}</span>
+              </div>
+            </div>
+            <div class="spotlight-slide__art" aria-hidden="true">
+              <div class="spotlight-art-card spotlight-art-card--a"><i class="fa-solid fa-{{ spot.category.icon_name|fa_icon }}"></i><span>{{ spot.category.name|default:"Course" }}</span></div>
+              <div class="spotlight-art-card spotlight-art-card--b"><i class="fa-solid fa-signal"></i><span>{{ spot.get_level_display|default:"All Levels" }}</span></div>
+            </div>
+          </article>
+          {% endwith %}
+          {% endif %}
+        </div>
+
+        <div class="spotlight-footer">
+          <div class="spotlight-dots" role="tablist" aria-label="Highlight slides"></div>
+          <div class="spotlight-nav">
+            <button type="button" class="spotlight-arrow" data-spotlight-prev aria-label="Previous highlight"><i class="fa-solid fa-chevron-left"></i></button>
+            <button type="button" class="spotlight-arrow" data-spotlight-next aria-label="Next highlight"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+        <div class="spotlight-progress" aria-hidden="true"><span data-spotlight-bar></span></div>
+      </section>
+
+      {% if featured_courses %}
+        {% include "components/_course_carousel.html" with carousel_id="dashboard-featured" title="Featured Courses" eyebrow="Explore" subtitle="Curated courses to expand your skill set" courses=featured_courses enrolled=enrolled see_all_url=catalog_url compact=True auto_scroll=True %}
+      {% endif %}
+
+      {% if popular_courses %}
+        {% include "components/_course_carousel.html" with carousel_id="dashboard-popular" title="Popular Courses" eyebrow="Trending" subtitle="Top trending courses among fellow learners" courses=popular_courses enrolled=enrolled see_all_url=catalog_url compact=True %}
+      {% endif %}
+    </div>
+
+    <aside class="stack" style="--stack:1.5rem" aria-label="Your momentum">
+      {# --- Compact Learner Profile & Portfolio Section --- #}
+      <section class="card card--pad" aria-labelledby="profile-card-h">
+        <div class="row" style="gap:1rem;align-items:center">
+          <span class="avatar avatar--lg">
+            {% if user.avatar %}
+              <img src="{{ user.avatar.url }}" alt="{{ user.get_full_display_name }}">
+            {% else %}
+              {{ user|initials }}
+            {% endif %}
+          </span>
+          <div class="grow" style="min-width:0">
+            <h3 id="profile-card-h" class="truncate mb-0" style="font-size:var(--fs-md)">{{ user.get_full_display_name }}</h3>
+            <div class="xs muted">@{{ user.username }}</div>
+            {% if user.learner_profile.is_portfolio_public %}
+              <span class="badge badge--pill badge--success xs mt-1"><i class="fa-solid fa-globe"></i> Public Portfolio</span>
+            {% else %}
+              <span class="badge badge--pill badge--soft xs mt-1"><i class="fa-solid fa-lock"></i> Private</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if user.bio %}
+          <p class="small muted mt-2 mb-0" style="line-height:1.4">{{ user.bio|truncatechars:100 }}</p>
+        {% endif %}
+
+        <div class="grid grid--2 mt-2 pt-2" style="border-top:1px solid var(--border);text-align:center">
+          <div>
+            <div class="h3 mb-0" style="color:var(--success)">{{ completed_courses_count|default:user.learner_profile.get_completed_enrollments.count }}</div>
+            <div class="xs muted">Completed</div>
+          </div>
+          <div>
+            <div class="h3 mb-0" style="color:var(--warning)">{{ certificates_count|default:user.learner_profile.get_earned_certificates.count }}</div>
+            <div class="xs muted">Certificates</div>
+          </div>
+        </div>
+
+        {% if user.learner_profile.skills_list %}
+        <div class="row row--wrap mt-2" style="gap:.3rem">
+          {% for sk in user.learner_profile.skills_list|slice:":4" %}
+            <span class="badge badge--soft xs">{{ sk }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="row mt-3" style="gap:.5rem">
+          <a href="{% url 'learner:profile' %}" class="btn btn--sm btn--soft grow" title="Edit your profile details">
+            <i class="fa-solid fa-pen"></i> Edit Profile
+          </a>
+          <a href="{% url 'learner:portfolio' user.username %}" class="btn btn--sm btn--primary grow" title="View your public learning portfolio">
+            <i class="fa-solid fa-briefcase"></i> View Portfolio
+          </a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <span class="streak-flame {% if not snap.streak_alive %}is-cold{% endif %}"><i class="fa-solid fa-fire"></i></span>
+          <div><div class="stat__value">{{ snap.streak.current_streak_days|default:0 }} day{{ snap.streak.current_streak_days|default:0|pluralize }}</div><div class="small muted">Learning Streak{% if snap.streak.longest_streak_days %} · best {{ snap.streak.longest_streak_days }}{% endif %}</div></div>
+        </div>
+        <div class="mt-3 pt-2" style="border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <span style="color:#d97706;font-size:1.1rem;"><i class="fa-solid fa-coins"></i></span>
+            <span class="font-bold" style="color:#d97706;">{{ user.learner_profile.coin_balance|default:0 }} coins</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.75rem;">
+            <a href="{% url 'learner:perks' %}" class="small" style="font-weight:600;color:var(--primary);"><i class="fa-solid fa-gift mr-1"></i>Perks</a>
+            <a href="{% url 'learner:rewards' %}" class="small" style="font-weight:600;">Rewards <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+        </div>
+        {% if snap.streak_alive and not snap.did_today %}<p class="small mt-2 mb-0">Finish a lesson, exercise or revision today to keep it going.</p>
+        {% elif not snap.streak_alive %}<p class="small mt-2 mb-0">Do one small thing today to start a new streak.</p>{% endif %}
+        <a href="{% url 'learner:goals' %}" class="btn btn--sm btn--ghost mt-2">My Learning Goals <i class="fa-solid fa-arrow-right"></i></a>
+      </section>
+
+      {% daily_study_planner_summary as planner_summary %}
+      {% if planner_summary %}
+      <section class="card" aria-labelledby="daily-planner-h">
+        <div class="panel-head">
+          <h3 id="daily-planner-h"><i class="fa-solid fa-calendar-check mr-1 text-primary"></i> Daily Goals</h3>
+          <a class="small" href="{% url 'learner:planner' %}">Planner</a>
+        </div>
+        <div class="stack" style="--stack:.75rem">
+          <div>
+            <div class="row row--between mb-1">
+              <span class="small font-medium"><i class="fa-solid fa-clock muted mr-1"></i> Study Time</span>
+              <span class="xs font-bold">{{ planner_summary.progress.actual_study_minutes }} / {{ planner_summary.goal.target_study_minutes }} min</span>
+            </div>
+            <div class="progress progress--sm" role="progressbar" aria-valuenow="{{ planner_summary.progress.study_time_percentage }}" aria-valuemin="0" aria-valuemax="100">
+              <span style="--w:{{ planner_summary.progress.study_time_percentage }}%"></span>
+            </div>
+          </div>
+          <div>
+            <div class="row row--between mb-1">
+              <span class="small font-medium"><i class="fa-solid fa-graduation-cap muted mr-1"></i> Lessons</span>
+              <span class="xs font-bold">{{ planner_summary.progress.actual_lessons }} / {{ planner_summary.goal.target_lessons }}</span>
+            </div>
+            <div class="progress progress--sm" role="progressbar" aria-valuenow="{{ planner_summary.progress.lessons_percentage }}" aria-valuemin="0" aria-valuemax="100">
+              <span style="--w:{{ planner_summary.progress.lessons_percentage }}%"></span>
+            </div>
+          </div>
+          <div class="row row--between pt-1" style="border-top:1px solid var(--border)">
+            <span class="xs muted">Tasks: <strong>{{ planner_summary.completed_tasks }}</strong> done ({{ planner_summary.pending_tasks }} pending)</span>
+            {% if planner_summary.progress.all_targets_met %}
+            <span class="badge badge--success badge--sm"><i class="fa-solid fa-check"></i> Goal Met!</span>
+            {% elif planner_summary.active_session.is_active %}
+            <span class="badge badge--primary badge--sm"><i class="fa-solid fa-stopwatch fa-spin"></i> Studying</span>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if snap.goal %}
+      <section class="card" aria-labelledby="goal-h">
+        <div class="panel-head"><h3 id="goal-h">Weekly goal</h3><a class="small" href="{% url 'learner:goals' %}">Edit</a></div>
+        {% with active=week|count_active %}
+        <div class="goal-ring"><div class="ring" style="--p:{{ active|pct_of:snap.goal.target_weekly_days }};--size:72px"><span>{{ active }}/{{ snap.goal.target_weekly_days }}</span></div><div><strong>active days this week</strong><div class="small muted">Aim for about {{ snap.goal.target_daily_minutes }} min a day</div></div></div>
+        {% endwith %}
+      </section>
+      {% endif %}
+
+      <section class="card" aria-labelledby="week-h">
+        <div class="panel-head"><h3 id="week-h">This week</h3><span class="small muted">{{ snap.today_count }} today</span></div>
+        <div class="week-bars" role="img" aria-label="Learning activity over the last 7 days">
+          {% for d in week %}<div class="{% if d.is_today %}today{% endif %}"><span class="bar {% if d.count %}has{% endif %}" style="--h:{{ d.height }}px" title="{{ d.count }} activit{{ d.count|pluralize:'y,ies' }}"></span>{{ d.label }}</div>{% endfor %}
+        </div>
+      </section>
+
+      {% learner_achievements_compact as ach_summary %}
+      <section class="card">
+        <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin-bottom:0;">
+            <i class="fa-solid fa-medal text-primary mr-1"></i> Achievements
+            <span class="badge badge--soft" style="font-size:0.75rem;">{{ ach_summary.total_earned }}/{{ ach_summary.total_available }}</span>
+          </h3>
+          <a class="small font-bold" href="{% url 'learner:achievements' %}">View all</a>
+        </div>
+
+        {% if ach_summary.recently_earned %}
+          {% with latest=ach_summary.recently_earned.0 %}
+          <div class="row mt-2" style="padding:0.4rem 0;">
+            <span class="icon-tile" style="background:{{ latest.achievement.badge_color }}20;color:{{ latest.achievement.badge_color }};">
+              <i class="fa-solid {{ latest.achievement.badge_icon }}"></i>
+            </span>
+            <div class="grow" style="min-width:0;">
+              <strong class="small text-truncate">{{ latest.achievement.title }}</strong>
+              <div class="xs muted">Earned {{ latest.unlocked_at|date:"M j, Y" }}</div>
+            </div>
+          </div>
+          {% endwith %}
+        {% else %}
+          <p class="small muted mt-2 mb-0">Complete your first lesson to unlock your first achievement.</p>
+        {% endif %}
+
+        {% if ach_summary.primary_next %}
+          {% with nxt=ach_summary.primary_next %}
+          <div class="mt-3 pt-2" style="border-top:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">
+              <span class="xs font-bold muted">Next: {{ nxt.achievement.title }}</span>
+              <span class="xs font-bold text-primary">{{ nxt.current_progress }}/{{ nxt.target_value }}</span>
+            </div>
+            <div class="progress progress--sm" role="progressbar" aria-valuenow="{{ nxt.progress_pct|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100" style="height:6px;">
+              <span style="--w:{{ nxt.progress_pct }}%;background:{{ nxt.achievement.badge_color }};"></span>
+            </div>
+          </div>
+          {% endwith %}
+        {% endif %}
+      </section>
+
+      <!-- Learning Challenges Compact Card -->
+      {% learner_challenges_compact as chal_summary %}
+      <section class="card">
+        <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin-bottom:0;">
+            <i class="fa-solid fa-trophy text-primary mr-1"></i> Challenges
+            <span class="badge badge--soft" style="font-size:0.75rem;">{{ chal_summary.completed_today }}/{{ chal_summary.total_today }} Done</span>
+          </h3>
+          <a class="small font-bold" href="{% url 'learner:challenges' %}">View all</a>
+        </div>
+
+        {% if chal_summary.daily %}
+          <div class="mt-2" style="display:flex;flex-direction:column;gap:0.5rem;">
+            {% for item in chal_summary.daily %}
+              <div style="background:var(--bg-subtle, #f8fafc);border-radius:8px;padding:0.5rem 0.65rem;border-left:3px solid {{ item.challenge.accent_color|default:'#3b82f6' }};">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">
+                  <span class="small font-bold text-truncate" style="max-width:180px;">{{ item.challenge.title }}</span>
+                  <span class="badge {% if item.status == 'COMPLETED' %}badge--success{% else %}badge--neutral{% endif %}" style="font-size:0.7rem;padding:0.15rem 0.4rem;">
+                    {% if item.status == 'COMPLETED' %}Done{% else %}+{{ item.challenge.coin_reward }}c{% endif %}
+                  </span>
+                </div>
+                <div class="progress progress--sm" role="progressbar" aria-valuenow="{{ item.progress_percentage }}" aria-valuemin="0" aria-valuemax="100" style="height:4px;">
+                  <span style="--w:{{ item.progress_percentage }}%;background:{{ item.challenge.accent_color|default:'#3b82f6' }};"></span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small muted mt-2 mb-0">Complete daily tasks to earn coins and maintain streaks!</p>
+        {% endif %}
+
+        <div class="mt-3 pt-2" style="border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <span class="xs muted">Daily &amp; Weekly goals</span>
+          <a href="{% url 'learner:challenges' %}" class="small font-bold" style="color:var(--primary);">All Challenges <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+      </section>
+
+      <!-- Recommended next (with the backend's stated reasons) -->
+      <section class="card" aria-labelledby="recs-h" data-recs data-url="{% url 'learner:api_personalized_recommendations' %}" hidden>
+        <div class="panel-head"><h3 id="recs-h" style="margin-bottom:0"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary)"></i> Recommended next</h3></div>
+        <div data-recs-list class="stack" style="--stack:.75rem"></div>
+      </section>
+
+      <!-- Perks & Customization Quick Card -->
+      {% learner_perks_compact as perks_summary %}
+      <section class="card">
+        <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin-bottom:0;">
+            <i class="fa-solid fa-gift text-primary mr-1"></i> Perks &amp; Items
+            <span class="badge badge--soft" style="font-size:0.75rem;">{{ perks_summary.owned_count }}/{{ perks_summary.total_available }}</span>
+          </h3>
+          <a class="small font-bold" href="{% url 'learner:perks' %}">Catalogue</a>
+        </div>
+
+        {% if perks_summary.recent_unlocked %}
+          <div class="row mt-2" style="padding:0.4rem 0;">
+            <span class="icon-tile" style="background:{{ perks_summary.recent_unlocked.accent_color }}20;color:{{ perks_summary.recent_unlocked.accent_color }};">
+              <i class="fa-solid {{ perks_summary.recent_unlocked.icon_class }}"></i>
+            </span>
+            <div class="grow" style="min-width:0;">
+              <strong class="small text-truncate">{{ perks_summary.recent_unlocked.name }}</strong>
+              <div class="xs muted">Unlocked {{ perks_summary.recent_unlocked.unlocked_at }} · {{ perks_summary.recent_unlocked.category }}</div>
+            </div>
+          </div>
+        {% else %}
+          <p class="small muted mt-2 mb-0">Use your coins to unlock frames, accent themes &amp; study timer styles!</p>
+        {% endif %}
+
+        <div class="mt-3 pt-2" style="border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <span class="xs muted">Available: <strong>{{ perks_summary.coin_balance }} coins</strong></span>
+          <a href="{% url 'learner:perks' %}" class="small font-bold" style="color:var(--primary);">Open Perks <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+      </section>
+
+      {% if categories %}
+      <section class="card" aria-labelledby="topics-h">
+        <div class="panel-head">
+          <h3 id="topics-h" style="margin-bottom:0;"><i class="fa-solid fa-layer-group text-primary mr-1"></i> Explore Topics</h3>
+          <a class="small font-bold" href="{% url 'learner:course_catalog' %}">All</a>
+        </div>
+        <div class="row row--wrap mt-2" style="gap:.45rem">
+          {% for cat in categories %}
+          <a href="{% url 'learner:course_catalog' %}?category={{ cat.slug }}" class="badge badge--soft" style="padding:.4rem .7rem;text-decoration:none;">
+            <i class="fa-solid fa-{{ cat.icon_name|fa_icon }}"></i> {{ cat.name }}
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="card" aria-labelledby="hub-h">
+        <div class="panel-head">
+          <h3 id="hub-h" style="margin-bottom:0;"><i class="fa-solid fa-compass text-primary mr-1"></i> Learning Hub</h3>
+        </div>
+        <div class="stack" style="--stack:.45rem">
+          <a href="{% url 'learner:revision_center' %}" class="todo"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-rotate"></i></span><span class="grow"><span class="todo__title">Daily Revision</span><div class="xs muted">Flashcards &amp; spaced recall</div></span><i class="fa-solid fa-chevron-right muted"></i></a>
+          <a href="{% url 'learner:leaderboard' %}" class="todo"><span class="icon-tile icon-tile--amber"><i class="fa-solid fa-ranking-star"></i></span><span class="grow"><span class="todo__title">Leaderboard</span><div class="xs muted">See weekly XP rankings</div></span><i class="fa-solid fa-chevron-right muted"></i></a>
+          <a href="{% url 'learner:certificates' %}" class="todo"><span class="icon-tile icon-tile--green"><i class="fa-solid fa-certificate"></i></span><span class="grow"><span class="todo__title">My Certificates</span><div class="xs muted">Verified course credentials</div></span><i class="fa-solid fa-chevron-right muted"></i></a>
+          <a href="{% url 'learner:my_payments' %}" class="todo"><span class="icon-tile"><i class="fa-solid fa-receipt"></i></span><span class="grow"><span class="todo__title">My Payments</span><div class="xs muted">Orders &amp; receipts</div></span><i class="fa-solid fa-chevron-right muted"></i></a>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  {% if continue_learning_courses %}
+    {% include "components/_course_carousel.html" with carousel_id="dashboard-continue" title="Continue Learning" eyebrow="In Progress" subtitle="Resume lessons from your ongoing courses" courses=continue_learning_courses enrolled=enrolled %}
+  {% endif %}
+
+  {% if top_rated_courses %}
+    {% include "components/_course_carousel.html" with carousel_id="dashboard-top-rated" title="Top Rated Courses" eyebrow="Highest Rated" subtitle="Highly reviewed courses with exceptional learner ratings" courses=top_rated_courses enrolled=enrolled see_all_url=catalog_url %}
+  {% endif %}
+
+  {% if recent_courses %}
+    {% include "components/_course_carousel.html" with carousel_id="dashboard-recent" title="New &amp; Recently Updated" eyebrow="Fresh" subtitle="Latest additions to the SmartStudy catalog" courses=recent_courses enrolled=enrolled see_all_url=catalog_url %}
+  {% endif %}
+
+  {% if not continue_learning_courses and not featured_courses and not popular_courses and not top_rated_courses and recs %}
+  <section class="section--tight" style="padding-top:2.5rem">
+    <div class="section-head section-head--row"><div><span class="eyebrow">Recommended</span><h2 style="font-size:var(--fs-xl)">Picked for you</h2></div><a href="{% url 'learner:course_catalog' %}" class="btn btn--ghost">See all</a></div>
+    <div class="grid grid--auto" style="--min:300px">
+      {% for course in recs %}{% include "components/_course_card.html" with course=course enrolled=enrolled %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>

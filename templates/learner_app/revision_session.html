@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Revision Session — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+{% block body_class %}{% endblock %}
+{% block mobile_nav %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="session" data-session data-total="{{ cards|length }}">
+  {% if cards %}
+  <div class="session__top">
+    <button type="button" class="btn btn--ghost btn--sm" id="end-early-btn">
+      <i class="fa-solid fa-xmark"></i> Finish &amp; Summary
+    </button>
+    <div class="progress grow" role="progressbar" aria-valuemin="0" aria-valuemax="{{ cards|length }}" aria-valuenow="0" data-progress>
+      <span data-bar style="--w:0%"></span>
+    </div>
+    <span class="small muted nowrap">
+      Card <span data-pos>1</span> of {{ cards|length }} (<span data-remaining>{{ cards|length|add:"-1" }}</span> remaining)
+    </span>
+  </div>
+
+  {% for card in cards %}
+  <div class="session__card" data-card data-id="{{ card.id }}" data-url="{% url 'learner:api_flashcard_review' card.id %}" {% if not forloop.first %}hidden{% endif %}>
+    <div class="flip" data-flip>
+      <div class="flip__card" role="button" tabindex="0" aria-label="Reveal answer (Click or tap)">
+        {# --- Front Face --- #}
+        <div class="flip__face">
+          <div class="flip__label row row--between">
+            <span>
+              {% if card.course %}{{ card.course.title }}{% else %}Personal Flashcard{% endif %}
+              {% if card.concept_title %} · {{ card.concept_title }}{% endif %}
+            </span>
+            {% if card.lesson %}<span class="xs muted"><i class="fa-solid fa-file-lines"></i> {{ card.lesson.title|truncatechars:20 }}</span>{% endif %}
+          </div>
+
+          <h2 style="font-size:var(--fs-xl); margin:1.5rem 0 1rem">{{ card.prompt_question }}</h2>
+
+          {% if card.code_snippet %}
+          <pre class="code mt-2 mb-2"><code>{{ card.code_snippet }}</code></pre>
+          {% endif %}
+
+          <div class="flip__hint">
+            <i class="fa-regular fa-hand-pointer"></i> Think of your answer, then click or tap to reveal
+          </div>
+        </div>
+
+        {# --- Back Face --- #}
+        <div class="flip__face flip__face--back" aria-hidden="true">
+          <div class="flip__label">Answer &amp; Explanation</div>
+          <div class="lesson-body mt-2" style="font-size:var(--fs-md); line-height:1.6">
+            {{ card.expected_answer|md }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# --- 3 Simple Active Recall Buttons --- #}
+    <div class="rate" data-rate>
+      <button class="btn btn--danger" data-rating="AGAIN" type="button">
+        <i class="fa-solid fa-rotate-left"></i> Again
+        <small>Could not remember (10m)</small>
+      </button>
+      <button class="btn btn--warning" data-rating="HARD" type="button">
+        <i class="fa-solid fa-hourglass-half"></i> Hard
+        <small>Remembered with difficulty (1d)</small>
+      </button>
+      <button class="btn btn--success" data-rating="GOOD" type="button">
+        <i class="fa-solid fa-check"></i> Good
+        <small>Remembered correctly (3d+)</small>
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+
+  {# --- Final Session Summary Screen --- #}
+  <div class="card done-card text-center" data-done hidden style="max-width:540px; margin:2rem auto; padding:2rem;">
+    <div class="empty__icon mb-2" style="background:var(--success-soft); color:var(--success); width:72px; height:72px; border-radius:50%; font-size:2rem; display:inline-flex; align-items:center; justify-content:center;">
+      <i class="fa-solid fa-award"></i>
+    </div>
+    <h2 class="mb-1">Revision Session Summary</h2>
+    <p class="muted small mb-3">Great work! You exercised active recall and updated your spaced repetition schedule.</p>
+
+    <div class="grid grid--2 mb-3" style="--gap: 1rem; text-align: left;">
+      <div class="card card--subtle" style="padding: .75rem 1rem;">
+        <span class="xs muted uppercase tracking-wider font-bold">Cards Reviewed</span>
+        <div class="font-bold" style="font-size:1.5rem" id="sum-reviewed">0</div>
+      </div>
+      <div class="card card--subtle" style="padding: .75rem 1rem;">
+        <span class="xs muted uppercase tracking-wider font-bold">Remaining Due</span>
+        <div class="font-bold" style="font-size:1.5rem" id="sum-remaining">0</div>
+      </div>
+      <div class="card card--subtle" style="padding: .75rem 1rem;">
+        <span class="xs muted uppercase tracking-wider font-bold text-success">Good Responses</span>
+        <div class="font-bold text-success" style="font-size:1.3rem" id="sum-good">0</div>
+      </div>
+      <div class="card card--subtle" style="padding: .75rem 1rem;">
+        <span class="xs muted uppercase tracking-wider font-bold text-warning">Hard Responses</span>
+        <div class="font-bold text-warning" style="font-size:1.3rem" id="sum-hard">0</div>
+      </div>
+      <div class="card card--subtle" style="grid-column: 1 / -1; padding: .75rem 1rem;">
+        <span class="xs muted uppercase tracking-wider font-bold text-danger">Again Responses</span>
+        <div class="font-bold text-danger" style="font-size:1.3rem" id="sum-again">0</div>
+        <span class="xs muted">Scheduled for another recall attempt in 10 minutes</span>
+      </div>
+    </div>
+
+    <div class="row row--wrap" style="justify-content:center; gap: 1rem;">
+      <a class="btn btn--primary" href="{% url 'learner:revision_center' %}">
+        <i class="fa-solid fa-rotate"></i> Back to Revision Dashboard
+      </a>
+      <a class="btn" href="{% url 'learner:planner' %}">
+        <i class="fa-regular fa-calendar-check"></i> Study Planner
+      </a>
+      <a class="btn btn--ghost" href="{% url 'learner:home' %}">
+        Home
+      </a>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="empty text-center py-5">
+    <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--success)"><i class="fa-solid fa-circle-check"></i></div>
+    <h3>Nothing to Revise Right Now</h3>
+    <p class="muted small mb-3">You're all caught up! Come back when new flashcards are due.</p>
+    <a href="{% url 'learner:revision_center' %}" class="btn btn--primary"><i class="fa-solid fa-arrow-left"></i> Back to Revision Dashboard</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var s = document.querySelector('[data-session]');
+  if (!s || !window.SS) return;
+
+  var cards = [].slice.call(s.querySelectorAll('[data-card]'));
+  var i = 0, done = 0, total = cards.length;
+  if (!total) return;
+
+  var bar = s.querySelector('[data-bar]');
+  var pos = s.querySelector('[data-pos]');
+  var prog = s.querySelector('[data-progress]');
+  var remEl = s.querySelector('[data-remaining]');
+  var endBtn = document.getElementById('end-early-btn');
+
+  // Response tallies
+  var counts = {
+    AGAIN: 0,
+    HARD: 0,
+    GOOD: 0
+  };
+
+  function showSummary() {
+    s.querySelector('.session__top').hidden = true;
+    cards.forEach(function (c) { c.hidden = true; });
+
+    var d = s.querySelector('[data-done]');
+    d.hidden = false;
+
+    document.getElementById('sum-reviewed').textContent = done;
+    document.getElementById('sum-remaining').textContent = Math.max(0, total - done);
+    document.getElementById('sum-good').textContent = counts.GOOD;
+    document.getElementById('sum-hard').textContent = counts.HARD;
+    document.getElementById('sum-again').textContent = counts.AGAIN;
+
+    if (done > 0 && typeof SS.celebrate === 'function') {
+      SS.celebrate();
+    }
+  }
+
+  if (endBtn) {
+    endBtn.addEventListener('click', function () {
+      showSummary();
+    });
+  }
+
+  function bind(card) {
+    var flip = card.querySelector('[data-flip]');
+    var face = card.querySelector('.flip__card');
+    var rate = card.querySelector('[data-rate]');
+
+    function reveal() {
+      if (flip.classList.contains('is-flipped')) return;
+      flip.classList.add('is-flipped');
+      rate.classList.add('is-on');
+      card.querySelector('.flip__face--back').removeAttribute('aria-hidden');
+    }
+
+    // Support both mouse click and touch
+    face.addEventListener('click', reveal);
+    face.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        reveal();
+      }
+    });
+
+    rate.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-rating]');
+      if (!btn || !flip.classList.contains('is-flipped')) return;
+
+      var ratingVal = btn.getAttribute('data-rating');
+      [].forEach.call(rate.querySelectorAll('button'), function (x) { x.disabled = true; });
+
+      var url = card.getAttribute('data-url');
+      SS.postJSON(url, { rating: ratingVal }).then(function (res) {
+        if (counts[ratingVal] !== undefined) {
+          counts[ratingVal]++;
+        }
+        done++;
+        i++;
+
+        var pct = Math.round(done / total * 100);
+        bar.style.setProperty('--w', pct + '%');
+        prog.setAttribute('aria-valuenow', done);
+
+        card.hidden = true;
+
+        if (i < total) {
+          cards[i].hidden = false;
+          pos.textContent = i + 1;
+          if (remEl) {
+            remEl.textContent = total - (i + 1);
+          }
+          var nextFace = cards[i].querySelector('.flip__card');
+          if (nextFace) nextFace.focus();
+        } else {
+          showSummary();
+        }
+      }).catch(function (err) {
+        [].forEach.call(rate.querySelectorAll('button'), function (x) { x.disabled = false; });
+        SS.toast('Could not save review response. Please try again.', 'error');
+      });
+    });
+  }
+
+  cards.forEach(bind);
+
+  // Keyboard accessibility: 1 = Again, 2 = Hard, 3 = Good
+  document.addEventListener('keydown', function (e) {
+    var card = cards[i];
+    if (!card || card.hidden) return;
+    var flip = card.querySelector('[data-flip]');
+    if (['1', '2', '3'].indexOf(e.key) > -1 && flip.classList.contains('is-flipped')) {
+      var buttons = card.querySelectorAll('[data-rating]');
+      var idx = parseInt(e.key, 10) - 1;
+      if (buttons[idx] && !buttons[idx].disabled) {
+        buttons[idx].click();
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

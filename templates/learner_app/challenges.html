@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+
+{% block title %}Daily &amp; Weekly Challenges — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <!-- Page Header -->
+  <div class="page-head" style="padding-bottom:1rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <span class="eyebrow"><i class="fa-solid fa-trophy"></i> Habit &amp; Goal Building</span>
+      <h1 class="mb-1">Learning Challenges</h1>
+      <p class="mb-0 muted">Build consistent habits with daily targets and weekly milestones. Earn virtual coins for every completed challenge.</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <div class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;padding:0.5rem 0.85rem;font-size:0.95rem;font-weight:700;border-radius:999px;border:1px solid rgba(245,158,11,0.3);">
+        <i class="fa-solid fa-coins me-1"></i> {{ coin_balance }} Coins
+      </div>
+      <a href="{% url 'learner:rewards' %}" class="btn btn--sm btn--subtle" title="View Coins &amp; Streaks">
+        <i class="fa-solid fa-fire-flame-curved text-warning me-1"></i> Streaks
+      </a>
+      <a href="{% url 'learner:perks' %}" class="btn btn--sm btn--outline" title="Redeem Coins for Perks">
+        <i class="fa-solid fa-gift me-1"></i> Perks
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary Statistics Bar -->
+  <div class="grid grid--4 mb-4" style="--gap:1rem;">
+    <div class="card" style="border-top:3px solid #3b82f6;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Today's Challenges</span>
+        <i class="fa-solid fa-calendar-day text-primary"></i>
+      </div>
+      <div style="font-size:1.75rem;font-weight:700;color:#1e293b;">
+        {{ daily_completed_count }} <span style="font-size:1rem;color:#64748b;font-weight:500;">/ {{ daily_total_count }}</span>
+      </div>
+      <div class="small muted mt-1">Resets midnight ({{ today_date|date:"M j, Y" }})</div>
+    </div>
+
+    <div class="card" style="border-top:3px solid #8b5cf6;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Weekly Milestones</span>
+        <i class="fa-solid fa-calendar-week text-accent"></i>
+      </div>
+      <div style="font-size:1.75rem;font-weight:700;color:#1e293b;">
+        {{ weekly_completed_count }} <span style="font-size:1rem;color:#64748b;font-weight:500;">/ {{ weekly_total_count }}</span>
+      </div>
+      <div class="small muted mt-1">
+        {% if days_left_in_week == 0 %}Last day this week!{% else %}{{ days_left_in_week }} day{{ days_left_in_week|pluralize }} remaining{% endif %}
+      </div>
+    </div>
+
+    <div class="card" style="border-top:3px solid #10b981;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Completed All-Time</span>
+        <i class="fa-solid fa-circle-check text-success"></i>
+      </div>
+      <div style="font-size:1.75rem;font-weight:700;color:#10b981;">
+        {{ total_completed_count }}
+      </div>
+      <div class="small muted mt-1">Genuine learning accomplishments</div>
+    </div>
+
+    <div class="card" style="border-top:3px solid #f59e0b;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Coins From Challenges</span>
+        <i class="fa-solid fa-coins text-warning"></i>
+      </div>
+      <div style="font-size:1.75rem;font-weight:700;color:#d97706;">
+        +{{ total_coins_earned }}
+      </div>
+      <div class="small muted mt-1">Directly credited to your balance</div>
+    </div>
+  </div>
+
+  <!-- Section 1: Today's Daily Challenges -->
+  <div class="card mb-4">
+    <div class="card__header" style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:1rem 1.25rem;">
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <div style="width:34px;height:34px;border-radius:8px;background:rgba(59,130,246,0.12);color:#3b82f6;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+          <h2 style="font-size:1.15rem;margin:0;font-weight:700;">Today's Learning Challenges</h2>
+          <span class="small muted">Active for {{ today_date|date:"l, F j, Y" }} &bull; Automatically checked on completion</span>
+        </div>
+      </div>
+      <span class="badge badge--primary">
+        {{ daily_completed_count }}/{{ daily_total_count }} Done
+      </span>
+    </div>
+    
+    <div style="padding:1.25rem;">
+      {% if daily_challenges %}
+        <div class="grid grid--2" style="--gap:1rem;">
+          {% for item in daily_challenges %}
+            <div class="card card--interactive p-3" style="border-radius:10px;border-left:4px solid {{ item.challenge.accent_color|default:'#3b82f6' }};display:flex;flex-direction:column;justify-content:between;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;margin-bottom:0.5rem;">
+                  <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span style="font-size:1.2rem;color:{{ item.challenge.accent_color|default:'#3b82f6' }};">
+                      <i class="fa-solid {{ item.challenge.icon_class|default:'fa-star' }}"></i>
+                    </span>
+                    <strong style="font-size:1rem;color:#1e293b;">{{ item.challenge.title }}</strong>
+                  </div>
+                  <div>
+                    {% if item.status == 'COMPLETED' %}
+                      <span class="badge badge--success" style="font-size:0.75rem;font-weight:600;">
+                        <i class="fa-solid fa-check me-1"></i> Completed
+                      </span>
+                    {% elif item.status == 'IN_PROGRESS' %}
+                      <span class="badge badge--info" style="font-size:0.75rem;font-weight:600;">In Progress</span>
+                    {% else %}
+                      <span class="badge badge--neutral" style="font-size:0.75rem;font-weight:500;">Pending</span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <p class="small muted mb-3" style="line-height:1.45;">{{ item.challenge.description }}</p>
+              </div>
+
+              <div>
+                <!-- Progress bar and counter -->
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;" class="small font-bold">
+                  <span class="muted">Progress</span>
+                  <span>{{ item.current_progress }} / {{ item.challenge.target_value }}
+                    {% if item.challenge.target_metric == 'STUDY_MINUTES' %}mins
+                    {% elif item.challenge.target_metric == 'LESSONS_COMPLETED' %}lessons
+                    {% elif item.challenge.target_metric == 'QUIZZES_COMPLETED' %}quizzes
+                    {% elif item.challenge.target_metric == 'FLASHCARDS_REVIEWED' %}cards
+                    {% elif item.challenge.target_metric == 'TASKS_COMPLETED' %}tasks
+                    {% elif item.challenge.target_metric == 'STREAK_MAINTAINED' %}days
+                    {% endif %}
+                    ({{ item.progress_percentage }}%)
+                  </span>
+                </div>
+                <div class="progress" style="height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:0.75rem;">
+                  <div class="progress__bar" style="width:{{ item.progress_percentage }}%;background:{{ item.challenge.accent_color|default:'#3b82f6' }};transition:width 0.3s ease;"></div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;" class="small">
+                  <span class="badge" style="background:rgba(245,158,11,0.12);color:#b45309;font-weight:600;">
+                    <i class="fa-solid fa-coins me-1"></i> +{{ item.challenge.coin_reward }} Coins
+                  </span>
+                  {% if item.is_rewarded %}
+                    <span class="text-success small font-bold"><i class="fa-solid fa-circle-check"></i> Rewarded</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted text-center py-4 mb-0">No active daily challenges scheduled for today.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Section 2: Weekly Milestones -->
+  <div class="card mb-4">
+    <div class="card__header" style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:1rem 1.25rem;">
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <div style="width:34px;height:34px;border-radius:8px;background:rgba(139,92,246,0.12);color:#8b5cf6;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">
+          <i class="fa-solid fa-calendar-check"></i>
+        </div>
+        <div>
+          <h2 style="font-size:1.15rem;margin:0;font-weight:700;">Weekly Learning Milestones</h2>
+          <span class="small muted">{{ week_start|date:"M j" }} &ndash; {{ week_end|date:"M j, Y" }} &bull; Sustained weekly progress targets</span>
+        </div>
+      </div>
+      <span class="badge badge--accent">
+        {{ weekly_completed_count }}/{{ weekly_total_count }} Done
+      </span>
+    </div>
+    
+    <div style="padding:1.25rem;">
+      {% if weekly_challenges %}
+        <div class="grid grid--2" style="--gap:1rem;">
+          {% for item in weekly_challenges %}
+            <div class="card card--interactive p-3" style="border-radius:10px;border-left:4px solid {{ item.challenge.accent_color|default:'#8b5cf6' }};display:flex;flex-direction:column;justify-content:between;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;margin-bottom:0.5rem;">
+                  <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span style="font-size:1.2rem;color:{{ item.challenge.accent_color|default:'#8b5cf6' }};">
+                      <i class="fa-solid {{ item.challenge.icon_class|default:'fa-medal' }}"></i>
+                    </span>
+                    <strong style="font-size:1rem;color:#1e293b;">{{ item.challenge.title }}</strong>
+                  </div>
+                  <div>
+                    {% if item.status == 'COMPLETED' %}
+                      <span class="badge badge--success" style="font-size:0.75rem;font-weight:600;">
+                        <i class="fa-solid fa-check me-1"></i> Completed
+                      </span>
+                    {% elif item.status == 'IN_PROGRESS' %}
+                      <span class="badge badge--info" style="font-size:0.75rem;font-weight:600;">In Progress</span>
+                    {% else %}
+                      <span class="badge badge--neutral" style="font-size:0.75rem;font-weight:500;">Pending</span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <p class="small muted mb-3" style="line-height:1.45;">{{ item.challenge.description }}</p>
+              </div>
+
+              <div>
+                <!-- Progress bar and counter -->
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;" class="small font-bold">
+                  <span class="muted">Weekly Progress</span>
+                  <span>{{ item.current_progress }} / {{ item.challenge.target_value }}
+                    {% if item.challenge.target_metric == 'STUDY_MINUTES' %}mins
+                    {% elif item.challenge.target_metric == 'LESSONS_COMPLETED' %}lessons
+                    {% elif item.challenge.target_metric == 'QUIZZES_COMPLETED' %}quizzes
+                    {% elif item.challenge.target_metric == 'FLASHCARDS_REVIEWED' %}cards
+                    {% elif item.challenge.target_metric == 'TASKS_COMPLETED' %}tasks
+                    {% elif item.challenge.target_metric == 'STREAK_MAINTAINED' %}days
+                    {% endif %}
+                    ({{ item.progress_percentage }}%)
+                  </span>
+                </div>
+                <div class="progress" style="height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:0.75rem;">
+                  <div class="progress__bar" style="width:{{ item.progress_percentage }}%;background:{{ item.challenge.accent_color|default:'#8b5cf6' }};transition:width 0.3s ease;"></div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;" class="small">
+                  <span class="badge" style="background:rgba(245,158,11,0.12);color:#b45309;font-weight:600;">
+                    <i class="fa-solid fa-coins me-1"></i> +{{ item.challenge.coin_reward }} Coins
+                  </span>
+                  {% if item.is_rewarded %}
+                    <span class="text-success small font-bold"><i class="fa-solid fa-circle-check"></i> Rewarded</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted text-center py-4 mb-0">No active weekly milestones scheduled for this week.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Section 3: Completion History -->
+  <div class="card">
+    <div class="card__header" style="border-bottom:1px solid #e2e8f0;padding:1rem 1.25rem;">
+      <h2 style="font-size:1.15rem;margin:0;font-weight:700;"><i class="fa-solid fa-clock-rotate-left me-1 text-muted"></i> Completed Challenge History</h2>
+      <span class="small muted">Past achievements and reward ledger entries for your study journey</span>
+    </div>
+    <div class="card__body p-0">
+      {% if completed_history %}
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>Challenge</th>
+                <th>Frequency</th>
+                <th>Target Achieved</th>
+                <th>Completed Date</th>
+                <th>Reward</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rec in completed_history %}
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                      <span style="color:{{ rec.challenge.accent_color|default:'#3b82f6' }};">
+                        <i class="fa-solid {{ rec.challenge.icon_class|default:'fa-check' }}"></i>
+                      </span>
+                      <strong>{{ rec.challenge.title }}</strong>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge {% if rec.challenge.frequency == 'DAILY' %}badge--info{% else %}badge--accent{% endif %}" style="font-size:0.75rem;">
+                      {{ rec.challenge.get_frequency_display }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="font-bold">{{ rec.current_progress }} / {{ rec.challenge.target_value }}</span>
+                  </td>
+                  <td class="small muted">
+                    {{ rec.completed_at|date:"M j, Y, g:i a"|default:rec.period_start }}
+                  </td>
+                  <td>
+                    <span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:700;">
+                      +{{ rec.coins_awarded|default:rec.challenge.coin_reward }} coins
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-4 text-center text-muted">
+          <i class="fa-solid fa-medal mb-2" style="font-size:2rem;color:#cbd5e1;"></i>
+          <p class="mb-0">You haven't completed any challenges yet. Start by checking off a daily learning task today!</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

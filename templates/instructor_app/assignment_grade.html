@@ -1,0 +1,83 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Grade Exercise Submission — {{ course.title }}{% endblock %}
+{% block page_title %}Grade Submission{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:course_submissions' course.id %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Submissions
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container container--narrow">
+  <div class="page-title">
+    <div>
+      <h2>Review &amp; Grade Exercise Submission</h2>
+      <p class="mb-0">Lesson: <strong>{{ submission.lesson.title }}</strong> · Student: <strong>{{ submission.learner.get_full_display_name }}</strong> (@{{ submission.learner.username }})</p>
+    </div>
+  </div>
+
+  <section class="card card--pad mb-3">
+    <div class="panel-head">
+      <h3 class="mb-0"><i class="fa-solid fa-file-code mr-1"></i> Student's Work</h3>
+      <span class="xs muted">Submitted: {{ submission.submitted_at|date:"M j, Y H:i" }}</span>
+    </div>
+
+    <div class="card card--pad-sm mb-2" style="background:var(--surface-2); font-size:var(--fs-sm); line-height:1.6; white-space:pre-wrap">
+      {{ submission.submission_text|default:"No text response provided." }}
+    </div>
+
+    {% if submission.attachment_url %}
+    <p class="small mt-2 mb-1">
+      <strong>Attachment / Repo URL:</strong>
+      <a href="{{ submission.attachment_url }}" target="_blank" rel="noopener">
+        {{ submission.attachment_url }} <i class="fa-solid fa-arrow-up-right-from-square xs ml-1"></i>
+      </a>
+    </p>
+    {% endif %}
+
+    {% if submission.attachment_file %}
+    <p class="small mt-1 mb-0">
+      <strong>Uploaded Deliverable:</strong>
+      <a href="{{ submission.attachment_file.url }}" target="_blank" rel="noopener" class="btn btn--sm btn--soft mt-1">
+        <i class="fa-solid fa-download"></i> {{ submission.attachment_file.name }}
+      </a>
+    </p>
+    {% endif %}
+  </section>
+
+  <form method="POST" class="card card--pad stack" style="--stack:1.25rem">
+    {% csrf_token %}
+    <div class="grid grid--2">
+      <div class="field">
+        <label class="label" for="grade">Grade (0 – 100)</label>
+        <input id="grade" type="number" name="grade" min="0" max="100" class="input" value="{{ submission.grade|default:'' }}" placeholder="e.g. 92">
+      </div>
+
+      <div class="field">
+        <label class="label" for="status">Status</label>
+        <select id="status" name="status" class="select">
+          <option value="GRADED" {% if submission.status == 'GRADED' %}selected{% endif %}>Graded</option>
+          <option value="RETURNED" {% if submission.status == 'RETURNED' %}selected{% endif %}>Needs Revision</option>
+          <option value="REJECTED" {% if submission.status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="feedback">Instructor Feedback</label>
+      <textarea id="feedback" name="feedback" rows="4" class="textarea" placeholder="Remarks and guidance for the student…">{{ submission.feedback }}</textarea>
+    </div>
+
+    <hr class="mt-2 mb-2">
+
+    <div class="row row--between">
+      <a href="{% url 'instructor_app:course_submissions' course.id %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        <i class="fa-solid fa-check"></i> Save Evaluation
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

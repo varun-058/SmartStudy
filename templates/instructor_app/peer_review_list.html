@@ -1,0 +1,70 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Peer Review Assignments — {{ course.title }}{% endblock %}
+
+{% block content %}
+<main id="main" class="p-8 max-w-6xl mx-auto">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <a href="{% url 'instructor_app:course_curriculum' course.id %}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">← Back to Curriculum</a>
+      <h1 class="h2 mt-1">Peer Review Assignments</h1>
+      <p class="text-sm text-muted">Course: {{ course.title }}</p>
+    </div>
+    <a href="{% url 'instructor_app:peer_review_assignment_create' course.id %}" class="btn btn--primary">
+      <i class="fa-solid fa-plus mr-2"></i> Create Peer Review Assignment
+    </a>
+  </div>
+
+  {% if assignments %}
+  <div class="space-y-4">
+    {% for a in assignments %}
+    <div class="card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="h4 font-bold">{{ a.title }}</h3>
+          {% if a.is_active %}
+            <span class="badge badge--success">Active</span>
+          {% else %}
+            <span class="badge badge--neutral">Inactive</span>
+          {% endif %}
+        </div>
+        <p class="text-sm text-slate-600 dark:text-slate-400 max-w-2xl line-clamp-2">{{ a.instructions }}</p>
+        <div class="flex flex-wrap items-center gap-4 mt-3 text-xs text-muted">
+          <span><i class="fa-solid fa-users mr-1"></i> {{ a.submission_count }} submissions</span>
+          <span><i class="fa-solid fa-scale-balanced mr-1"></i> {{ a.reviews_required_per_student }} reviews/student</span>
+          <span><i class="fa-solid fa-font mr-1"></i> Min {{ a.min_word_count }} words</span>
+          {% if a.deadline %}
+          <span><i class="fa-regular fa-clock mr-1"></i> Due {{ a.deadline|date:"M d, Y" }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="{% url 'instructor_app:peer_review_submissions' a.id %}" class="btn btn--sm btn--outline">
+          <i class="fa-solid fa-list-check mr-1"></i> Submissions
+        </a>
+        <a href="{% url 'instructor_app:peer_review_assignment_edit' a.id %}" class="btn btn--sm btn--ghost">
+          <i class="fa-solid fa-pen"></i> Edit
+        </a>
+        <form method="POST" action="{% url 'instructor_app:peer_review_assignment_delete' a.id %}" onsubmit="return confirm('Delete this peer review assignment?')">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--sm btn--danger btn--ghost">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card p-12 text-center text-muted">
+    <div class="text-4xl mb-3"><i class="fa-solid fa-people-arrows"></i></div>
+    <h3 class="h4 mb-2">No Peer Review Assignments Yet</h3>
+    <p class="text-sm max-w-md mx-auto mb-4">Engage learners by having them review and provide rubric feedback on each other's submissions.</p>
+    <a href="{% url 'instructor_app:peer_review_assignment_create' course.id %}" class="btn btn--primary">
+      <i class="fa-solid fa-plus mr-2"></i> Create Your First Peer Review Assignment
+    </a>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

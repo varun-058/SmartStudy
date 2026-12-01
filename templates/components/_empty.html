@@ -1,0 +1,7 @@
+{# Usage: {% include 'components/_empty.html' with icon='compass' title='Nothing here yet' text='...' cta_url=... cta_label='...' %} #}
+<div class="empty">
+  <div class="empty__icon"><i class="fa-solid fa-{{ icon|default:'inbox' }}"></i></div>
+  <h3>{{ title }}</h3>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if cta_url %}<a href="{{ cta_url }}" class="btn btn--primary mt-1">{{ cta_label|default:'Continue' }}</a>{% endif %}
+</div>

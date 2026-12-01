@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static ss_tags %}
+
+{% block title %}My Quizzes — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide py-6">
+  <!-- Page Header -->
+  <div class="page-head mb-6">
+    <span class="eyebrow">Assessments</span>
+    <h1>My Quizzes</h1>
+    <p class="muted">Test your knowledge and verify your mastery with quizzes from your enrolled courses.</p>
+  </div>
+
+  {% if quizzes %}
+  <div class="stack" style="--stack:1rem">
+    {% for item in quizzes %}
+    <div class="card card--pad card--hover">
+      <div class="row row--between row--wrap" style="gap:1rem">
+        <div style="flex:1; min-width:280px">
+          <div class="row row--wrap" style="gap:.5rem; margin-bottom:.35rem">
+            <h3 class="mb-0">{{ item.quiz.title }}</h3>
+            <span class="badge {% if item.status_label == 'Passed' %}badge--success{% elif item.status_label == 'Failed' %}badge--danger{% else %}badge--info{% endif %} badge--dot">
+              {{ item.status_label }}
+            </span>
+            {% if item.latest_attempt %}
+              <span class="xs font-bold" style="color:var(--primary)">Score: {{ item.latest_attempt.marks_obtained }}/{{ item.latest_attempt.total_marks }} ({{ item.latest_attempt.percentage }}%)</span>
+            {% endif %}
+          </div>
+          <div class="xs muted mb-1">
+            Course: <strong>{{ item.quiz.course.title }}</strong>
+            {% if item.quiz.lesson %} · Lesson: {{ item.quiz.lesson.title }}{% endif %}
+          </div>
+          {% if item.quiz.description %}
+          <p class="small muted mb-2" style="max-width:700px">{{ item.quiz.description|truncatechars:180 }}</p>
+          {% endif %}
+          <div class="row row--wrap xs muted" style="gap:1.25rem">
+            <span><i class="fa-solid fa-circle-question mr-1"></i> {{ item.quiz.questions.count }} Question{{ item.quiz.questions.count|pluralize }}</span>
+            <span><i class="fa-solid fa-award mr-1"></i> {{ item.quiz.total_marks }} Marks</span>
+            <span><i class="fa-solid fa-bullseye mr-1"></i> Passing: {{ item.quiz.pass_percentage }}%</span>
+            {% if item.quiz.allow_retakes %}
+            <span style="color:var(--success)"><i class="fa-solid fa-rotate-right mr-1"></i> Retakes allowed</span>
+            {% else %}
+            <span style="color:var(--warning)"><i class="fa-solid fa-lock mr-1"></i> Single attempt</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="row row--wrap" style="gap:.5rem">
+          {% if item.can_attempt %}
+          <a href="{% url 'learner:learner_quiz_detail' item.quiz.id %}" class="btn btn--primary">
+            {% if item.latest_attempt %}Retake Quiz{% else %}Start Quiz{% endif %}
+          </a>
+          {% endif %}
+          {% if item.latest_attempt %}
+          <a href="{% url 'learner:learner_quiz_result' item.quiz.id item.latest_attempt.id %}" class="btn btn--soft">
+            View Result
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-circle-question"></i></div>
+    <h3>No Quizzes Available</h3>
+    <p>You do not have any published quizzes for your enrolled courses right now.</p>
+    <a href="{% url 'learner:course_catalog' %}" class="btn btn--primary mt-1">Explore Courses</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

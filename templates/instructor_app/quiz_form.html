@@ -1,0 +1,84 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}{% if quiz %}Edit Quiz: {{ quiz.title }}{% else %}Create Quiz{% endif %} — Instructor Studio{% endblock %}
+{% block page_title %}{% if quiz %}Edit Quiz{% else %}Create New Quiz{% endif %}{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:quiz_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Quizzes
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container container--narrow">
+  <div class="page-title">
+    <div>
+      <h2>{% if quiz %}Edit Quiz{% else %}Create New Quiz{% endif %}</h2>
+      <p class="mb-0">Configure quiz settings, passing threshold, and retake rules.</p>
+    </div>
+  </div>
+
+  <form method="POST" class="card card--pad stack" style="--stack:1.25rem">
+    {% csrf_token %}
+
+    <div class="field">
+      <label class="label" for="course_id">Course <span class="req">*</span></label>
+      <select id="course_id" name="course_id" required class="select" {% if quiz %}disabled{% endif %}>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if quiz and quiz.course_id == c.id %}selected{% elif selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+      {% if quiz %}<input type="hidden" name="course_id" value="{{ quiz.course_id }}">{% endif %}
+    </div>
+
+    <div class="field">
+      <label class="label" for="lesson_id">Associated Lesson (Optional)</label>
+      <select id="lesson_id" name="lesson_id" class="select">
+        <option value="">-- No specific lesson (Course-wide quiz) --</option>
+        {% for l in lessons %}
+        <option value="{{ l.id }}" {% if quiz and quiz.lesson_id == l.id %}selected{% endif %}>{{ l.module.title }} &gt; {{ l.title }}</option>
+        {% endfor %}
+      </select>
+      <span class="help">Link this quiz to a specific lesson, or leave unselected for an end-of-course exam.</span>
+    </div>
+
+    <div class="field">
+      <label class="label" for="title">Quiz Title <span class="req">*</span></label>
+      <input id="title" type="text" name="title" required class="input" placeholder="e.g. Module 1 Knowledge Check" value="{{ quiz.title|default:'' }}">
+    </div>
+
+    <div class="field">
+      <label class="label" for="description">Instructions &amp; Description</label>
+      <textarea id="description" name="description" class="textarea" rows="4" placeholder="Explain what this quiz covers and any guidelines for the learner…">{{ quiz.description|default:'' }}</textarea>
+    </div>
+
+    <div class="grid grid--2">
+      <div class="field">
+        <label class="label" for="pass_percentage">Passing Threshold (%)</label>
+        <input id="pass_percentage" type="number" name="pass_percentage" min="0" max="100" class="input" value="{{ quiz.pass_percentage|default:50 }}">
+        <span class="help">Percentage of marks required to pass.</span>
+      </div>
+
+      <div class="stack" style="--stack:.75rem; justify-content:center; padding-top:1rem">
+        <label class="check">
+          <input type="checkbox" name="allow_retakes" {% if not quiz or quiz.allow_retakes %}checked{% endif %}>
+          <span>Allow learners to retake quiz</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="is_published" {% if not quiz or quiz.is_published %}checked{% endif %}>
+          <span>Publish quiz (visible to enrolled learners)</span>
+        </label>
+      </div>
+    </div>
+
+    <hr class="mt-2 mb-2">
+
+    <div class="row row--between">
+      <a href="{% url 'instructor_app:quiz_list' %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        {% if quiz %}Save Changes{% else %}Create Quiz &amp; Add Questions →{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

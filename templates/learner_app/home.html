@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}{% if user.is_authenticated %}Home — {% endif %}{{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+{% enrolled_ids as enrolled %}
+{% if user.is_authenticated %}
+  {% if user.is_admin_user %}
+    {% include "learner_app/partials/_home_admin.html" %}
+  {% elif user.is_instructor_user %}
+    {% include "learner_app/partials/_home_instructor.html" %}
+  {% else %}
+    {% include "learner_app/partials/_home_dashboard.html" %}
+  {% endif %}
+{% else %}
+  {% include "learner_app/partials/_home_marketing.html" %}
+{% endif %}
+{% endblock %}

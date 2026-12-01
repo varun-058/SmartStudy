@@ -1,0 +1,140 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}{% if question %}Edit Question{% else %}Add Question{% endif %} — {{ quiz.title }}{% endblock %}
+{% block page_title %}{% if question %}Edit Question #{{ question.order }}{% else %}Add Question{% endif %}{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:quiz_question_manage' quiz.id %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Questions
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container container--narrow">
+  <div class="page-title">
+    <div>
+      <h2>{% if question %}Edit Question #{{ question.order }}{% else %}Add Question to Quiz{% endif %}</h2>
+      <p class="mb-0">{{ quiz.title }} · {{ quiz.course.title }}</p>
+    </div>
+  </div>
+
+  <form method="POST" class="card card--pad stack" style="--stack:1.25rem" id="questionForm">
+    {% csrf_token %}
+
+    <div class="grid grid--3">
+      <div class="field">
+        <label class="label" for="questionTypeSelect">Question Type <span class="req">*</span></label>
+        <select name="question_type" id="questionTypeSelect" class="select" onchange="toggleQuestionType()">
+          <option value="MCQ" {% if not question or question.question_type == 'MCQ' %}selected{% endif %}>Multiple Choice (MCQ)</option>
+          <option value="TRUE_FALSE" {% if question and question.question_type == 'TRUE_FALSE' %}selected{% endif %}>True / False</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label" for="marks">Marks <span class="req">*</span></label>
+        <input id="marks" type="number" name="marks" min="1" max="100" class="input" value="{{ question.marks|default:1 }}">
+      </div>
+
+      <div class="field">
+        <label class="label" for="order">Display Order</label>
+        <input id="order" type="number" name="order" min="1" class="input" value="{{ question.order|default:next_order }}">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="question_text">Question Text <span class="req">*</span></label>
+      <textarea id="question_text" name="question_text" rows="4" required class="textarea" placeholder="Enter your question clearly…">{{ question.question_text|default:'' }}</textarea>
+    </div>
+
+    <!-- MCQ Fields -->
+    <div id="mcqSection" class="stack" style="--stack:1rem; border-top:1px solid var(--border); padding-top:1rem">
+      <h4 class="small muted uppercase tracking-wider mb-1">Multiple Choice Options (4 Choices)</h4>
+
+      <div class="grid grid--2">
+        <div class="field">
+          <label class="label" for="option_a">Option A <span class="req">*</span></label>
+          <input type="text" name="option_a" id="option_a" class="input" placeholder="Option A text" value="{{ question.option_a|default:'' }}">
+        </div>
+        <div class="field">
+          <label class="label" for="option_b">Option B <span class="req">*</span></label>
+          <input type="text" name="option_b" id="option_b" class="input" placeholder="Option B text" value="{{ question.option_b|default:'' }}">
+        </div>
+        <div class="field">
+          <label class="label" for="option_c">Option C <span class="req">*</span></label>
+          <input type="text" name="option_c" id="option_c" class="input" placeholder="Option C text" value="{{ question.option_c|default:'' }}">
+        </div>
+        <div class="field">
+          <label class="label" for="option_d">Option D <span class="req">*</span></label>
+          <input type="text" name="option_d" id="option_d" class="input" placeholder="Option D text" value="{{ question.option_d|default:'' }}">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="correct_answer_mcq">Correct Answer for MCQ <span class="req">*</span></label>
+        <select id="correct_answer_mcq" name="correct_answer_mcq" class="select">
+          <option value="A" {% if question and question.correct_answer == 'A' %}selected{% endif %}>Option A</option>
+          <option value="B" {% if question and question.correct_answer == 'B' %}selected{% endif %}>Option B</option>
+          <option value="C" {% if question and question.correct_answer == 'C' %}selected{% endif %}>Option C</option>
+          <option value="D" {% if question and question.correct_answer == 'D' %}selected{% endif %}>Option D</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- True/False Section -->
+    <div id="tfSection" class="stack" style="--stack:1rem; border-top:1px solid var(--border); padding-top:1rem; display:none">
+      <h4 class="small muted uppercase tracking-wider mb-1">True / False Answer</h4>
+      <div class="field">
+        <label class="label" for="correct_answer_tf">Correct Answer <span class="req">*</span></label>
+        <select id="correct_answer_tf" name="correct_answer_tf" class="select">
+          <option value="True" {% if question and question.correct_answer == 'True' %}selected{% endif %}>True</option>
+          <option value="False" {% if question and question.correct_answer == 'False' %}selected{% endif %}>False</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Explanation -->
+    <div class="field">
+      <label class="label" for="explanation">Explanation &amp; Feedback (Shown after submission)</label>
+      <textarea id="explanation" name="explanation" rows="2" class="textarea" placeholder="Helpful explanation of why this answer is correct…">{{ question.explanation|default:'' }}</textarea>
+    </div>
+
+    <hr class="mt-2 mb-2">
+
+    <div class="row row--between">
+      <a href="{% url 'instructor_app:quiz_question_manage' quiz.id %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        {% if question %}Save Changes{% else %}Save Question{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+function toggleQuestionType() {
+  const type = document.getElementById('questionTypeSelect').value;
+  const mcq = document.getElementById('mcqSection');
+  const tf = document.getElementById('tfSection');
+  const optA = document.getElementById('option_a');
+  const optB = document.getElementById('option_b');
+  const optC = document.getElementById('option_c');
+  const optD = document.getElementById('option_d');
+
+  if (type === 'TRUE_FALSE') {
+    mcq.style.display = 'none';
+    tf.style.display = 'block';
+    optA.removeAttribute('required');
+    optB.removeAttribute('required');
+    optC.removeAttribute('required');
+    optD.removeAttribute('required');
+  } else {
+    mcq.style.display = 'block';
+    tf.style.display = 'none';
+    optA.setAttribute('required', 'required');
+    optB.setAttribute('required', 'required');
+    optC.setAttribute('required', 'required');
+    optD.setAttribute('required', 'required');
+  }
+}
+document.addEventListener('DOMContentLoaded', toggleQuestionType);
+</script>
+{% endblock %}

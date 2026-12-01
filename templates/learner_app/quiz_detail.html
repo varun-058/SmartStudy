@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load static ss_tags %}
+
+{% block title %}{{ quiz.title }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide py-6">
+  <!-- Breadcrumb -->
+  <div class="row xs muted mb-4" style="gap:.5rem">
+    <a href="{% url 'learner:learner_quiz_list' %}">My Quizzes</a>
+    <i class="fa-solid fa-chevron-right" style="font-size:10px"></i>
+    <span style="color:var(--text)">{{ quiz.title }}</span>
+  </div>
+
+  <!-- Quiz Header Card -->
+  <section class="card card--pad mb-3">
+    <div class="row row--between row--wrap" style="gap:1rem; border-bottom:1px solid var(--border); padding-bottom:1.5rem">
+      <div>
+        <span class="badge mb-2">{{ course.title }}</span>
+        <h1 class="mb-1">{{ quiz.title }}</h1>
+        {% if quiz.description %}
+        <p class="muted" style="max-width:720px">{{ quiz.description }}</p>
+        {% endif %}
+      </div>
+      <div>
+        {% if latest_attempt %}
+          {% if latest_attempt.passed %}
+          <span class="badge badge--success badge--dot" style="font-size:var(--fs-sm); padding:.4rem .8rem">
+            Passed ({{ latest_attempt.percentage }}%)
+          </span>
+          {% else %}
+          <span class="badge badge--danger badge--dot" style="font-size:var(--fs-sm); padding:.4rem .8rem">
+            Failed ({{ latest_attempt.percentage }}%)
+          </span>
+          {% endif %}
+        {% else %}
+          <span class="badge badge--dot" style="font-size:var(--fs-sm); padding:.4rem .8rem">Not Attempted</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Metrics Grid -->
+    <div class="grid grid--4 mt-3 mb-3 text-center">
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Questions</span>
+        <div class="stat__value" style="font-size:var(--fs-lg)">{{ quiz.questions.count }}</div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Total Marks</span>
+        <div class="stat__value" style="font-size:var(--fs-lg)">{{ quiz.total_marks }}</div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Passing Threshold</span>
+        <div class="stat__value" style="font-size:var(--fs-lg); color:var(--primary)">{{ quiz.pass_percentage }}%</div>
+      </div>
+      <div class="card card--pad-sm" style="background:var(--surface-2)">
+        <span class="xs muted uppercase tracking-wider block mb-1">Retake Policy</span>
+        <div class="stat__value" style="font-size:var(--fs-base)">{% if quiz.allow_retakes %}Allowed{% else %}Single attempt{% endif %}</div>
+      </div>
+    </div>
+
+    <div class="row row--between row--wrap" style="gap:1rem; border-top:1px solid var(--border); padding-top:1.5rem">
+      <div class="xs muted">
+        {% if quiz.allow_retakes %}
+        <p class="mb-0"><i class="fa-solid fa-circle-info mr-1" style="color:var(--primary)"></i> You can retake this quiz at any time to improve your understanding.</p>
+        {% else %}
+        <p class="mb-0"><i class="fa-solid fa-lock mr-1" style="color:var(--warning)"></i> Single attempt only: your first submitted score is final.</p>
+        {% endif %}
+      </div>
+      <div class="row" style="gap:.5rem">
+        <a href="{% url 'learner:learner_quiz_list' %}" class="btn btn--ghost">Back</a>
+        {% if can_attempt %}
+          {% if quiz.questions.count > 0 %}
+          <a href="{% url 'learner:learner_quiz_take' quiz.id %}" class="btn btn--primary">
+            <i class="fa-solid fa-play"></i>
+            {% if latest_attempt %}Retake Quiz{% else %}Start Quiz Now{% endif %}
+          </a>
+          {% else %}
+          <button class="btn btn--primary" disabled>No Questions Available</button>
+          {% endif %}
+        {% else %}
+          {% if latest_attempt %}
+          <a href="{% url 'learner:learner_quiz_result' quiz.id latest_attempt.id %}" class="btn btn--primary">
+            View Latest Result
+          </a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Previous Attempts History -->
+  {% if attempts %}
+  <section class="card card--pad">
+    <div class="panel-head">
+      <h3 class="mb-0"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Attempt History</h3>
+    </div>
+    <div class="table-wrap">
+      <table class="table" data-table data-page-size="5">
+        <thead>
+          <tr>
+            <th>Attempt</th>
+            <th>Date &amp; Time</th>
+            <th>Score</th>
+            <th>Percentage</th>
+            <th>Status</th>
+            <th class="right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for att in attempts %}
+          <tr>
+            <td><strong>#{{ forloop.revcounter }}</strong></td>
+            <td class="small">{{ att.started_at|date:"M j, Y · H:i" }}</td>
+            <td data-v="{{ att.marks_obtained }}"><strong>{{ att.marks_obtained }}</strong> / {{ att.total_marks }}</td>
+            <td data-v="{{ att.percentage }}"><strong>{{ att.percentage }}%</strong></td>
+            <td>
+              <span class="badge {% if att.passed %}badge--success{% else %}badge--danger{% endif %} badge--dot">
+                {% if att.passed %}Passed{% else %}Failed{% endif %}
+              </span>
+            </td>
+            <td class="right">
+              <a href="{% url 'learner:learner_quiz_result' quiz.id att.id %}" class="btn btn--sm btn--soft">
+                View Result
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

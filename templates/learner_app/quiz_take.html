@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static ss_tags %}
+
+{% block title %}Taking Quiz: {{ quiz.title }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--narrow py-6">
+  <!-- Quiz Take Header -->
+  <div class="page-head mb-6 row row--between row--wrap">
+    <div>
+      <span class="eyebrow">{{ course.title }}</span>
+      <h1 class="mb-1">{{ quiz.title }}</h1>
+    </div>
+    <div class="text-right">
+      <span class="badge mb-1">
+        <i class="fa-solid fa-list-check mr-1"></i> {{ questions.count }} Questions
+      </span>
+      <div class="xs muted">Total: <strong>{{ quiz.total_marks }} Marks</strong></div>
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'learner:learner_quiz_take' quiz.id %}" id="quiz-form">
+    {% csrf_token %}
+
+    <div class="stack" style="--stack:1.5rem">
+      {% for question in questions %}
+      <section class="card card--pad" style="border-left:4px solid var(--primary)">
+        <!-- Question Header -->
+        <div class="row row--between mb-2">
+          <div class="row" style="gap:.5rem">
+            <span class="badge badge--primary font-bold">
+              {{ forloop.counter }}
+            </span>
+            <span class="xs muted">
+              {% if question.question_type == 'MCQ' %}Multiple Choice{% else %}True or False{% endif %}
+            </span>
+          </div>
+          <span class="badge">{{ question.marks }} mark{{ question.marks|pluralize }}</span>
+        </div>
+
+        <!-- Question Prompt -->
+        <div class="mb-3 font-bold" style="font-size:var(--fs-base); line-height:1.5; white-space:pre-line">
+          {{ question.question_text }}
+        </div>
+
+        <!-- Options Container -->
+        {% if question.question_type == 'MCQ' %}
+        <div class="stack" style="--stack:.5rem">
+          {% if question.option_a %}
+          <label class="card card--pad-sm row row--start" style="cursor:pointer; background:var(--surface-2); margin:0; transition:border-color .2s, background-color .2s">
+            <input type="radio" name="question_{{ question.id }}" value="A" style="accent-color:var(--primary); margin-top:.25rem; margin-right:.65rem">
+            <div style="flex:1"><strong style="color:var(--primary)">A.</strong> {{ question.option_a }}</div>
+          </label>
+          {% endif %}
+
+          {% if question.option_b %}
+          <label class="card card--pad-sm row row--start" style="cursor:pointer; background:var(--surface-2); margin:0; transition:border-color .2s, background-color .2s">
+            <input type="radio" name="question_{{ question.id }}" value="B" style="accent-color:var(--primary); margin-top:.25rem; margin-right:.65rem">
+            <div style="flex:1"><strong style="color:var(--primary)">B.</strong> {{ question.option_b }}</div>
+          </label>
+          {% endif %}
+
+          {% if question.option_c %}
+          <label class="card card--pad-sm row row--start" style="cursor:pointer; background:var(--surface-2); margin:0; transition:border-color .2s, background-color .2s">
+            <input type="radio" name="question_{{ question.id }}" value="C" style="accent-color:var(--primary); margin-top:.25rem; margin-right:.65rem">
+            <div style="flex:1"><strong style="color:var(--primary)">C.</strong> {{ question.option_c }}</div>
+          </label>
+          {% endif %}
+
+          {% if question.option_d %}
+          <label class="card card--pad-sm row row--start" style="cursor:pointer; background:var(--surface-2); margin:0; transition:border-color .2s, background-color .2s">
+            <input type="radio" name="question_{{ question.id }}" value="D" style="accent-color:var(--primary); margin-top:.25rem; margin-right:.65rem">
+            <div style="flex:1"><strong style="color:var(--primary)">D.</strong> {{ question.option_d }}</div>
+          </label>
+          {% endif %}
+        </div>
+
+        {% else %}
+        <!-- True / False Options -->
+        <div class="grid grid--2">
+          <label class="card card--pad-sm row" style="cursor:pointer; background:var(--surface-2); justify-content:center; gap:.5rem">
+            <input type="radio" name="question_{{ question.id }}" value="True" style="accent-color:var(--primary)">
+            <span class="small font-bold"><i class="fa-solid fa-check" style="color:var(--success)"></i> True</span>
+          </label>
+          <label class="card card--pad-sm row" style="cursor:pointer; background:var(--surface-2); justify-content:center; gap:.5rem">
+            <input type="radio" name="question_{{ question.id }}" value="False" style="accent-color:var(--primary)">
+            <span class="small font-bold"><i class="fa-solid fa-xmark" style="color:var(--danger)"></i> False</span>
+          </label>
+        </div>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+
+    <!-- Submit Bar -->
+    <div class="card card--pad mt-4 row row--between row--wrap" style="position:sticky; bottom:1rem; z-index:20; background:var(--surface); box-shadow:var(--shadow-lg); gap:1rem">
+      <div class="xs muted">
+        <i class="fa-solid fa-shield-halved mr-1" style="color:var(--success)"></i> Ensure all questions are answered before submitting.
+      </div>
+      <div class="row" style="gap:.5rem">
+        <a href="{% url 'learner:learner_quiz_detail' quiz.id %}" class="btn btn--ghost" onclick="return confirm('Leave quiz without submitting? Your answers will not be saved.');">Cancel</a>
+        <button type="submit" class="btn btn--primary">
+          <i class="fa-solid fa-paper-plane mr-1"></i> Submit Quiz
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

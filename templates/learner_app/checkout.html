@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Checkout — {{ course.title }}{% endblock %}
+{% block body_class %}{% endblock %}
+{% block mobile_nav %}{% endblock %}
+
+{% block content %}
+{% url 'learner:payment_result' 'ORDER_ID' as result_tpl %}
+{% url 'learner:api_payment_cancel' 'ORDER_ID' as cancel_tpl %}
+{% url 'learner:api_payment_failed' 'ORDER_ID' as failed_tpl %}
+<div class="container container--narrow section--tight" data-checkout
+     data-course-slug="{{ course.slug }}"
+     data-course-url="{% url 'learner:course_detail' course.slug %}"
+     data-create-url="{% url 'learner:api_payment_create_order' %}"
+     data-verify-url="{% url 'learner:api_payment_verify' %}"
+     data-cancel-url="{{ cancel_tpl }}"
+     data-failed-url="{{ failed_tpl }}"
+     data-result-url="{{ result_tpl }}"
+     data-login-url="{% url 'learner:login' %}?next={{ request.path|urlencode }}">
+
+  <nav class="small mb-2" aria-label="Breadcrumb"><a href="{% url 'learner:course_catalog' %}">Courses</a> / <a href="{% url 'learner:course_detail' course.slug %}">{{ course.title|truncatechars:40 }}</a> / <strong>Checkout</strong></nav>
+  <h1 style="font-size:var(--fs-2xl)" class="mb-3">Checkout</h1>
+
+  {% if test_mode %}
+  <div class="alert alert--warning mb-3" role="note"><i class="fa-solid fa-flask-vial"></i>
+    <div><strong>Test mode — no real money is charged.</strong>
+      <p>In Razorpay's test window, pay with card <span class="mono">4111 1111 1111 1111</span>, any future expiry and any CVV, or UPI <span class="mono">success@razorpay</span> to simulate success (<span class="mono">failure@razorpay</span> simulates a failure).</p></div></div>
+  {% endif %}
+
+  <div class="checkout-grid">
+    <section class="card card--pad-lg" aria-labelledby="sum-h">
+      <h2 id="sum-h" style="font-size:var(--fs-lg)">Order summary</h2>
+      <div class="row mt-2" style="align-items:flex-start;gap:1rem">
+        <div class="thumb thumb--{{ course.id|mod:6 }}" style="width:150px;flex:none;border-radius:var(--r-md);font-size:1.6rem">{% if course.thumbnail %}<img src="{{ course.thumbnail.url }}" alt="">{% else %}<i class="fa-solid fa-{{ course.category.icon_name|fa_icon }}" aria-hidden="true"></i>{% endif %}</div>
+        <div class="grow">
+          <h3 style="font-size:var(--fs-md)" class="mb-0">{{ course.title }}</h3>
+          <div class="small muted mb-1">by {{ course.instructor.get_full_display_name }} · {{ course.get_difficulty_display }}</div>
+          <p class="small mb-0">{{ course.subtitle|default:course.description|truncatechars:150 }}</p>
+        </div>
+      </div>
+      {% course_meta course as meta %}
+      <ul class="checklist small mt-3">
+        <li class="is-done"><i class="fa-solid fa-check"></i>{{ meta.lessons }} lesson{{ meta.lessons|pluralize }} · {{ meta.minutes|duration_label }}</li>
+        {% if meta.exercises %}<li class="is-done"><i class="fa-solid fa-check"></i>{{ meta.exercises }} hands-on activit{{ meta.exercises|pluralize:"y,ies" }}</li>{% endif %}
+        <li class="is-done"><i class="fa-solid fa-check"></i>Daily revision cards &amp; progress tracking</li>
+        <li class="is-done"><i class="fa-solid fa-check"></i>Certificate on completion</li>
+      </ul>
+    </section>
+
+    <aside class="card card--pad-lg checkout-pay" aria-labelledby="pay-h">
+      <h2 id="pay-h" style="font-size:var(--fs-lg)">Payment</h2>
+      <dl class="price-lines mt-2">
+        <div><dt>Course price</dt><dd>&#8377;{{ amount|floatformat:"-2" }}</dd></div>
+        <div class="total"><dt>Total ({{ currency }})</dt><dd id="co-total">&#8377;{{ amount|floatformat:"-2" }}</dd></div>
+      </dl>
+      <p class="xs muted">The final amount is calculated by SmartStudy's server when you proceed — it can't be changed from your browser.</p>
+
+      <div class="pay-method mt-2"><span class="icon-tile icon-tile--blue"><i class="fa-solid fa-credit-card"></i></span><div><strong class="small">Razorpay</strong><div class="xs muted">Cards, UPI, net banking, wallets</div></div></div>
+
+      <div class="alert alert--danger mt-2" id="co-error" role="alert" hidden><i class="fa-solid fa-circle-xmark"></i><p id="co-error-text"></p></div>
+      <div class="alert alert--info mt-2" id="co-status" role="status" aria-live="polite" hidden><span class="spinner"></span><p id="co-status-text"></p></div>
+
+      {% if razorpay_ready %}
+      <button type="button" class="btn btn--primary btn--lg btn--block mt-2" id="co-pay"><i class="fa-solid fa-lock"></i> Proceed to Payment</button>
+      {% else %}
+      <button type="button" class="btn btn--lg btn--block mt-2" disabled>Payments are not configured</button>
+      <p class="xs muted center mt-1">An administrator needs to add the Razorpay keys.</p>
+      {% endif %}
+      <p class="xs muted center mt-2 mb-0"><i class="fa-solid fa-shield-halved"></i> Payments are processed securely by Razorpay. SmartStudy never sees or stores your card details.</p>
+      <p class="xs center mt-1 mb-0"><a href="{% url 'learner:course_detail' course.slug %}">&larr; Back to course</a></p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% load static %}{% static 'js/payments.js' %}"></script>
+{% endblock %}

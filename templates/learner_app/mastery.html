@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Topic Mastery — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Memory</span>
+    <h1>Topic Mastery</h1>
+    <p class="mb-0" style="max-width:640px">Mastery is an <em>estimate</em> built from your practice and revision results — it shows where your recall is strong and where it needs attention, not a prediction of exactly when you'll forget something.</p>
+  </div>
+
+  <div class="kpis mb-3">
+    <div class="kpi"><span class="icon-tile"><i class="fa-solid fa-layer-group"></i></span><div class="stat"><span class="stat__value">{{ course_topics|length }}</span><span class="stat__label">Courses tracked</span></div></div>
+    <div class="kpi"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-rotate"></i></span><div class="stat"><span class="stat__value">{{ total_reviews }}</span><span class="stat__label">Reviews done</span></div></div>
+  </div>
+
+  <div data-tabs class="tabs" role="tablist" aria-label="Mastery sections">
+    <button class="tab" role="tab" id="t-topics" aria-controls="p-topics" aria-selected="true">Topics</button>
+    <button class="tab" role="tab" id="t-hist" aria-controls="p-hist" aria-selected="false" tabindex="-1">Revision history</button>
+  </div>
+
+  <div class="tab-panel" role="tabpanel" id="p-topics" aria-labelledby="t-topics">
+    {% for ct in course_topics %}
+    <section class="card mb-3" aria-labelledby="ct-{{ ct.course.id }}">
+      <div class="panel-head"><h2 id="ct-{{ ct.course.id }}" style="font-size:var(--fs-lg)">{{ ct.course.title }}</h2><a class="btn btn--sm" href="{% url 'learner:revision_center' %}">Revise</a></div>
+      {% if ct.topics %}
+      <div class="grid grid--2" style="--gap:2rem">
+        <div><h3 class="small" style="color:var(--success)"><i class="fa-solid fa-arrow-trend-up"></i> Strong ({{ ct.strong|length }})</h3>
+          {% for t in ct.strong %}<div class="mastery-row"><div><strong class="small">{{ t.topic_name }}</strong><div class="xs muted">{{ t.get_status_level_display }} · {{ t.successful_attempts }}/{{ t.total_attempts }} correct</div></div><div class="progress" role="progressbar" aria-valuenow="{{ t.mastery_score|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><span style="--w:{{ t.mastery_score|floatformat:0 }}%"></span></div></div>{% empty %}<p class="small muted">Nothing here yet.</p>{% endfor %}</div>
+        <div><h3 class="small" style="color:var(--danger)"><i class="fa-solid fa-arrow-trend-down"></i> Needs revision ({{ ct.needs_work|length }})</h3>
+          {% for t in ct.needs_work %}<div class="mastery-row"><div><strong class="small">{{ t.topic_name }}</strong><div class="xs muted">{{ t.get_status_level_display }}{% if t.estimated_decay_date %} · review by {{ t.estimated_decay_date|date:"M j" }}{% endif %}</div></div><div class="progress" role="progressbar" aria-valuenow="{{ t.mastery_score|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><span style="--w:{{ t.mastery_score|floatformat:0 }}%;background:var(--warning)"></span></div></div>{% empty %}<p class="small muted">Nice — nothing flagged.</p>{% endfor %}</div>
+      </div>
+      {% else %}<p class="small muted mb-0">No topic data yet. Complete lessons and revision cards for this course to see mastery.</p>{% endif %}
+    </section>
+    {% empty %}
+    <div class="empty"><div class="empty__icon"><i class="fa-solid fa-layer-group"></i></div><h3>No courses yet</h3><p>Enroll in a course to start tracking topic mastery.</p><a class="btn btn--primary mt-1" href="{% url 'learner:course_catalog' %}">Explore courses</a></div>
+    {% endfor %}
+  </div>
+
+  <div class="tab-panel" role="tabpanel" id="p-hist" aria-labelledby="t-hist" hidden>
+    <div class="split">
+      <section class="card"><div class="panel-head"><h2 style="font-size:var(--fs-lg)">Recent reviews</h2></div>
+        {% for a in attempts %}
+        <div class="queue-item"><i class="fa-solid {% if a.is_correct %}fa-circle-check{% else %}fa-circle-xmark{% endif %}" style="color:var({% if a.is_correct %}--success{% else %}--danger{% endif %})"></i>
+          <div class="grow"><strong class="small">{{ a.revision_item.title|truncatechars:60 }}</strong><div class="xs muted">{{ a.revision_item.course.title }} · {{ a.get_response_rating_display }}</div></div>
+          <div class="right xs muted">{{ a.reviewed_at|date:"M j, H:i" }}<br>next in {{ a.scheduled_interval_after }}d</div></div>
+        {% empty %}<p class="small muted mb-0">Your review history will appear here after your first session.</p>{% endfor %}
+      </section>
+      <section class="card"><div class="panel-head"><h2 style="font-size:var(--fs-lg)">Completed sessions</h2></div>
+        {% for s in sessions %}
+        <div class="queue-item"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-bolt"></i></span><div class="grow"><strong class="small">{{ s.session.get_session_type_display }}</strong><div class="xs muted">{{ s.session.started_at|date:"M j, Y" }}{% if s.session.course %} · {{ s.session.course.title|truncatechars:28 }}{% endif %}</div></div><span class="badge {% if s.stats.accuracy_percentage >= 70 %}badge--success{% else %}badge--warning{% endif %}">{{ s.stats.accuracy_percentage|floatformat:0 }}% · {{ s.stats.items_completed }}</span></div>
+        {% empty %}<p class="small muted mb-0">No completed sessions yet.</p>{% endfor %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

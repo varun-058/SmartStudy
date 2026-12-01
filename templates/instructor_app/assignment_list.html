@@ -1,0 +1,90 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Course Assignments — Instructor Studio{% endblock %}
+{% block page_title %}Course Assignments{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:assignment_create' %}" class="btn btn--primary btn--sm">
+  <i class="fa-solid fa-plus"></i> Create New Assignment
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Course Assignments</h2>
+    <p class="mb-0">Create practical coursework, track submissions, download learner files, and grade submissions with constructive feedback.</p>
+  </div>
+</div>
+
+{% if courses.count > 1 %}
+<section class="card card--pad-sm mb-3">
+  <div class="row row--wrap" style="gap:.5rem">
+    <span class="xs muted font-bold uppercase tracking-wider">Course filter:</span>
+    <a href="{% url 'instructor_app:assignment_list' %}" class="btn btn--sm {% if not selected_course %}btn--primary{% else %}btn--ghost{% endif %}">All Courses</a>
+    {% for c in courses %}
+    <a href="{% url 'instructor_app:assignment_list' %}?course={{ c.id }}" class="btn btn--sm {% if selected_course == c.id|stringformat:'s' %}btn--primary{% else %}btn--ghost{% endif %}">{{ c.title|truncatechars:30 }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if assignments %}
+<div class="stack" style="--stack:1rem">
+  {% for a in assignments %}
+  <section class="card card--pad card--hover">
+    <div class="row row--between row--wrap" style="gap:1rem">
+      <div style="flex:1; min-width:280px">
+        <div class="row row--wrap" style="gap:.5rem; margin-bottom:.35rem">
+          <h3 class="mb-0">{{ a.title }}</h3>
+          {% if a.is_published %}
+            <span class="badge badge--success badge--dot">Published</span>
+          {% else %}
+            <span class="badge badge--dot">Draft</span>
+          {% endif %}
+        </div>
+        <div class="xs muted mb-1">
+          Course: <strong>{{ a.course.title }}</strong>
+          {% if a.lesson %} · Lesson: {{ a.lesson.title }}{% endif %}
+        </div>
+        <p class="small muted mb-2" style="max-width:700px">{{ a.description|truncatechars:180 }}</p>
+        <div class="row row--wrap xs muted" style="gap:1.25rem">
+          <span><i class="fa-solid fa-award mr-1"></i> {{ a.total_marks }} Marks</span>
+          <span><i class="fa-solid fa-inbox mr-1"></i> {{ a.submissions.count }} Submission{{ a.submissions.count|pluralize }}</span>
+          {% if a.deadline %}
+          <span><i class="fa-regular fa-clock mr-1"></i> Due: {{ a.deadline|date:"M j, Y H:i" }}</span>
+          {% else %}
+          <span><i class="fa-regular fa-calendar-check mr-1"></i> No deadline</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="row row--wrap" style="gap:.5rem">
+        <a href="{% url 'instructor_app:assignment_submissions_view' a.id %}" class="btn btn--sm btn--primary">
+          <i class="fa-solid fa-inbox"></i> Submissions ({{ a.submissions.count }})
+        </a>
+        <a href="{% url 'instructor_app:assignment_edit' a.id %}" class="btn btn--sm btn--ghost btn--icon" title="Edit Assignment" aria-label="Edit Assignment">
+          <i class="fa-solid fa-pen"></i>
+        </a>
+        <form method="POST" action="{% url 'instructor_app:assignment_delete' a.id %}" onsubmit="return confirm('Delete this assignment and all submissions?');" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--sm btn--danger btn--icon" title="Delete Assignment" aria-label="Delete Assignment">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <div class="empty__icon"><i class="fa-solid fa-file-pen"></i></div>
+  <h3>No assignments created yet</h3>
+  <p>Set practical assignments where learners can submit text and document files (PDF, DOCX, TXT).</p>
+  <a href="{% url 'instructor_app:assignment_create' %}" class="btn btn--primary mt-1">
+    <i class="fa-solid fa-plus"></i> Create Assignment
+  </a>
+</div>
+{% endif %}
+{% endblock %}

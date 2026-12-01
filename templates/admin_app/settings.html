@@ -1,0 +1,28 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Platform settings{% endblock %}
+{% block page_title %}Platform settings{% endblock %}
+
+{% block content %}
+<div class="page-title"><div><h2>Platform settings</h2><p class="mb-0">Branding and registration options shown across the site.</p></div></div>
+<form method="post" data-loading="Saving…" class="stack" style="--stack:1.5rem;max-width:780px">
+  {% csrf_token %}
+  <section class="card card--pad-lg">
+    <h3>Branding</h3>
+    <div class="field-group mt-2">
+      <div class="field"><label class="label" for="site_name">Site name</label><input class="input" id="site_name" name="site_name" maxlength="100" value="{{ settings.site_name }}"></div>
+      <div class="field"><label class="label" for="site_tagline">Tagline</label><input class="input" id="site_tagline" name="site_tagline" maxlength="255" value="{{ settings.site_tagline }}"><span class="help">Shown in the footer.</span></div>
+      <div class="field"><label class="label" for="contact_email">Contact email</label><input class="input" id="contact_email" name="contact_email" type="email" value="{{ settings.contact_email }}"></div>
+    </div>
+  </section>
+  <section class="card card--pad-lg">
+    <h3>Access</h3>
+    <div class="field-group mt-2">
+      <label class="switch"><input type="checkbox" name="allow_instructor_registration" {% if settings.allow_instructor_registration %}checked{% endif %}><span class="switch__track"></span><span>Allow new instructor applications</span></label>
+      <label class="switch"><input type="checkbox" name="maintenance_mode" {% if settings.maintenance_mode %}checked{% endif %}><span class="switch__track"></span><span>Maintenance mode</span></label>
+    </div>
+    <p class="help mt-2 mb-0">Last updated {{ settings.updated_at|date:"M j, Y H:i" }}.</p>
+  </section>
+  <div><button class="btn btn--primary btn--lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save settings</button></div>
+</form>
+{% endblock %}

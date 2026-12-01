@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Practice History — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Practice</span>
+    <h1>Practice History</h1>
+    <p class="mb-0">Every activity you've attempted. Retry any of them from its lesson.</p>
+  </div>
+
+  <div class="kpis mb-3">
+    <div class="kpi"><span class="icon-tile"><i class="fa-solid fa-flask"></i></span><div class="stat"><span class="stat__value">{{ total }}</span><span class="stat__label">Attempts</span></div></div>
+    <div class="kpi"><span class="icon-tile icon-tile--green"><i class="fa-solid fa-circle-check"></i></span><div class="stat"><span class="stat__value">{{ correct }}</span><span class="stat__label">Correct</span></div></div>
+    <div class="kpi"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-bullseye"></i></span><div class="stat"><span class="stat__value">{% if accuracy != None %}{{ accuracy }}%{% else %}—{% endif %}</span><span class="stat__label">Accuracy</span></div></div>
+  </div>
+
+  <div class="row row--wrap mb-2" role="group" aria-label="Filter attempts">
+    <a class="chip {% if not selected_result %}is-active{% endif %}" href="{% url 'learner:practice_history' %}">All</a>
+    <a class="chip {% if selected_result == 'correct' %}is-active{% endif %}" href="?result=correct">Correct</a>
+    <a class="chip {% if selected_result == 'incorrect' %}is-active{% endif %}" href="?result=incorrect">Incorrect — worth retrying</a>
+  </div>
+
+  {% if attempts %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Activity</th><th>Course</th><th>Result</th><th>Score</th><th>Attempt</th><th>Hints</th><th>When</th><th></th></tr></thead>
+      <tbody>
+        {% for a in attempts %}
+        {% with course=a.exercise.course lesson=a.exercise.lesson %}
+        <tr>
+          <td><strong>{{ a.exercise.title }}</strong><div class="xs muted"><i class="fa-solid fa-{{ a.exercise.activity_type|activity_icon }}"></i> {{ a.exercise.get_activity_type_display }}</div></td>
+          <td class="small">{% if lesson %}{{ lesson.module.course.title|truncatechars:30 }}{% elif course %}{{ course.title|truncatechars:30 }}{% else %}—{% endif %}</td>
+          <td>{% if a.is_correct %}<span class="badge badge--success">Correct</span>{% else %}<span class="badge badge--danger">Incorrect</span>{% endif %}{% if a.status == 'PENDING_REVIEW' %}<div class="xs muted">Awaiting instructor</div>{% endif %}</td>
+          <td>{{ a.score }}</td><td>#{{ a.attempt_number }}</td><td>{{ a.hints_viewed }}</td>
+          <td class="small nowrap">{{ a.created_at|date:"M j, H:i" }}</td>
+          <td class="right">{% if lesson %}<a class="btn btn--sm btn--soft" href="{% url 'learner:learning_player' course_slug=lesson.module.course.slug lesson_id=lesson.id %}#act-{{ a.exercise.id }}"><i class="fa-solid fa-rotate-right"></i> Retry</a>{% endif %}</td>
+        </tr>
+        {% if a.feedback %}<tr><td colspan="8" class="small" style="background:var(--surface-2)"><strong>Feedback:</strong> {{ a.feedback|truncatechars:240 }}</td></tr>{% endif %}
+        {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "components/_pagination.html" %}
+  {% else %}
+  <div class="empty"><div class="empty__icon"><i class="fa-solid fa-flask"></i></div><h3>No attempts{% if selected_result %} match this filter{% endif %}</h3><p>Open a lesson and try its practice activities — your history will build up here.</p><a class="btn btn--primary mt-1" href="{% url 'learner:my_courses' %}">Go to my courses</a></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}My Notes — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight" data-page="my-notes">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Personal Knowledge Base</span>
+    <div class="row row--between row--wrap">
+      <div>
+        <h1 class="mb-0"><i class="fa-solid fa-note-sticky text-primary"></i> My Learning Notes</h1>
+        <p class="mt-1 mb-0 muted">Private study notes, reflections, explanations, and questions recorded across your courses.</p>
+      </div>
+      <div class="row row--wrap mt-1" style="gap:.5rem">
+        <button type="button" class="btn btn--primary" data-modal-open="create-note-dialog">
+          <i class="fa-solid fa-plus"></i> New Note
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <div class="card card--pad mb-3" style="background:var(--surface-sunken)">
+    <form method="get" action="{% url 'learner:my_notes' %}" class="row row--wrap" style="gap:.75rem;align-items:center">
+      <!-- Search Input -->
+      <div class="grow" style="min-width:240px">
+        <div class="input-icon">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="search" name="q" value="{{ search_query }}" class="input" placeholder="Search notes by title or content…">
+        </div>
+      </div>
+
+      <!-- Course Filter -->
+      <div style="min-width:180px">
+        <select name="course" class="select" onchange="this.form.submit()">
+          <option value="">All Enrolled Courses</option>
+          {% for c in enrolled_courses %}
+            <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Sort Options -->
+      <div style="min-width:160px">
+        <select name="sort" class="select" onchange="this.form.submit()">
+          <option value="recent" {% if sort_by == 'recent' %}selected{% endif %}>Recently Updated</option>
+          <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest First</option>
+          <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Sort by Title (A-Z)</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn--soft">Filter</button>
+      {% if search_query or selected_course %}
+        <a href="{% url 'learner:my_notes' %}" class="btn btn--ghost xs muted" title="Reset all filters"><i class="fa-solid fa-xmark"></i> Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Notes Grid / List -->
+  {% if notes %}
+  <div class="grid grid--3 mb-4" style="gap:1.25rem">
+    {% for note in notes %}
+    <article class="card card--pad stack note-card" style="position:relative;display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <div class="row row--between mb-1" style="gap:.5rem;align-items:flex-start">
+          <span class="badge badge--soft xs truncate" style="max-width:70%" title="{{ note.course.title }}">
+            <i class="fa-solid fa-book-open"></i> {{ note.course.title }}
+          </span>
+          <span class="xs muted" title="Updated {{ note.updated_at|date:'M j, Y H:i' }}">
+            {{ note.updated_at|date:"M j, Y" }}
+          </span>
+        </div>
+
+        {% if note.lesson %}
+        <div class="xs muted mb-2 truncate">
+          <i class="fa-solid fa-layer-group"></i> {{ note.lesson.title }}
+        </div>
+        {% else %}
+        <div class="xs muted mb-2">
+          <i class="fa-solid fa-circle-info"></i> Course-level note
+        </div>
+        {% endif %}
+
+        <h3 class="mb-2" style="font-size:var(--fs-md);word-break:break-word">
+          <a href="{% url 'learner:note_detail' note.id %}" class="text-heading hover-primary">{{ note.title }}</a>
+        </h3>
+
+        <div class="note-preview muted small mb-3" style="line-height:1.5;max-height:100px;overflow:hidden;position:relative">
+          {{ note.content|truncatechars:180 }}
+        </div>
+      </div>
+
+      <div class="row row--between pt-2" style="border-top:1px solid var(--border);margin-top:auto">
+        <div class="row" style="gap:.35rem">
+          <a href="{% url 'learner:note_detail' note.id %}" class="btn btn--sm btn--ghost" title="Read complete note">
+            <i class="fa-solid fa-eye"></i> View
+          </a>
+          <a href="{% url 'learner:note_edit' note.id %}" class="btn btn--sm btn--ghost" title="Edit note">
+            <i class="fa-solid fa-pen-to-square"></i> Edit
+          </a>
+        </div>
+        <div class="row" style="gap:.35rem">
+          <button type="button" class="btn btn--sm btn--soft" title="Turn into a flashcard"
+                  data-make-card
+                  data-note-id="{{ note.id }}"
+                  data-note-title="{{ note.title }}"
+                  data-note-content="{{ note.content|truncatechars:200 }}">
+            <i class="fa-solid fa-clone"></i> Card
+          </button>
+          <form method="post" action="{% url 'learner:note_delete' note.id %}" style="display:inline;margin:0"
+                onsubmit="return confirm('Are you sure you want to delete this note? This action cannot be undone.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--sm btn--ghost text-danger" title="Delete note">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- Empty State -->
+  <div class="empty-state card card--pad-lg text-center" style="padding:4rem 2rem;background:var(--surface)">
+    <div class="icon-tile icon-tile--lg mb-3" style="margin:0 auto;width:64px;height:64px;border-radius:50%;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center">
+      <i class="fa-solid fa-note-sticky text-primary" style="font-size:2rem"></i>
+    </div>
+    {% if search_query or selected_course %}
+      <h2>No notes match your filter</h2>
+      <p class="muted" style="max-width:480px;margin:0 auto 1.5rem">
+        No notes found for "{{ search_query|default:'the selected course' }}". Try clearing the search or choosing another course.
+      </p>
+      <a href="{% url 'learner:my_notes' %}" class="btn btn--primary">Clear Filters</a>
+    {% else %}
+      <h2>You haven't created any notes yet</h2>
+      <p class="muted" style="max-width:480px;margin:0 auto 1.5rem">
+        Capture key takeaways, code snippets, questions, and explanations while studying lessons. Your notes remain completely private to you.
+      </p>
+      <button type="button" class="btn btn--primary" data-modal-open="create-note-dialog">
+        <i class="fa-solid fa-plus"></i> Create Your First Note
+      </button>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Create Note Modal -->
+<dialog class="modal" id="create-note-dialog" aria-labelledby="create-note-title" style="max-width:560px">
+  <div class="modal__head">
+    <h3 id="create-note-title" class="mb-0"><i class="fa-solid fa-note-sticky text-primary mr-1"></i> New Personal Note</h3>
+    <button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <form method="post" action="{% url 'learner:note_create' %}" class="modal__body field-group">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+    <div class="field">
+      <label class="label" for="new-note-course">Course <span class="text-danger">*</span></label>
+      <select name="course" id="new-note-course" class="select" required>
+        <option value="" disabled selected>Select an enrolled course…</option>
+        {% for c in enrolled_courses %}
+          <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+      <span class="help">Notes can only be created for courses you are actively enrolled in.</span>
+    </div>
+
+    <div class="field">
+      <label class="label" for="new-note-title">Note Title <span class="text-danger">*</span></label>
+      <input type="text" name="title" id="new-note-title" class="input" placeholder="e.g. Asynchronous I/O Key Takeaways" required maxlength="200">
+    </div>
+
+    <div class="field">
+      <div class="row row--between">
+        <label class="label" for="new-note-content">Note Content <span class="text-danger">*</span></label>
+        <span class="xs muted">Markdown supported (#, -, 1., **bold**)</span>
+      </div>
+      <textarea name="content" id="new-note-content" class="textarea" rows="6" placeholder="Write your thoughts, key concepts, code snippets, or study questions…" required></textarea>
+    </div>
+
+    <div class="modal__foot row row--between mt-3 pt-2" style="border-top:1px solid var(--border)">
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button type="submit" class="btn btn--primary"><i class="fa-solid fa-floppy-disk"></i> Save Note</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Create Flashcard from Note Modal -->
+<dialog class="modal" id="note-flashcard-dialog" aria-labelledby="note-fc-title" style="max-width:540px">
+  <div class="modal__head">
+    <h3 id="note-fc-title" class="mb-0"><i class="fa-solid fa-clone text-primary mr-1"></i> Convert Note to Flashcard</h3>
+    <button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <form method="post" id="note-flashcard-form" action="" class="modal__body field-group">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+    <p class="small muted mb-2">Create an active-recall flashcard from your personal note. Practice it during your spaced revision sessions.</p>
+
+    <div class="field">
+      <label class="label" for="fc-front">Question / Prompt (Front) <span class="text-danger">*</span></label>
+      <textarea name="front" id="fc-front" class="textarea" rows="2" placeholder="e.g. What is the GIL in Python and how does it affect multi-threading?" required></textarea>
+    </div>
+
+    <div class="field">
+      <label class="label" for="fc-back">Answer / Explanation (Back) <span class="text-danger">*</span></label>
+      <textarea name="back" id="fc-back" class="textarea" rows="4" placeholder="e.g. The Global Interpreter Lock ensures only one thread executes Python bytecode at once…" required></textarea>
+    </div>
+
+    <div class="modal__foot row row--between mt-3 pt-2" style="border-top:1px solid var(--border)">
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button type="submit" class="btn btn--primary"><i class="fa-solid fa-plus"></i> Create Flashcard</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var fcModal = document.getElementById('note-flashcard-dialog');
+  var fcForm = document.getElementById('note-flashcard-form');
+  var frontInput = document.getElementById('fc-front');
+  var backInput = document.getElementById('fc-back');
+
+  document.querySelectorAll('[data-make-card]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var noteId = this.getAttribute('data-note-id');
+      var noteTitle = this.getAttribute('data-note-title');
+      var noteContent = this.getAttribute('data-note-content');
+
+      fcForm.action = '/notes/' + noteId + '/to-flashcard/';
+      frontInput.value = noteTitle ? 'Key concept: ' + noteTitle : '';
+      backInput.value = noteContent || '';
+
+      if (typeof fcModal.showModal === 'function') {
+        fcModal.showModal();
+      } else {
+        fcModal.setAttribute('open', 'true');
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

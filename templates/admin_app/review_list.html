@@ -1,0 +1,149 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}Course Reviews Moderation — SmartStudy Admin{% endblock %}
+{% block page_title %}Course Reviews &amp; Ratings Moderation{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Course Reviews &amp; Ratings Moderation</h2>
+    <p class="mb-0">Inspect learner feedback, approve constructive reviews, and hide inappropriate content.</p>
+  </div>
+</div>
+
+<div class="kpis mb-3">
+  <div class="kpi">
+    <span class="icon-tile"><i class="fa-solid fa-comments"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_reviews }}</span>
+      <span class="stat__label">Total Reviews</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--green"><i class="fa-solid fa-circle-check"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ approved_count }}</span>
+      <span class="stat__label">Approved &amp; Live</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-eye-slash"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ hidden_count }}</span>
+      <span class="stat__label">Hidden from Public</span>
+    </div>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" class="table-tools" role="search">
+    <div class="row row--wrap" style="flex:1">
+      <div class="input-icon" style="min-width:240px; flex:1">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="input" id="q" name="q" type="search" value="{{ search }}" placeholder="Search learner, course, or comment text…" style="min-height:38px">
+      </div>
+      <select class="select" id="course_id" name="course_id" style="min-height:38px; width:auto">
+        <option value="">All Courses</option>
+        {% for c in all_courses %}
+        <option value="{{ c.id }}" {% if course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title|truncatechars:40 }}</option>
+        {% endfor %}
+      </select>
+      <select class="select" id="status" name="status" style="min-height:38px; width:auto">
+        <option value="ALL" {% if status_filter == 'ALL' or not status_filter %}selected{% endif %}>All Visibility</option>
+        <option value="APPROVED" {% if status_filter == 'APPROVED' %}selected{% endif %}>Approved Only</option>
+        <option value="HIDDEN" {% if status_filter == 'HIDDEN' %}selected{% endif %}>Hidden Only</option>
+      </select>
+      <button class="btn btn--primary btn--sm" type="submit">Filter</button>
+      {% if search or status_filter != 'ALL' or course_id %}
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_app:review_list' %}">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if reviews %}
+  <div class="table-wrap">
+    <table class="table" data-table>
+      <thead>
+        <tr>
+          <th>Learner</th>
+          <th>Course</th>
+          <th>Rating</th>
+          <th>Feedback</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th class="right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviews %}
+        <tr>
+          <td>
+            <strong>{{ r.learner.get_full_display_name }}</strong>
+            <div class="xs muted">{{ r.learner.email }}</div>
+          </td>
+          <td>
+            <strong>{{ r.course.title }}</strong>
+            <div class="xs muted">by {{ r.course.instructor.get_full_display_name }}</div>
+          </td>
+          <td class="nowrap">
+            <span style="color:#f5a623">
+              {% for i in "12345"|make_list %}
+                {% if forloop.counter <= r.rating %}
+                  <i class="fa-solid fa-star"></i>
+                {% else %}
+                  <i class="fa-regular fa-star"></i>
+                {% endif %}
+              {% endfor %}
+            </span>
+            <span class="xs muted" style="margin-left:0.25rem">{{ r.rating }}.0</span>
+          </td>
+          <td>
+            <div style="max-width:340px;font-size:0.875rem">{{ r.comment }}</div>
+          </td>
+          <td>
+            <span class="badge badge--dot {% if r.is_approved %}badge--success{% else %}badge--warning{% endif %}">
+              {% if r.is_approved %}Approved{% else %}Hidden{% endif %}
+            </span>
+          </td>
+          <td class="nowrap xs muted">
+            {{ r.created_at|date:"M j, Y" }}
+          </td>
+          <td class="right nowrap">
+            <form method="post" action="{% url 'admin_app:review_toggle_approval' r.id %}" style="display:inline">
+              {% csrf_token %}
+              <button class="btn btn--sm {% if r.is_approved %}btn--soft{% else %}btn--primary{% endif %}" type="submit">
+                {% if r.is_approved %}
+                  <i class="fa-solid fa-eye-slash"></i> Hide
+                {% else %}
+                  <i class="fa-solid fa-check"></i> Approve
+                {% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="pagination" style="padding:1rem;display:flex;justify-content:center;gap:0.5rem">
+    {% if page_obj.has_previous %}
+    <a class="btn btn--sm btn--soft" href="?page={{ page_obj.previous_page_number }}{% if search %}&q={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if course_id %}&course_id={{ course_id }}{% endif %}">&larr; Previous</a>
+    {% endif %}
+    <span class="xs muted" style="align-self:center">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a class="btn btn--sm btn--soft" href="?page={{ page_obj.next_page_number }}{% if search %}&q={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if course_id %}&course_id={{ course_id }}{% endif %}">Next &rarr;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-regular fa-star"></i></div>
+    <h3>No reviews found</h3>
+    <p class="muted">No reviews matching your filter criteria.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

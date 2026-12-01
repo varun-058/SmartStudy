@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Study History — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Planner</span>
+    <div class="row row--between row--wrap">
+      <div>
+        <h1 class="mb-0">Study History</h1>
+        <p class="muted mb-0 small">Review your daily learning activity, time spent studying, lessons completed, and goals met over the last 30 days.</p>
+      </div>
+      <div class="row">
+        <a href="{% url 'learner:planner' %}" class="btn btn--sm btn--soft">
+          <i class="fa-solid fa-calendar-day"></i> Back to Planner
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {% if history %}
+  <!-- Overview summary cards -->
+  <div class="kpis mb-3">
+    <div class="kpi">
+      <span class="icon-tile icon-tile--blue"><i class="fa-solid fa-stopwatch"></i></span>
+      <div class="stat">
+        <span class="stat__value">
+          {{ history|length }}
+        </span>
+        <span class="stat__label">Days Recorded</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <span class="icon-tile icon-tile--green"><i class="fa-solid fa-bullseye"></i></span>
+      <div class="stat">
+        <span class="stat__value">
+          {% with met_count=0 %}
+            {% for d in history %}{% if d.goal_met %}{% endif %}{% endfor %}
+          {% endwith %}
+          {{ history|length }}
+        </span>
+        <span class="stat__label">Tracked Days</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-clock-rotate-left mr-1"></i> Daily Study Records (Past 30 Days)</h3>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Study Time</th>
+            <th>Lessons Completed</th>
+            <th>Tasks Completed</th>
+            <th>Daily Goal Targets</th>
+            <th>Goal Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day in history %}
+          <tr>
+            <td>
+              <strong>{{ day.date|date:"l, M j, Y" }}</strong>
+            </td>
+            <td>
+              <span class="mono font-bold">{{ day.study_minutes }}</span> <span class="xs muted">min</span>
+            </td>
+            <td>
+              <strong>{{ day.lessons_completed }}</strong>
+            </td>
+            <td>
+              <strong>{{ day.tasks_completed }}</strong>
+            </td>
+            <td>
+              {% if day.target_study_minutes or day.target_lessons %}
+                <span class="small">
+                  {{ day.target_study_minutes }}m target &bull; {{ day.target_lessons }} lesson{{ day.target_lessons|pluralize }}
+                </span>
+              {% else %}
+                <span class="xs muted">Default goal</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if day.goal_met %}
+                <span class="badge badge--success badge--dot">Goal Achieved</span>
+              {% elif day.study_minutes > 0 or day.lessons_completed > 0 %}
+                <span class="badge badge--primary badge--dot">In Progress</span>
+              {% else %}
+                <span class="badge badge--secondary badge--dot">No Activity</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% else %}
+  <div class="card empty" style="padding: 2.5rem 1rem;">
+    <div class="empty__icon"><i class="fa-solid fa-calendar-xmark"></i></div>
+    <h3>No Study History Yet</h3>
+    <p class="muted">Start tracking your study sessions and completing lessons to see your daily records appear here.</p>
+    <a href="{% url 'learner:planner' %}" class="btn btn--primary"><i class="fa-solid fa-play"></i> Go to Study Planner</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

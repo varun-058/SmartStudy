@@ -1,0 +1,56 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Instructor applications{% endblock %}
+{% block page_title %}Instructor applications{% endblock %}
+
+{% block content %}
+<div class="page-title"><div><h2>Instructor applications</h2><p class="mb-0">Approving an application promotes the user to Instructor and creates their profile.</p></div></div>
+
+<div data-tabs class="tabs" role="tablist" aria-label="Application status">
+  <button class="tab" role="tab" id="t-pend" aria-controls="p-pend" aria-selected="true">Pending</button>
+  <button class="tab" role="tab" id="t-done" aria-controls="p-done" aria-selected="false" tabindex="-1">Reviewed</button>
+</div>
+
+<div class="tab-panel" role="tabpanel" id="p-pend" aria-labelledby="t-pend">
+  <section class="card">
+    {% for a in applications %}{% if a.status == 'PENDING' %}
+    <article class="review-card">
+      <div class="grow" style="min-width:260px">
+        <div class="row"><span class="avatar">{{ a.user|initials }}</span><div><strong>{{ a.user.get_full_display_name }}</strong><div class="xs muted">{{ a.user.email }} · applied {{ a.created_at|date:"M j, Y" }}</div></div></div>
+        <div class="row row--wrap mt-2"><span class="badge badge--primary">{{ a.expertise_area }}</span><span class="badge">{{ a.experience_years }} yr{{ a.experience_years|pluralize }} experience</span><span class="badge badge--info">First course: {{ a.sample_topic }}</span></div>
+        <p class="small mt-2 mb-0">{{ a.motivation|truncatechars:260 }}</p>
+        {% if a.portfolio_url %}<a class="small" href="{{ a.portfolio_url }}" target="_blank" rel="noopener nofollow"><i class="fa-solid fa-arrow-up-right-from-square"></i> Portfolio</a>{% endif %}
+      </div>
+      <button type="button" class="btn btn--primary" data-modal-open="review-{{ a.id }}">Review</button>
+
+      <dialog class="modal" id="review-{{ a.id }}" aria-labelledby="rt-{{ a.id }}">
+        <form method="post" action="{% url 'admin_app:review_instructor' a.id %}">{% csrf_token %}
+          <div class="modal__head"><h3 id="rt-{{ a.id }}">Review {{ a.user.username }}</h3><button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+          <div class="modal__body">
+            <p class="small"><strong>Motivation</strong><br>{{ a.motivation }}</p>
+            <div class="field"><label class="label" for="n-{{ a.id }}">Notes for the applicant (optional)</label><textarea class="textarea" id="n-{{ a.id }}" name="reviewer_notes" rows="3" style="min-height:90px"></textarea></div>
+          </div>
+          <div class="modal__foot"><button class="btn btn--danger" type="submit" name="action" value="reject">Reject</button><button class="btn btn--primary" type="submit" name="action" value="approve">Approve</button></div>
+        </form>
+      </dialog>
+    </article>
+    {% endif %}{% endfor %}
+    {% if not applications|length %}<div class="empty"><div class="empty__icon"><i class="fa-solid fa-user-check"></i></div><h3>No applications yet</h3><p>New applications will appear here.</p></div>{% endif %}
+  </section>
+</div>
+
+<div class="tab-panel" role="tabpanel" id="p-done" aria-labelledby="t-done" hidden>
+  <div class="table-wrap">
+    <table class="table" data-table data-page-size="10">
+      <thead><tr><th data-sort="text">Applicant</th><th data-sort="text">Expertise</th><th data-sort="text">Decision</th><th data-sort="text">Reviewed</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for a in applications %}{% if a.status != 'PENDING' %}
+        <tr><td><strong>{{ a.user.get_full_display_name }}</strong><div class="xs muted">{{ a.user.email }}</div></td><td>{{ a.expertise_area }}</td>
+          <td><span class="badge {% if a.status == 'APPROVED' %}badge--success{% else %}badge--danger{% endif %}">{{ a.get_status_display }}</span></td>
+          <td data-v="{{ a.reviewed_at|date:'Y-m-d' }}">{{ a.reviewed_at|date:"M j, Y"|default:"—" }}</td><td class="small">{{ a.reviewer_notes|default:"—" }}</td></tr>
+        {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

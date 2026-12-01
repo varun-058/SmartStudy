@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Teach on {{ platform_settings.site_name|default:"SmartStudy" }} — Instructor Registration{% endblock %}
+{% block body_class %}{% endblock %}
+{% block mobile_nav %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <section class="auth__art" aria-hidden="true" style="background:linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)">
+    <span class="eyebrow" style="color:#c084fc">Instructor Studio</span>
+    <h2>Teach by doing. Inspire by building.</h2>
+    <p>Join SmartStudy as an instructor. Create hands-on interactive courses, author sandboxed code exercises, and guide students with intelligent spaced repetition.</p>
+    <ul>
+      <li><i class="fa-solid fa-chalkboard-user"></i><span>Build interactive curriculum with video, labs & code sandboxes</span></li>
+      <li><i class="fa-solid fa-diagram-project"></i><span>Design progressive hints & rubric-based concept checks</span></li>
+      <li><i class="fa-solid fa-chart-line"></i><span>View student progress, enrollment metrics & course feedback</span></li>
+    </ul>
+  </section>
+  <section class="auth__form" style="max-width:620px">
+    <div class="auth__box" style="max-width:540px">
+      <div class="badge badge--primary mb-1"><i class="fa-solid fa-graduation-cap"></i> Instructor Onboarding</div>
+      <h1 style="font-size:var(--fs-2xl)">Create your instructor account</h1>
+      <p>Set up your creator profile and start publishing interactive courses.</p>
+      
+      <form method="post" id="inst-reg-form" data-loading="Creating instructor account…" class="field-group" novalidate>
+        {% csrf_token %}
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="username">Username <span class="req">*</span></label>
+            <div class="input-icon"><i class="fa-regular fa-user"></i><input class="input" id="username" name="username" type="text" autocomplete="username" required autofocus value="{{ form_data.username|default:'' }}"></div>
+          </div>
+          <div class="field">
+            <label class="label" for="email">Email <span class="req">*</span></label>
+            <div class="input-icon"><i class="fa-regular fa-envelope"></i><input class="input" id="email" name="email" type="email" autocomplete="email" required value="{{ form_data.email|default:'' }}"></div>
+          </div>
+        </div>
+
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="password">Password <span class="req">*</span></label>
+            <div class="input-icon"><i class="fa-solid fa-lock"></i><input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+            <span class="help">At least 8 characters.</span>
+          </div>
+          <div class="field">
+            <label class="label" for="confirm_password">Confirm password <span class="req">*</span></label>
+            <div class="input-icon"><i class="fa-solid fa-lock"></i><input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required></div>
+            <span class="form-error" id="pw-error" role="alert" hidden>Passwords don't match.</span>
+          </div>
+        </div>
+
+        <hr style="border:0; border-top:1px solid var(--color-border); margin:0.5rem 0 1rem;">
+        <h2 style="font-size:var(--fs-sm); text-transform:uppercase; letter-spacing:0.05em; color:var(--color-muted);">Teaching Background</h2>
+
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="label" for="expertise_area">Area of expertise <span class="req">*</span></label>
+            <input class="input" id="expertise_area" name="expertise_area" type="text" required maxlength="200" placeholder="e.g. Python & Cloud Computing" value="{{ form_data.expertise_area|default:'' }}">
+          </div>
+          <div class="field">
+            <label class="label" for="experience_years">Years of experience</label>
+            <input class="input" id="experience_years" name="experience_years" type="number" min="0" max="60" value="{{ form_data.experience_years|default:2 }}">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="sample_topic">Proposed first course idea</label>
+          <input class="input" id="sample_topic" name="sample_topic" type="text" maxlength="200" placeholder="e.g. Practical Django: Building Scalable Web Apps" value="{{ form_data.sample_topic|default:'' }}">
+        </div>
+
+        <div class="field">
+          <label class="label" for="motivation">Instructor bio & motivation</label>
+          <textarea class="textarea" id="motivation" name="motivation" rows="3" placeholder="Tell us about your industry or teaching background and what you're excited to teach...">{{ form_data.motivation|default:'' }}</textarea>
+        </div>
+
+        <div class="field">
+          <label class="label" for="portfolio_url">Portfolio or LinkedIn profile</label>
+          <div class="input-icon"><i class="fa-solid fa-link"></i><input class="input" id="portfolio_url" name="portfolio_url" type="url" placeholder="https://linkedin.com/in/... or https://github.com/..." value="{{ form_data.portfolio_url|default:'' }}"></div>
+        </div>
+
+        <button class="btn btn--primary btn--lg btn--block mt-2" type="submit"><i class="fa-solid fa-chalkboard-user"></i> Create Instructor Account</button>
+      </form>
+
+      <div class="mt-3 p-2 text-center" style="background:var(--color-bg-subtle, rgba(0,0,0,0.02)); border-radius:var(--radius-md);">
+        <p class="small mb-1">Looking to take courses as a student?</p>
+        <a href="{% url 'learner:register' %}" class="btn btn--outline btn--sm"><i class="fa-solid fa-user-graduate"></i> Register as a Learner</a>
+      </div>
+
+      <p class="center small mt-3 mb-0">Already have an account? <a href="{% url 'learner:login' %}"><strong>Sign in</strong></a></p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var f = document.getElementById('inst-reg-form'), p = f.password, c = f.confirm_password, err = document.getElementById('pw-error');
+    f.addEventListener('submit', function (e) {
+      if (p.value !== c.value) { e.preventDefault(); e.stopImmediatePropagation(); err.hidden = false; c.classList.add('is-invalid', 'shake'); c.focus(); setTimeout(function () { c.classList.remove('shake'); }, 450); }
+    }, true);
+    c.addEventListener('input', function () { err.hidden = true; c.classList.remove('is-invalid'); });
+  })();
+</script>
+{% endblock %}

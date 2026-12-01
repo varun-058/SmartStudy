@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Payment {{ payment.get_status_display|lower }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+{% block body_class %}{% endblock %}
+
+{% block content %}
+{% url 'learner:api_payment_status' payment.razorpay_order_id as status_url %}
+{% url 'learner:checkout' payment.course.slug as checkout_url %}
+<div class="container container--narrow section" data-payment-result data-status-url="{{ status_url }}" data-pending="{% if payment.status == 'CREATED' or payment.status == 'PENDING' %}1{% else %}0{% endif %}">
+  <div class="card card--pad-lg center result-card">
+
+    {% if payment.status == 'PAID' %}
+    <div class="result-icon is-ok pop"><i class="fa-solid fa-check"></i></div>
+    <h1 style="font-size:var(--fs-2xl)">Payment successful</h1>
+    <p>You now have access to <strong>{{ payment.course.title }}</strong>.</p>
+    <dl class="receipt-lines">
+      <div><dt>Amount paid</dt><dd>&#8377;{{ payment.amount|floatformat:"-2" }} {{ payment.currency }}</dd></div>
+      <div><dt>Course</dt><dd>{{ payment.course.title }}</dd></div>
+      {% if payment.paid_at %}<div><dt>Date</dt><dd>{{ payment.paid_at|date:"F j, Y, H:i" }}</dd></div>{% endif %}
+      {% if payment.receipt_number %}<div><dt>Receipt no.</dt><dd class="mono">{{ payment.receipt_number }}</dd></div>{% endif %}
+      <div><dt>Transaction ref.</dt><dd class="mono">{{ payment.razorpay_payment_id|default:payment.razorpay_order_id }}</dd></div>
+    </dl>
+    <div class="row row--wrap" style="justify-content:center">
+      <a class="btn btn--primary btn--lg" href="{% url 'learner:course_detail' payment.course.slug %}"><i class="fa-solid fa-play"></i> Start learning</a>
+      <a class="btn btn--lg" href="{% url 'learner:my_courses' %}">Go to My Courses</a>
+    </div>
+    {% url 'learner:payment_receipt' payment.razorpay_order_id as receipt_url %}
+    {% if receipt_url %}<p class="small mt-2 mb-0"><a href="{{ receipt_url }}"><i class="fa-solid fa-receipt"></i> View receipt</a></p>{% endif %}
+    <script>window.addEventListener('load', function () { if (window.SS) SS.celebrate(); });</script>
+
+    {% elif payment.status == 'FAILED' %}
+    <div class="result-icon is-bad"><i class="fa-solid fa-xmark"></i></div>
+    <h1 style="font-size:var(--fs-2xl)">Payment failed</h1>
+    <p>{{ payment.failure_reason|default:"Your payment could not be completed." }} No course access was granted and you were not enrolled.</p>
+    <p class="small muted">If money was deducted from your account, it is usually returned automatically by your bank within a few working days.</p>
+    <div class="row row--wrap" style="justify-content:center">
+      {% if checkout_url %}<a class="btn btn--primary btn--lg" href="{{ checkout_url }}"><i class="fa-solid fa-rotate-right"></i> Retry payment</a>{% endif %}
+      <a class="btn btn--lg" href="{% url 'learner:course_detail' payment.course.slug %}">Return to course</a>
+    </div>
+
+    {% elif payment.status == 'CANCELLED' %}
+    <div class="result-icon is-warn"><i class="fa-solid fa-ban"></i></div>
+    <h1 style="font-size:var(--fs-2xl)">Payment cancelled</h1>
+    <p>You closed the payment window. <strong>No money was charged and no course access was granted.</strong></p>
+    <div class="row row--wrap" style="justify-content:center">
+      {% if checkout_url %}<a class="btn btn--primary btn--lg" href="{{ checkout_url }}">Try again</a>{% endif %}
+      <a class="btn btn--lg" href="{% url 'learner:course_detail' payment.course.slug %}">Return to course</a>
+    </div>
+
+    {% elif payment.status == 'REFUNDED' %}
+    <div class="result-icon is-warn"><i class="fa-solid fa-rotate-left"></i></div>
+    <h1 style="font-size:var(--fs-2xl)">Payment refunded</h1>
+    <p>This payment of &#8377;{{ payment.amount|floatformat:"-2" }} was refunded.</p>
+    <a class="btn btn--lg" href="{% url 'learner:course_detail' payment.course.slug %}">Return to course</a>
+
+    {% else %}
+    <div data-checking>
+      <div class="result-icon is-wait"><span class="spinner" style="width:1.4em;height:1.4em"></span></div>
+      <h1 style="font-size:var(--fs-2xl)">Checking your payment…</h1>
+      <p>We're confirming the result with Razorpay. This usually takes a few seconds. <strong>Please don't pay again.</strong></p>
+    </div>
+    <div data-stuck hidden>
+      <div class="result-icon is-warn"><i class="fa-solid fa-hourglass-half"></i></div>
+      <h1 style="font-size:var(--fs-2xl)">Payment still pending</h1>
+      <p>We haven't received a final result yet. If you were charged, the payment will be confirmed automatically and the course will appear in My Courses. You can check again at any time.</p>
+      <div class="row row--wrap" style="justify-content:center"><button type="button" class="btn btn--primary" data-check-again><i class="fa-solid fa-rotate"></i> Check again</button><a class="btn" href="{% url 'learner:my_courses' %}">My Courses</a></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% load static %}{% static 'js/payments.js' %}"></script>
+{% endblock %}

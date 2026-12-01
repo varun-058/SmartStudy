@@ -1,0 +1,65 @@
+{% load ss_tags %}
+<div class="container container--wide section--tight">
+  <div class="welcome">
+    <div>
+      <span class="eyebrow">Instructor Workspace</span>
+      <h1>Welcome back, {{ user.first_name|default:user.username }}</h1>
+      <p class="muted mb-0">Build courses, manage curriculum, review learner submissions, and track course performance.</p>
+    </div>
+    <div class="row row--wrap" style="gap:.75rem">
+      <a href="{% url 'instructor_app:dashboard' %}" class="btn btn--primary"><i class="fa-solid fa-chalkboard-user"></i> Instructor Studio</a>
+      <a href="{% url 'instructor_app:course_create' %}" class="btn btn--soft"><i class="fa-solid fa-circle-plus"></i> Create a Course</a>
+    </div>
+  </div>
+
+  <div class="dash">
+    <div class="stack" style="--stack:1.5rem">
+      <section class="card" aria-labelledby="inst-courses-h">
+        <div class="panel-head">
+          <h2 id="inst-courses-h">Your Authored Courses</h2>
+          <a href="{% url 'instructor_app:dashboard' %}" class="small">Manage in Studio <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        {% with my_courses=user.authored_courses.all %}
+        {% if my_courses %}
+        <div class="divider-list">
+          {% for c in my_courses|slice:":6" %}
+          <a class="mini-course" href="{% url 'instructor_app:course_curriculum' c.id %}">
+            <div class="thumb thumb--{{ c.id|mod:6 }}">
+              {% if c.thumbnail %}<img src="{{ c.thumbnail.url }}" alt="">{% else %}<i class="fa-solid fa-{{ c.category.icon_name|fa_icon }}"></i>{% endif %}
+            </div>
+            <div class="grow">
+              <h4 class="truncate">{{ c.title }}</h4>
+              <div class="xs muted mt-1">{{ c.get_status_display }} · {{ c.total_enrollments }} learner{{ c.total_enrollments|pluralize }}</div>
+            </div>
+            <span class="badge {% if c.status == 'PUBLISHED' %}badge--success{% elif c.status == 'SUBMITTED' %}badge--warning{% else %}badge--soft{% endif %}">{{ c.get_status_display }}</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty" style="padding:2rem 1rem">
+          <div class="empty__icon"><i class="fa-solid fa-pen-ruler"></i></div>
+          <h3>No courses created yet</h3>
+          <p>Start building your first interactive course in Instructor Studio.</p>
+          <a class="btn btn--primary mt-1" href="{% url 'instructor_app:course_create' %}">Create a Course</a>
+        </div>
+        {% endif %}
+        {% endwith %}
+      </section>
+    </div>
+
+    <aside class="stack" style="--stack:1.5rem" aria-label="Quick Studio Links">
+      <section class="card card--pad">
+        <h3 class="mb-2" style="font-size:var(--fs-md)"><i class="fa-solid fa-bolt" style="color:var(--primary)"></i> Studio Shortcuts</h3>
+        <div class="stack" style="--stack:.5rem">
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'instructor_app:dashboard' %}"><i class="fa-solid fa-table-columns"></i> Overview &amp; Courses</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'instructor_app:course_create' %}"><i class="fa-solid fa-circle-plus"></i> Create a Course</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'instructor_app:quiz_list' %}"><i class="fa-solid fa-circle-question"></i> Quizzes</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'instructor_app:assignment_list' %}"><i class="fa-solid fa-file-pen"></i> Assignments</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'instructor_app:submission_list' %}"><i class="fa-solid fa-clipboard-check"></i> Learner Submissions</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'instructor_app:course_performance_report' %}"><i class="fa-solid fa-chart-line"></i> Course Reports</a>
+          <a class="btn btn--soft btn--block" style="justify-content:flex-start" href="{% url 'learner:profile' %}"><i class="fa-solid fa-user-gear"></i> Profile &amp; Settings</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>

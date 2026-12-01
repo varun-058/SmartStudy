@@ -1,0 +1,109 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}Sales &amp; Payments{% endblock %}
+{% block page_title %}Verified Course Sales &amp; Payments{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Verified Course Sales &amp; Payments</h2>
+    <p class="mb-0">Actual gross sales and verified Razorpay payment transactions for your courses.</p>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi">
+    <span class="icon-tile icon-tile--green"><i class="fa-solid fa-receipt"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_sales_count }}</span>
+      <span class="stat__label">Successful Payments</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--rose"><i class="fa-solid fa-indian-rupee-sign"></i></span>
+    <div class="stat">
+      <span class="stat__value">&#8377;{{ gross_revenue|floatformat:2 }}</span>
+      <span class="stat__label">Gross Course Revenue</span>
+    </div>
+  </div>
+</div>
+
+<div class="card card--pad mb-3">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
+    <div class="input-icon" style="min-width:240px">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input class="input" id="payment-filter" type="search" placeholder="Search order ID or learner…" aria-label="Search payments" style="min-height:38px">
+    </div>
+
+    <form method="get" style="display:flex;align-items:center;gap:0.5rem">
+      <label class="xs muted" for="course-select">Filter by Course:</label>
+      <select class="input" id="course-select" name="course" onchange="this.form.submit()" style="min-height:38px;padding:0.25rem 0.75rem">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<section class="card">
+  <div class="panel-head">
+    <h2>Transaction Records</h2>
+    <span class="xs muted">Only successfully verified payments are counted.</span>
+  </div>
+
+  {% if payments %}
+  <div class="table-wrap">
+    <table class="table" data-table data-filter="#payment-filter" data-page-size="10">
+      <thead>
+        <tr>
+          <th>Course</th>
+          <th>Learner</th>
+          <th>Payment Details</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Payment Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>
+            <strong>{{ p.course.title }}</strong>
+            <div class="xs muted">Price: &#8377;{{ p.course.price|floatformat:2 }}</div>
+          </td>
+          <td class="nowrap">
+            <div><strong>{{ p.learner.get_full_display_name }}</strong></div>
+            <div class="xs muted">{{ p.learner.email }}</div>
+          </td>
+          <td>
+            <div class="xs font-mono"><strong>Order:</strong> {{ p.razorpay_order_id }}</div>
+            {% if p.razorpay_payment_id %}
+            <div class="xs font-mono muted"><strong>Payment ID:</strong> {{ p.razorpay_payment_id }}</div>
+            {% endif %}
+          </td>
+          <td class="nowrap" data-v="{{ p.amount_paise }}">
+            <strong style="color:var(--success)">&#8377;{{ p.amount_inr|floatformat:2 }}</strong>
+            <div class="xs muted">{{ p.currency }}</div>
+          </td>
+          <td>
+            <span class="badge badge--success badge--dot">Verified Paid</span>
+          </td>
+          <td class="nowrap xs muted">
+            {{ p.paid_at|default:p.created_at|date:"M j, Y, H:i" }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-receipt"></i></div>
+    <h3>No payments yet</h3>
+    <p>When learners purchase access to your paid courses through Razorpay checkout, verified transactions will be listed here.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

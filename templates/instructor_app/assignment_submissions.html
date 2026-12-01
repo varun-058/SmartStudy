@@ -1,0 +1,89 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Submissions: {{ assignment.title }} — Instructor Studio{% endblock %}
+{% block page_title %}Assignment Submissions{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:assignment_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Assignments
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Assignment Submissions</h2>
+    <p class="mb-0">{{ assignment.title }} · Course: <strong>{{ assignment.course.title }}</strong> · Total Marks: <strong>{{ assignment.total_marks }}</strong></p>
+  </div>
+</div>
+
+<section class="card">
+  {% if submissions %}
+  <div class="table-wrap">
+    <table class="table" data-table data-page-size="10">
+      <thead>
+        <tr>
+          <th data-sort="text">Learner</th>
+          <th data-sort="text">Status</th>
+          <th data-sort="num">Marks</th>
+          <th>Uploaded File</th>
+          <th data-sort="text">Submitted At</th>
+          <th class="right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sub in submissions %}
+        <tr>
+          <td>
+            <div class="row">
+              <span class="avatar" style="--size:32px">{{ sub.learner|initials }}</span>
+              <div>
+                <strong>{{ sub.learner.get_full_display_name }}</strong>
+                <div class="xs muted">@{{ sub.learner.username }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            {% if sub.status == 'Reviewed' %}
+            <span class="badge badge--success badge--dot">Reviewed</span>
+            {% else %}
+            <span class="badge badge--warning badge--dot">Submitted</span>
+            {% endif %}
+          </td>
+          <td data-v="{% if sub.marks_obtained is not None %}{{ sub.marks_obtained }}{% else %}-1{% endif %}">
+            {% if sub.marks_obtained is not None %}
+              <strong>{{ sub.marks_obtained }}</strong> / {{ assignment.total_marks }}
+              <span class="xs muted">({{ sub.percentage }}%)</span>
+            {% else %}
+              <span class="muted small">Pending review</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            {% if sub.file %}
+              <a href="{{ sub.file.url }}" target="_blank" rel="noopener" class="btn btn--sm btn--soft">
+                <i class="fa-solid fa-download"></i> Download File
+              </a>
+            {% else %}
+              <span class="xs muted">Text only</span>
+            {% endif %}
+          </td>
+          <td class="xs muted">{{ sub.submitted_at|date:"M j, Y H:i" }}</td>
+          <td class="right">
+            <a href="{% url 'instructor_app:assignment_submission_review' sub.id %}" class="btn btn--sm btn--primary">
+              Review &amp; Grade
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-inbox"></i></div>
+    <h3>No submissions yet</h3>
+    <p>Learner submissions for this assignment will appear here as students complete their work.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

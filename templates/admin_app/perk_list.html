@@ -1,0 +1,184 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block title %}Perks Administration · {{ platform_settings.site_name|default:"SmartStudy" }} Admin{% endblock %}
+{% block page_title %}Virtual Perks &amp; Customization Governance{% endblock %}
+
+{% block content %}
+<div class="page-title mb-4" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+  <div>
+    <h2><i class="fa-solid fa-gift text-primary mr-1"></i> Virtual Perks &amp; Items Governance</h2>
+    <p class="muted mb-0">Manage virtual catalogue items, coin prices, categories, active purchasing statuses, and view learner ownership records.</p>
+  </div>
+  <div>
+    <a href="{% url 'admin_app:admin_perk_create' %}" class="btn btn--primary">
+      <i class="fa-solid fa-plus mr-1"></i> New Perk
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid--3 mb-4" style="--gap: 1rem;">
+  <div class="stat-card card">
+    <div class="stat-card__icon" style="background: rgba(99, 102, 241, 0.12); color: var(--primary);">
+      <i class="fa-solid fa-gifts"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ total_perks }}</span>
+      <span class="stat-card__lbl">Perk Definitions ({{ active_perks }} active)</span>
+    </div>
+  </div>
+
+  <div class="stat-card card">
+    <div class="stat-card__icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+      <i class="fa-solid fa-circle-check"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ total_redemptions }}</span>
+      <span class="stat-card__lbl">Total Redemptions / Purchases</span>
+    </div>
+  </div>
+
+  <div class="stat-card card">
+    <div class="stat-card__icon" style="background: rgba(245, 158, 11, 0.12); color: #d97706;">
+      <i class="fa-solid fa-layer-group"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ categories|length }}</span>
+      <span class="stat-card__lbl">Perk Categories</span>
+    </div>
+  </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="card mb-4" style="padding:1rem;">
+  <form method="get" class="row row--wrap" style="gap:1rem;align-items:center;justify-content:space-between;">
+    <div class="row row--wrap" style="gap:0.75rem;flex-grow:1;">
+      <div style="min-width:180px;">
+        <select name="category" class="form-input" onchange="this.form.submit()" style="font-size:0.875rem;padding:0.4rem 0.6rem;">
+          <option value="">All Categories</option>
+          {% for val, label in categories %}
+            <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="min-width:160px;">
+        <select name="status" class="form-input" onchange="this.form.submit()" style="font-size:0.875rem;padding:0.4rem 0.6rem;">
+          <option value="">All Statuses</option>
+          <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active for Purchase</option>
+          <option value="disabled" {% if selected_status == 'disabled' %}selected{% endif %}>Disabled</option>
+        </select>
+      </div>
+
+      <div style="flex-grow:1;max-width:320px;">
+        <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search by name, code..." style="font-size:0.875rem;padding:0.4rem 0.75rem;">
+      </div>
+
+      <button type="submit" class="btn btn--sm btn--outline">
+        <i class="fa-solid fa-magnifying-glass"></i> Filter
+      </button>
+
+      {% if selected_category or selected_status or search_query %}
+        <a href="{% url 'admin_app:admin_perk_list' %}" class="btn btn--sm btn--ghost">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Perks Table -->
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Perk</th>
+          <th>Category</th>
+          <th>Type</th>
+          <th>Customization Slot</th>
+          <th>Price</th>
+          <th>Earners</th>
+          <th>Purchases</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in perks_list %}
+          {% with perk=row.perk %}
+          <tr>
+            <td>
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <div style="width: 40px; height: 40px; border-radius: 10px; background: {{ perk.accent_color|default:'#5b4bf5' }}20; color: {{ perk.accent_color|default:'#5b4bf5' }}; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                  <i class="fa-solid {{ perk.icon_class|default:'fa-gift' }}"></i>
+                </div>
+                <div>
+                  <strong>{{ perk.name }}</strong>
+                  <div class="text-muted" style="font-size: 0.8rem;"><code>{{ perk.code }}</code></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge" style="background: rgba(99,102,241,0.1); color: var(--primary); font-weight: 600;">
+                {{ perk.get_category_display }}
+              </span>
+            </td>
+            <td>
+              <span class="badge badge--soft xs">{{ perk.get_perk_type_display }}</span>
+            </td>
+            <td>
+              <code>{{ perk.customization_slot }}</code>
+            </td>
+            <td>
+              <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; font-weight: 700;">
+                <i class="fa-solid fa-coins"></i> {{ perk.coin_price }}
+              </span>
+            </td>
+            <td>
+              <a href="{% url 'admin_app:admin_perk_earners' perk.id %}" style="font-weight: 600;">
+                {{ row.earners_count }} learner{{ row.earners_count|pluralize }}
+              </a>
+            </td>
+            <td>
+              <strong>{{ row.total_purchased }}</strong>
+            </td>
+            <td>
+              {% if perk.is_active %}
+                <span class="badge badge--success">Active</span>
+              {% else %}
+                <span class="badge badge--secondary">Disabled</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 0.4rem;">
+                <a href="{% url 'admin_app:admin_perk_earners' perk.id %}" class="btn btn--xs btn--outline" title="View Earners">
+                  <i class="fa-solid fa-users"></i>
+                </a>
+                <a href="{% url 'admin_app:admin_perk_edit' perk.id %}" class="btn btn--xs btn--outline" title="Edit Perk">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </a>
+                <form method="post" action="{% url 'admin_app:admin_perk_toggle' perk.id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn--xs {% if perk.is_active %}btn--soft{% else %}btn--primary{% endif %}" title="Toggle active status">
+                    {% if perk.is_active %}Disable{% else %}Enable{% endif %}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endwith %}
+        {% empty %}
+          <tr>
+            <td colspan="9" style="text-align: center; padding: 3rem 1rem;">
+              <div style="font-size: 2.5rem; color: var(--text-secondary); opacity: 0.5; margin-bottom: 0.5rem;">
+                <i class="fa-solid fa-gift"></i>
+              </div>
+              <p class="text-muted" style="margin: 0;">No perks match the specified filter criteria.</p>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block title %}{% if is_edit %}Edit Perk - {{ perk.name }}{% else %}New Perk Definition{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Perk{% else %}Create Perk{% endif %}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="{% url 'admin_app:admin_perk_list' %}" class="btn btn--sm btn--outline">
+    <i class="fa-solid fa-arrow-left mr-1"></i> Back to Perks
+  </a>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 0 auto; padding: 2rem;">
+  <div class="mb-4" style="border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+    <h2 style="margin: 0 0 0.5rem 0;">
+      <i class="fa-solid fa-gift text-primary mr-1"></i>
+      {% if is_edit %}Edit Perk: {{ perk.name }}{% else %}Define New Virtual Perk{% endif %}
+    </h2>
+    <p class="muted mb-0" style="font-size: 0.9rem;">
+      Configure catalogue properties, coin pricing, customization slots, and visual preview options.
+    </p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="stack stack--lg">
+    {% csrf_token %}
+
+    <div class="grid grid--2" style="--gap: 1.5rem;">
+      <div>
+        <label for="code" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Perk Code <span style="color: var(--danger);">*</span>
+        </label>
+        <input type="text" id="code" name="code" class="form-input" required 
+               value="{% if is_edit %}{{ perk.code }}{% endif %}"
+               {% if is_edit %}readonly style="background: rgba(0,0,0,0.04); cursor: not-allowed;"{% endif %}
+               placeholder="e.g. FRAME_PLATINUM_STAR"
+               pattern="[A-Za-z0-9_]+"
+               title="Uppercase letters, numbers, and underscores only"
+               style="width: 100%;">
+        <small class="muted" style="display: block; margin-top: 0.25rem;">
+          Unique key (e.g. FRAME_PLATINUM_STAR). Cannot be modified after creation.
+        </small>
+      </div>
+
+      <div>
+        <label for="name" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Perk Name <span style="color: var(--danger);">*</span>
+        </label>
+        <input type="text" id="name" name="name" class="form-input" required 
+               value="{% if is_edit %}{{ perk.name }}{% endif %}"
+               placeholder="e.g. Platinum Star Avatar Frame"
+               style="width: 100%;">
+      </div>
+    </div>
+
+    <div>
+      <label for="description" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+        Description
+      </label>
+      <textarea id="description" name="description" class="form-input" rows="2" 
+                placeholder="Explain the visual benefits and experience perk features..."
+                style="width: 100%;">{% if is_edit %}{{ perk.description }}{% endif %}</textarea>
+    </div>
+
+    <div class="grid grid--3" style="--gap: 1.5rem;">
+      <div>
+        <label for="category" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Category
+        </label>
+        <select id="category" name="category" class="form-input" style="width: 100%;">
+          {% for val, label in categories %}
+            <option value="{{ val }}" {% if is_edit and perk.category == val %}selected{% elif not is_edit and val == 'PROFILE' %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="perk_type" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Perk Type
+        </label>
+        <select id="perk_type" name="perk_type" class="form-input" style="width: 100%;">
+          {% for val, label in perk_types %}
+            <option value="{{ val }}" {% if is_edit and perk.perk_type == val %}selected{% elif not is_edit and val == 'PERMANENT' %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="customization_slot" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Customization Slot
+        </label>
+        <select id="customization_slot" name="customization_slot" class="form-input" style="width: 100%;">
+          {% for val, label in slots %}
+            <option value="{{ val }}" {% if is_edit and perk.customization_slot == val %}selected{% elif not is_edit and val == 'NONE' %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+        <small class="muted" style="display: block; margin-top: 0.25rem;">Mutually exclusive slot rule.</small>
+      </div>
+    </div>
+
+    <div class="grid grid--3" style="--gap: 1.5rem;">
+      <div>
+        <label for="coin_price" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          <i class="fa-solid fa-coins text-warning mr-1"></i> Coin Price <span style="color: var(--danger);">*</span>
+        </label>
+        <input type="number" id="coin_price" name="coin_price" class="form-input" min="1" required
+               value="{% if is_edit %}{{ perk.coin_price }}{% else %}50{% endif %}"
+               style="width: 100%;">
+        <small class="muted" style="display: block; margin-top: 0.25rem;">Virtual coins deducted upon unlock.</small>
+      </div>
+
+      <div>
+        <label for="order" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Display Order
+        </label>
+        <input type="number" id="order" name="order" class="form-input"
+               value="{% if is_edit %}{{ perk.order }}{% else %}0{% endif %}"
+               style="width: 100%;">
+        <small class="muted" style="display: block; margin-top: 0.25rem;">Lower numbers appear first.</small>
+      </div>
+
+      <div>
+        <label for="preview_css" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          CSS Preview Key
+        </label>
+        <input type="text" id="preview_css" name="preview_css" class="form-input"
+               value="{% if is_edit %}{{ perk.preview_css }}{% endif %}"
+               placeholder="e.g. frame-gold, theme-cyan"
+               style="width: 100%;">
+      </div>
+    </div>
+
+    <div class="grid grid--2" style="--gap: 1.5rem;">
+      <div>
+        <label for="icon_class" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          FontAwesome Icon Class
+        </label>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="text" id="icon_class" name="icon_class" class="form-input"
+                 value="{% if is_edit %}{{ perk.icon_class }}{% else %}fa-gift{% endif %}"
+                 placeholder="fa-crown, fa-gem, fa-palette"
+                 style="flex: 1;">
+          <div id="icon-preview" style="width: 42px; height: 42px; border-radius: 10px; background: rgba(99,102,241,0.12); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.35rem;">
+            <i class="fa-solid {% if is_edit %}{{ perk.icon_class }}{% else %}fa-gift{% endif %}"></i>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="accent_color" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+          Accent Color
+        </label>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="color" id="accent_color" name="accent_color" class="form-input"
+                 value="{% if is_edit %}{{ perk.accent_color }}{% else %}#5b4bf5{% endif %}"
+                 style="width: 50px; height: 42px; padding: 2px; cursor: pointer;">
+          <input type="text" id="accent_color_hex" class="form-input"
+                 value="{% if is_edit %}{{ perk.accent_color }}{% else %}#5b4bf5{% endif %}"
+                 placeholder="#5b4bf5"
+                 style="flex: 1;" readonly>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <label for="image" class="form-label" style="font-weight: 600; display: block; margin-bottom: 0.35rem;">
+        Custom Preview Image (Optional)
+      </label>
+      <input type="file" id="image" name="image" class="form-input" accept="image/*" style="width: 100%;">
+      {% if is_edit and perk.image %}
+        <div class="mt-2" style="display: flex; align-items: center; gap: 0.75rem;">
+          <img src="{{ perk.image.url }}" alt="{{ perk.name }}" style="max-height: 50px; border-radius: 8px;">
+          <span class="xs muted">Current preview image</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <div style="padding: 1rem; background: var(--surface-2); border-radius: 8px; border: 1px solid var(--border);">
+      <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; margin: 0;">
+        <input type="checkbox" name="is_active" {% if not is_edit or perk.is_active %}checked{% endif %} style="width: 18px; height: 18px;">
+        <div>
+          <span style="font-weight: 600; display: block;">Active for Catalogue Purchases</span>
+          <span class="muted" style="font-size: 0.85rem;">When disabled, learners cannot newly unlock this perk, but existing owners retain ownership.</span>
+        </div>
+      </label>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+      <a href="{% url 'admin_app:admin_perk_list' %}" class="btn btn--outline">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        <i class="fa-solid fa-floppy-disk mr-1"></i> {% if is_edit %}Save Changes{% else %}Create Perk{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const iconInput = document.getElementById('icon_class');
+  const iconPreview = document.getElementById('icon-preview');
+  const colorInput = document.getElementById('accent_color');
+  const colorHex = document.getElementById('accent_color_hex');
+
+  function updateIcon() {
+    let iconClass = iconInput.value.trim();
+    if (!iconClass.startsWith('fa-')) {
+      iconClass = 'fa-' + iconClass;
+    }
+    iconPreview.innerHTML = '<i class="fa-solid ' + iconClass + '"></i>';
+  }
+
+  function updateColor() {
+    colorHex.value = colorInput.value;
+    iconPreview.style.color = colorInput.value;
+  }
+
+  iconInput.addEventListener('input', updateIcon);
+  colorInput.addEventListener('input', updateColor);
+  updateColor();
+});
+</script>
+{% endblock %}

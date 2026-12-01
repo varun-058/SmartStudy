@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}My Learning Analytics — SmartStudy{% endblock %}
+
+{% block content %}
+<div class="ss-container py-8">
+  <div class="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-slate-200 dark:border-slate-800 gap-4">
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Learning Analytics</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Detailed, data-backed insights on your study habits, retention, and topic mastery.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time Range:</span>
+      <a href="?days=7" class="px-3 py-1.5 text-xs font-medium rounded-lg {% if days == 7 %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300{% endif %}">7 Days</a>
+      <a href="?days=30" class="px-3 py-1.5 text-xs font-medium rounded-lg {% if days == 30 %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300{% endif %}">30 Days</a>
+      <a href="?days=90" class="px-3 py-1.5 text-xs font-medium rounded-lg {% if days == 90 %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300{% endif %}">90 Days</a>
+    </div>
+  </div>
+
+  <!-- KPI Metrics Grid -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Learning Time</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ analytics.total_study_hours }} <span class="text-sm font-normal text-slate-500">hrs</span></div>
+      <div class="text-xs text-emerald-600 mt-1 font-medium">{{ analytics.recent_study_hours }} hrs in this window</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Practice Accuracy</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ analytics.practice_accuracy_pct }}%</div>
+      <div class="text-xs text-slate-500 mt-1">{{ analytics.practice_attempts }} total attempts</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Revision Retention</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ analytics.revision_retention_pct }}%</div>
+      <div class="text-xs text-slate-500 mt-1">{{ analytics.revision_sessions_count }} recalls evaluated</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Active Consistency</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ analytics.current_streak_days }} <span class="text-sm font-normal text-slate-500">days streak</span></div>
+      <div class="text-xs text-slate-500 mt-1">{{ analytics.total_active_days }} total active study days</div>
+    </div>
+  </div>
+
+  <!-- Weekly Activity Timeline -->
+  <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-8">
+    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Past 7 Days Activity Heatmap</h2>
+    <div class="grid grid-cols-7 gap-3">
+      {% for day in analytics.weekly_activity %}
+      <div class="text-center p-3 rounded-xl border {% if day.is_active %}bg-emerald-50 border-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-800{% else %}bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-800{% endif %}">
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ day.day_name }}</div>
+        <div class="text-lg font-bold text-slate-900 dark:text-white my-1">{{ day.activities_count }}</div>
+        <div class="text-[10px] text-slate-400 font-medium">+{{ day.points_earned }} XP</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Curriculum & Course Progress -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Course Progress Overview</h2>
+      <div class="space-y-4">
+        <div class="flex justify-between items-center text-sm py-2 border-b border-slate-100 dark:border-slate-800">
+          <span class="text-slate-600 dark:text-slate-400">Total Enrolled Courses</span>
+          <span class="font-bold text-slate-900 dark:text-white">{{ analytics.courses_enrolled }}</span>
+        </div>
+        <div class="flex justify-between items-center text-sm py-2 border-b border-slate-100 dark:border-slate-800">
+          <span class="text-slate-600 dark:text-slate-400">Courses Completed</span>
+          <span class="font-bold text-emerald-600">{{ analytics.courses_completed }}</span>
+        </div>
+        <div class="flex justify-between items-center text-sm py-2 border-b border-slate-100 dark:border-slate-800">
+          <span class="text-slate-600 dark:text-slate-400">Active Courses In Progress</span>
+          <span class="font-bold text-indigo-600">{{ analytics.active_courses }}</span>
+        </div>
+        <div class="flex justify-between items-center text-sm py-2">
+          <span class="text-slate-600 dark:text-slate-400">Total Lessons Completed</span>
+          <span class="font-bold text-slate-900 dark:text-white">{{ analytics.lessons_completed }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly Trend -->
+    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">4-Week Engagement Volume</h2>
+      <div class="space-y-3">
+        {% for week in analytics.monthly_activity %}
+        <div>
+          <div class="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <span>{{ week.week_label }}</span>
+            <span class="font-bold text-slate-900 dark:text-white">{{ week.active_events }} events</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
+            <div class="bg-indigo-600 h-2.5 rounded-full" style="width: {% widthratio week.active_events 25 100 %}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Review Submission: {{ submission.learner.username }} — Instructor Studio{% endblock %}
+{% block page_title %}Review Submission{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:assignment_submissions_view' assignment.id %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Submissions
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container container--narrow">
+  <div class="page-title">
+    <div>
+      <h2>Review Learner Submission</h2>
+      <p class="mb-0">Assignment: <strong>{{ assignment.title }}</strong> · Learner: <strong>{{ submission.learner.get_full_display_name }}</strong> (@{{ submission.learner.username }})</p>
+    </div>
+  </div>
+
+  <section class="card card--pad mb-3">
+    <div class="panel-head">
+      <h3 class="mb-0"><i class="fa-solid fa-file-lines mr-1"></i> Learner's Work</h3>
+      <span class="xs muted">Submitted: {{ submission.submitted_at|date:"M j, Y H:i" }}</span>
+    </div>
+
+    {% if submission.submission_text %}
+    <div class="card card--pad-sm mb-2" style="background:var(--surface-2); font-size:var(--fs-sm); line-height:1.6; white-space:pre-wrap">
+      {{ submission.submission_text }}
+    </div>
+    {% endif %}
+
+    {% if submission.file %}
+    <div class="card card--pad-sm row row--between" style="background:var(--surface-2)">
+      <div class="row">
+        <i class="fa-solid fa-paperclip text-lg" style="color:var(--primary)"></i>
+        <div>
+          <strong>{{ submission.file.name }}</strong>
+          <div class="xs muted">Uploaded attachment file</div>
+        </div>
+      </div>
+      <a href="{{ submission.file.url }}" target="_blank" rel="noopener" class="btn btn--primary btn--sm">
+        <i class="fa-solid fa-download"></i> Open / Download File
+      </a>
+    </div>
+    {% endif %}
+  </section>
+
+  <form method="POST" class="card card--pad stack" style="--stack:1.25rem">
+    {% csrf_token %}
+    <div class="panel-head">
+      <h3 class="mb-0"><i class="fa-solid fa-award mr-1"></i> Evaluation &amp; Feedback</h3>
+      <span class="small font-bold">Total Marks: {{ assignment.total_marks }}</span>
+    </div>
+
+    <div class="field">
+      <label class="label" for="marks_obtained">Marks Obtained (out of {{ assignment.total_marks }}) <span class="req">*</span></label>
+      <input id="marks_obtained" type="number" name="marks_obtained" min="0" max="{{ assignment.total_marks }}" required class="input" value="{{ submission.marks_obtained|default:'' }}" placeholder="e.g. 85">
+    </div>
+
+    <div class="field">
+      <label class="label" for="instructor_feedback">Instructor Feedback</label>
+      <textarea id="instructor_feedback" name="instructor_feedback" rows="4" class="textarea" placeholder="Provide constructive remarks, strengths, and areas to improve…">{{ submission.instructor_feedback }}</textarea>
+    </div>
+
+    <hr class="mt-2 mb-2">
+
+    <div class="row row--between">
+      <a href="{% url 'instructor_app:assignment_submissions_view' assignment.id %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        <i class="fa-solid fa-check"></i> Save Marks &amp; Set as Reviewed
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

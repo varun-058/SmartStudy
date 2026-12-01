@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Study Planner &amp; Daily Goals — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight" data-page="planner"
+     data-weekly-url="{% url 'learner:api_planner_weekly' %}"
+     data-daily-url="{% url 'learner:api_planner_daily' %}"
+     data-create-url="{% url 'learner:api_planner_task_create' %}"
+     data-update-url="{% url 'learner:api_planner_task_update' 0 %}"
+     data-toggle-url="{% url 'learner:api_planner_task_toggle' 0 %}"
+     data-delete-url="{% url 'learner:api_planner_task_delete' 0 %}"
+     data-goal-get-url="{% url 'learner:api_planner_goal_get' %}"
+     data-goal-set-url="{% url 'learner:api_planner_goal_set' %}"
+     data-session-status-url="{% url 'learner:api_planner_session_status' %}"
+     data-session-start-url="{% url 'learner:api_planner_session_start' %}"
+     data-session-pause-url="{% url 'learner:api_planner_session_pause' %}"
+     data-session-resume-url="{% url 'learner:api_planner_session_resume' %}"
+     data-session-end-url="{% url 'learner:api_planner_session_end' %}"
+     data-log-url="{% url 'learner:api_planner_session_log' %}"
+     data-flashcard-stats-url="{% url 'learner:api_flashcard_planner_stats' %}"
+     data-create-revision-task-url="{% url 'learner:api_flashcard_create_revision_task' %}">
+
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Plan &amp; Focus</span>
+    <div class="row row--between row--wrap">
+      <div>
+        <h1 class="mb-0">Study Planner &amp; Daily Goals</h1>
+        <p class="muted small mb-0">Organize your daily study tasks, track learning time, and build consistent habits.</p>
+      </div>
+      <div class="row row--wrap mt-1">
+        <a href="{% url 'learner:planner_history' %}" class="btn btn--sm btn--soft">
+          <i class="fa-solid fa-clock-rotate-left"></i> Study History
+        </a>
+        <div class="row">
+          <button type="button" class="btn btn--icon" id="pl-prev" aria-label="Previous week"><i class="fa-solid fa-chevron-left"></i></button>
+          <strong id="pl-range" class="small" style="min-width:140px;text-align:center">&nbsp;</strong>
+          <button type="button" class="btn btn--icon" id="pl-next" aria-label="Next week"><i class="fa-solid fa-chevron-right"></i></button>
+          <button type="button" class="btn btn--sm" id="pl-today">This week</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert--danger mb-2" id="pl-error" role="alert" hidden>
+    <i class="fa-solid fa-circle-xmark"></i>
+    <p>Couldn't load your study plan. <button type="button" class="btn btn--sm" id="pl-retry">Retry</button></p>
+  </div>
+
+  <!-- Weekly overview row -->
+  <div class="plan-week" id="pl-week" role="list" aria-label="Weekly plan view">
+    <div class="skeleton skeleton--block" style="grid-column:1/-1"></div>
+  </div>
+
+  <!-- Spaced Revision Integration Card -->
+  <section class="card mt-3 mb-3" id="pl-revision-card" style="border-left: 4px solid var(--primary)">
+    <div class="row row--between row--wrap" style="gap: 1rem; align-items: center;">
+      <div class="row" style="gap: .75rem; align-items: center;">
+        <span class="icon-tile icon-tile--blue" style="width: 44px; height: 44px; border-radius: 12px; font-size: 1.25rem;">
+          <i class="fa-solid fa-rotate"></i>
+        </span>
+        <div>
+          <h3 style="font-size: var(--fs-md); margin-bottom: .2rem;">Spaced Revision Queue</h3>
+          <p class="small muted mb-0">
+            <strong id="pl-rev-count" class="text-primary font-bold">Checking...</strong> flashcards due for active recall today.
+          </p>
+        </div>
+      </div>
+      <div class="row" style="gap: .5rem;">
+        <button type="button" class="btn btn--sm btn--soft" id="pl-add-rev-task-btn" title="Add Revision to today's study plan">
+          <i class="fa-solid fa-calendar-plus"></i> Add Revision Task
+        </button>
+        <a href="{% url 'learner:revision_session' %}" class="btn btn--sm btn--primary">
+          <i class="fa-solid fa-play"></i> Revise Due Cards
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daily Goals Section -->
+  <section class="card mb-3" id="pl-goal-card">
+    <div class="panel-head">
+      <div>
+        <h2 style="font-size:var(--fs-lg)" class="mb-0">
+          <i class="fa-solid fa-bullseye text-primary mr-1"></i> Daily Learning Goals
+          <span class="xs muted font-normal ml-1" id="pl-goal-date-label"></span>
+        </h2>
+      </div>
+      <div class="row">
+        <span id="pl-goal-badge" class="badge badge--secondary badge--sm">In Progress</span>
+        <button type="button" class="btn btn--sm btn--soft" id="pl-goal-edit-btn">
+          <i class="fa-solid fa-sliders"></i> Set Goals
+        </button>
+      </div>
+    </div>
+
+    <!-- Goals display bars -->
+    <div class="grid grid--2 mt-2" style="--gap: 1.25rem;">
+      <div class="card card--subtle" style="padding: 1rem;">
+        <div class="row row--between mb-1">
+          <span class="small font-medium"><i class="fa-solid fa-clock muted mr-1"></i> Target Study Time</span>
+          <span class="small font-bold" id="pl-goal-time-stat">0 / 30 min</span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pl-goal-time-bar">
+          <span style="--w:0%"></span>
+        </div>
+        <div class="xs muted mt-1" id="pl-goal-time-hint">0% of daily target reached</div>
+      </div>
+
+      <div class="card card--subtle" style="padding: 1rem;">
+        <div class="row row--between mb-1">
+          <span class="small font-medium"><i class="fa-solid fa-graduation-cap muted mr-1"></i> Target Lessons Completed</span>
+          <span class="small font-bold" id="pl-goal-lessons-stat">0 / 1 lessons</span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pl-goal-lessons-bar">
+          <span style="--w:0%"></span>
+        </div>
+        <div class="xs muted mt-1" id="pl-goal-lessons-hint">0% of daily target reached</div>
+      </div>
+    </div>
+
+    <!-- Inline Goal Editor (toggleable) -->
+    <form id="pl-goal-form" class="mt-2 pt-2" style="border-top: 1px solid var(--border); display: none;">
+      <div class="row row--wrap" style="gap: 1rem; align-items: flex-end;">
+        <div class="field" style="flex: 1; min-width: 160px;">
+          <label class="label" for="pl-target-min">Target Study Time (Minutes)</label>
+          <input class="input" type="number" id="pl-target-min" min="5" max="720" step="5" value="30" required>
+        </div>
+        <div class="field" style="flex: 1; min-width: 160px;">
+          <label class="label" for="pl-target-lessons">Target Lessons Completed</label>
+          <input class="input" type="number" id="pl-target-lessons" min="1" max="50" step="1" value="1" required>
+        </div>
+        <div class="row">
+          <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-check"></i> Save Goal</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="pl-goal-cancel-btn">Cancel</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <div class="split mt-3">
+    <!-- Tasks Column -->
+    <section class="card" aria-labelledby="day-h">
+      <div class="panel-head">
+        <h2 id="day-h" style="font-size:var(--fs-lg)" class="mb-0">
+          Tasks for <span id="pl-day-label">today</span>
+        </h2>
+        <span class="badge badge--primary" id="pl-day-count">0 / 0</span>
+      </div>
+
+      <div class="progress mb-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pl-day-progress">
+        <span style="--w:0%"></span>
+      </div>
+
+      <!-- Task Controls: Filter & Sort -->
+      <div class="row row--between row--wrap mb-2 pb-2" style="border-bottom: 1px solid var(--border); gap: .5rem;">
+        <div class="row row--wrap" style="gap: .35rem;">
+          <span class="xs muted font-medium" style="align-self: center;">Status:</span>
+          <button type="button" class="btn btn--sm btn--soft pl-filter-status is-active" data-status="ALL">All</button>
+          <button type="button" class="btn btn--sm btn--ghost pl-filter-status" data-status="PENDING">Pending</button>
+          <button type="button" class="btn btn--sm btn--ghost pl-filter-status" data-status="COMPLETED">Completed</button>
+        </div>
+        <div class="row row--wrap" style="gap: .35rem;">
+          <span class="xs muted font-medium" style="align-self: center;">Sort:</span>
+          <select id="pl-sort-select" class="select select--sm" style="padding: 2px 8px; font-size: var(--fs-xs);">
+            <option value="DUE_DATE">Due Date</option>
+            <option value="PRIORITY">Priority</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="pl-tasks" aria-live="polite"></div>
+
+      <div class="empty" id="pl-empty" hidden style="padding:1.5rem">
+        <div class="empty__icon"><i class="fa-regular fa-calendar-check"></i></div>
+        <h3>Nothing planned</h3>
+        <p>Add a task to organize your day and stay on track.</p>
+      </div>
+    </section>
+
+    <!-- Right Column: Timer & Add Task -->
+    <div class="stack" style="--stack:1.5rem">
+      <!-- Study Timer Card -->
+      <section class="card" aria-labelledby="timer-h" id="pl-timer-card">
+        <div class="panel-head">
+          <h2 id="timer-h" style="font-size:var(--fs-lg)" class="mb-0">Study Timer</h2>
+          <span id="tm-status-badge" class="badge badge--secondary badge--dot">Idle</span>
+        </div>
+        <p class="small muted">Track your focused learning session. All time is calculated accurately on the server.</p>
+
+        <div class="field mb-2" id="tm-course-wrap">
+          <label class="label xs" for="tm-course">Associate Course (Optional)</label>
+          <select class="select select--sm" id="tm-course">
+            <option value="">General Study (No Course)</option>
+            {% for c in courses %}
+            <option value="{{ c.id }}">{{ c.title|truncatechars:34 }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="row row--between mb-2">
+          <span class="stat__value mono" id="tm-display" aria-live="off" style="font-size: 2.2rem; font-weight: 700;">00:00</span>
+          <div class="row" style="gap: .5rem;">
+            <button type="button" class="btn btn--primary" id="tm-start"><i class="fa-solid fa-play"></i> Start</button>
+            <button type="button" class="btn btn--warning" id="tm-pause" style="display: none;"><i class="fa-solid fa-pause"></i> Pause</button>
+            <button type="button" class="btn btn--primary" id="tm-resume" style="display: none;"><i class="fa-solid fa-play"></i> Resume</button>
+            <button type="button" class="btn btn--danger" id="tm-stop" style="display: none;"><i class="fa-solid fa-stop"></i> End</button>
+          </div>
+        </div>
+
+        <div class="mt-2 pt-2 small muted row row--between" style="border-top: 1px solid var(--border);" id="pl-timer-footer">
+          <span>Today's Total Tracked: <strong id="tm-today-total">0 min</strong></span>
+          <span id="tm-active-course-label" class="xs font-medium text-primary"></span>
+        </div>
+      </section>
+
+      <!-- Add Task Card -->
+      <section class="card" aria-labelledby="add-h">
+        <h2 id="add-h" style="font-size:var(--fs-lg)">Add a Study Task</h2>
+        <form id="pl-form" class="field-group mt-2" novalidate>
+          <div class="field">
+            <label class="label" for="pl-title">Task Title <span class="req">*</span></label>
+            <input class="input" id="pl-title" required maxlength="200" placeholder="e.g. Complete Lesson 4 on Trees">
+          </div>
+
+          <div class="field">
+            <label class="label" for="pl-desc">Description (Optional)</label>
+            <textarea class="textarea" id="pl-desc" rows="2" placeholder="Notes, focus points, or specific questions..."></textarea>
+          </div>
+
+          <div class="grid grid--2" style="--gap:.75rem">
+            <div class="field">
+              <label class="label" for="pl-priority">Priority</label>
+              <select class="select" id="pl-priority">
+                {% for v, l in priorities %}
+                <option value="{{ v }}" {% if v == 'MEDIUM' %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="pl-due">Due Date</label>
+              <input class="input" id="pl-due" type="date">
+            </div>
+          </div>
+
+          <div class="grid grid--2" style="--gap:.75rem">
+            <div class="field">
+              <label class="label" for="pl-type">Type</label>
+              <select class="select" id="pl-type">
+                {% for v, l in task_types %}
+                <option value="{{ v }}">{{ l }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="pl-min">Estimated Minutes</label>
+              <input class="input" id="pl-min" type="number" min="5" max="480" value="25">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="pl-course">Associated Course</label>
+            <select class="select" id="pl-course">
+              <option value="">None</option>
+              {% for c in courses %}
+              <option value="{{ c.id }}">{{ c.title|truncatechars:34 }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <input type="hidden" id="pl-date">
+
+          <button class="btn btn--primary" type="submit"><i class="fa-solid fa-plus"></i> Add Task</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- Task Edit Dialog/Modal -->
+  <dialog id="pl-edit-dialog" class="dialog" style="max-width: 500px; width: 90%; border-radius: var(--radius-lg); padding: 0; border: 1px solid var(--border);">
+    <div class="card" style="margin: 0; box-shadow: none;">
+      <div class="panel-head">
+        <h3 class="mb-0"><i class="fa-solid fa-pen-to-square mr-1"></i> Edit Study Task</h3>
+        <button type="button" class="btn btn--icon btn--ghost" id="pl-edit-close" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="pl-edit-form" class="field-group" style="padding: 1rem 0 0 0;">
+        <input type="hidden" id="pl-edit-id">
+        <div class="field">
+          <label class="label" for="pl-edit-title">Title <span class="req">*</span></label>
+          <input class="input" id="pl-edit-title" required maxlength="200">
+        </div>
+        <div class="field">
+          <label class="label" for="pl-edit-desc">Description</label>
+          <textarea class="textarea" id="pl-edit-desc" rows="2"></textarea>
+        </div>
+        <div class="grid grid--2" style="--gap:.75rem">
+          <div class="field">
+            <label class="label" for="pl-edit-priority">Priority</label>
+            <select class="select" id="pl-edit-priority">
+              {% for v, l in priorities %}
+              <option value="{{ v }}">{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="pl-edit-due">Due Date</label>
+            <input class="input" id="pl-edit-due" type="date">
+          </div>
+        </div>
+        <div class="grid grid--2" style="--gap:.75rem">
+          <div class="field">
+            <label class="label" for="pl-edit-type">Type</label>
+            <select class="select" id="pl-edit-type">
+              {% for v, l in task_types %}
+              <option value="{{ v }}">{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="pl-edit-min">Minutes</label>
+            <input class="input" id="pl-edit-min" type="number" min="5" max="480">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="pl-edit-course">Course</label>
+          <select class="select" id="pl-edit-course">
+            <option value="">None</option>
+            {% for c in courses %}
+            <option value="{{ c.id }}">{{ c.title|truncatechars:34 }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row pt-2" style="border-top: 1px solid var(--border); justify-content: flex-end; gap: .5rem;">
+          <button type="button" class="btn btn--ghost" id="pl-edit-cancel">Cancel</button>
+          <button type="submit" class="btn btn--primary"><i class="fa-solid fa-check"></i> Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</div>
+{% endblock %}

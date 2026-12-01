@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Explore courses — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+{% enrolled_ids as enrolled %}
+<form method="get" action="{% url 'learner:course_catalog' %}" id="catalog-form">
+  <div class="container container--wide">
+    <div class="page-head">
+      <span class="eyebrow">Marketplace</span>
+      <h1>Find something worth learning</h1>
+      <div class="big-search mt-2">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <label class="sr-only" for="q">Search courses</label>
+        <input id="q" class="input" type="search" name="q" value="{{ search_query }}" placeholder="Search by topic, skill or title…">
+        <button class="btn btn--primary btn--sm" type="submit">Search</button>
+      </div>
+    </div>
+
+    <div class="catalog">
+      <aside id="filters" class="filters" data-collapsible aria-label="Filters">
+        <div class="filter-group">
+          <h4>Category</h4>
+          <div class="filter-list">
+            <label class="{% if not selected_category %}is-active{% endif %}"><span>All topics</span><input class="sr-only" type="radio" name="category" value="" {% if not selected_category %}checked{% endif %} onchange="this.form.submit()"></label>
+            {% for c in categories %}
+            <label class="{% if selected_category == c.slug %}is-active{% endif %}"><span><i class="fa-solid fa-{{ c.icon_name|fa_icon }}" style="width:1.2em;opacity:.7"></i> {{ c.name }}</span><input class="sr-only" type="radio" name="category" value="{{ c.slug }}" {% if selected_category == c.slug %}checked{% endif %} onchange="this.form.submit()"></label>
+            {% endfor %}
+          </div>
+        </div>
+        {% if available_subcategories %}
+        <div class="filter-group">
+          <h4>Subcategory</h4>
+          <div class="filter-list">
+            <label class="{% if not selected_subcategory %}is-active{% endif %}"><span>All in {{ selected_category_obj.name }}</span><input class="sr-only" type="radio" name="subcategory" value="" {% if not selected_subcategory %}checked{% endif %} onchange="this.form.submit()"></label>
+            {% for sub in available_subcategories %}
+            <label class="{% if selected_subcategory == sub.slug %}is-active{% endif %}"><span>{{ sub.name }}</span><input class="sr-only" type="radio" name="subcategory" value="{{ sub.slug }}" {% if selected_subcategory == sub.slug %}checked{% endif %} onchange="this.form.submit()"></label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        <div class="filter-group">
+          <h4>Difficulty Level</h4>
+          <div class="filter-list">
+            <label class="{% if not selected_difficulty %}is-active{% endif %}"><span>Any level</span><input class="sr-only" type="radio" name="difficulty" value="" {% if not selected_difficulty %}checked{% endif %} onchange="this.form.submit()"></label>
+            <label class="{% if selected_difficulty == 'BEGINNER' %}is-active{% endif %}"><span>Beginner</span><input class="sr-only" type="radio" name="difficulty" value="BEGINNER" {% if selected_difficulty == 'BEGINNER' %}checked{% endif %} onchange="this.form.submit()"></label>
+            <label class="{% if selected_difficulty == 'INTERMEDIATE' %}is-active{% endif %}"><span>Intermediate</span><input class="sr-only" type="radio" name="difficulty" value="INTERMEDIATE" {% if selected_difficulty == 'INTERMEDIATE' %}checked{% endif %} onchange="this.form.submit()"></label>
+            <label class="{% if selected_difficulty == 'ADVANCED' %}is-active{% endif %}"><span>Advanced</span><input class="sr-only" type="radio" name="difficulty" value="ADVANCED" {% if selected_difficulty == 'ADVANCED' %}checked{% endif %} onchange="this.form.submit()"></label>
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>Price</h4>
+          <div class="filter-list">
+            <label class="{% if not selected_access_type %}is-active{% endif %}"><span>Any price</span><input class="sr-only" type="radio" name="access_type" value="" {% if not selected_access_type %}checked{% endif %} onchange="this.form.submit()"></label>
+            <label class="{% if selected_access_type == 'FREE' %}is-active{% endif %}"><span>Free</span><input class="sr-only" type="radio" name="access_type" value="FREE" {% if selected_access_type == 'FREE' %}checked{% endif %} onchange="this.form.submit()"></label>
+            <label class="{% if selected_access_type == 'PAID' %}is-active{% endif %}"><span>Paid</span><input class="sr-only" type="radio" name="access_type" value="PAID" {% if selected_access_type == 'PAID' %}checked{% endif %} onchange="this.form.submit()"></label>
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>Rating</h4>
+          <div class="filter-list">
+            <label class="{% if not min_rating %}is-active{% endif %}"><span>Any rating</span><input class="sr-only" type="radio" name="rating" value="" {% if not min_rating %}checked{% endif %} onchange="this.form.submit()"></label>
+            <label class="{% if min_rating == 4 %}is-active{% endif %}"><span><span class="stars">★★★★</span> 4.0 &amp; up</span><input class="sr-only" type="radio" name="rating" value="4" {% if min_rating == 4 %}checked{% endif %} onchange="this.form.submit()"></label>
+            <label class="{% if min_rating == 3 %}is-active{% endif %}"><span><span class="stars">★★★</span> 3.0 &amp; up</span><input class="sr-only" type="radio" name="rating" value="3" {% if min_rating == 3 %}checked{% endif %} onchange="this.form.submit()"></label>
+          </div>
+        </div>
+        {% if selected_category or selected_subcategory or selected_difficulty or search_query or min_rating or selected_access_type %}
+        <a href="{% url 'learner:course_catalog' %}" class="btn btn--sm"><i class="fa-solid fa-xmark"></i> Clear all filters</a>
+        {% endif %}
+      </aside>
+
+      <div>
+        <div class="catalog-bar">
+          <div class="row">
+            <button type="button" class="btn btn--sm filter-toggle" data-toggle-class="is-open" data-toggle-target="#filters" aria-controls="filters" aria-expanded="false"><i class="fa-solid fa-sliders"></i> Filters</button>
+            <span class="small muted" aria-live="polite">{{ total_count }} course{{ total_count|pluralize }}{% if search_query %} for “{{ search_query }}”{% endif %}</span>
+          </div>
+          <div class="row">
+            <label class="small muted" for="sort">Sort by</label>
+            <select id="sort" name="sort" class="select" style="min-height:38px;width:auto" onchange="this.form.submit()">
+              <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest</option>
+              <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>Most popular</option>
+              <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Highest rated</option>
+              <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: low to high</option>
+              <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: high to low</option>
+            </select>
+          </div>
+        </div>
+
+        {% if not selected_category and not selected_difficulty and not search_query and not min_rating and page_obj.number == 1 %}
+          {% recommended_courses 3 as recs %}
+          {% if recs and user.is_authenticated %}
+          <section class="mb-4" aria-labelledby="rec-h">
+            <h2 id="rec-h" class="mb-2" style="font-size:var(--fs-lg)"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary)"></i> Recommended for you</h2>
+            <div class="grid grid--auto" style="--min:260px">{% for course in recs %}{% include "components/_course_card.html" with course=course %}{% endfor %}</div>
+          </section>
+          {% endif %}
+          {% trending_courses 3 as trending %}
+          {% if trending and total_count > 3 %}
+          <section class="mb-4" aria-labelledby="trending-h">
+            <h2 id="trending-h" class="mb-2" style="font-size:var(--fs-lg)"><i class="fa-solid fa-arrow-trend-up" style="color:var(--primary)"></i> Trending now</h2>
+            <div class="grid grid--auto" style="--min:260px">{% for course in trending %}{% include "components/_course_card.html" with course=course %}{% endfor %}</div>
+            <hr>
+            <h2 class="mb-2" style="font-size:var(--fs-lg)">All courses</h2>
+          </section>
+          {% endif %}
+        {% endif %}
+
+        {% if courses %}
+        <div class="grid grid--auto" style="--min:280px">
+          {% for course in courses %}{% include "components/_course_card.html" with course=course %}{% endfor %}
+        </div>
+        {% include "components/_pagination.html" %}
+        {% else %}
+        <div class="empty">
+          <div class="empty__icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+          <h3>No courses match that</h3>
+          <p>Try a different keyword, or clear the filters to see everything.</p>
+          <a href="{% url 'learner:course_catalog' %}" class="btn btn--primary mt-1">Clear filters</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

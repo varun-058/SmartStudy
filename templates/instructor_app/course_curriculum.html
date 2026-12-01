@@ -1,0 +1,413 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}{{ course.title }} · Curriculum{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:course_requirements' course.id %}" class="btn btn--sm btn--soft hide-sm"><i class="fa-solid fa-list-check"></i> Requirements</a>
+<a href="{% url 'instructor_app:course_resource_list' course.id %}" class="btn btn--sm btn--soft hide-sm"><i class="fa-solid fa-folder-open"></i> Resource Library</a>
+<a href="{% url 'instructor_app:course_flashcard_list' course.id %}" class="btn btn--sm btn--soft hide-sm"><i class="fa-solid fa-clone"></i> Course Flashcards</a>
+<a href="{% url 'learner:course_detail' course.slug %}" target="_blank" rel="noopener" class="btn btn--sm hide-sm"><i
+    class="fa-solid fa-eye"></i> Preview</a>
+{% endblock %}
+
+{% block content %}
+{% course_meta course as meta %}
+{% course_analytics course as an %}
+<div class="card card--flat card--pad-sm" style="padding-bottom:1.25rem">{% include "components/_course_journey.html" with course=course current=6 %}</div>
+<div class="split">
+  <div class="stack" style="--stack:1.25rem">
+    <div data-tabs class="tabs" role="tablist" aria-label="Course workspace">
+      <button class="tab" role="tab" id="t-cur" aria-controls="p-cur" aria-selected="true">Curriculum</button>
+      <button class="tab" role="tab" id="t-perf" aria-controls="p-perf" aria-selected="false" tabindex="-1">Learner
+        performance</button>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="p-cur" aria-labelledby="t-cur" style="padding-top:0">
+      <div class="panel-head">
+        <div>
+          <h2>Modules &amp; lessons</h2>
+          <span class="small muted">{{ meta.modules }} module{{ meta.modules|pluralize }} · {{ meta.lessons }} lesson{{ meta.lessons|pluralize }} · {{ meta.exercises }} activit{{ meta.exercises|pluralize:"y,ies" }}</span>
+        </div>
+        <button type="button" class="btn btn--primary btn--sm" data-modal-open="module-dialog"><i
+            class="fa-solid fa-plus"></i> Add module</button>
+      </div>
+
+      <div id="curriculum-container" class="stack" style="--stack:1rem"
+        data-reorder-url="{% url 'instructor_app:api_reorder_curriculum' course.id %}">
+        {% for module in modules %}
+        <section class="module-block" id="mod-block-{{ module.id }}" data-module-id="{{ module.id }}" draggable="true"
+          aria-labelledby="mod-{{ module.id }}">
+          <div class="module-block__head">
+            <span class="drag-handle" title="Drag to reorder module"
+              style="cursor:grab;margin-right:.5rem;color:var(--muted)"><i class="fa-solid fa-grip-vertical"></i></span>
+            <span class="module-num">{{ module.order }}</span>
+            <div class="grow">
+              <h3 id="mod-{{ module.id }}" class="mb-0" style="font-size:var(--fs-md)">{{ module.title }}</h3>
+              {% if module.description %}<div class="xs muted">{{ module.description|truncatechars:90 }}</div>{% endif %}
+            </div>
+            <div class="row" style="gap:.4rem">
+              <button type="button" class="btn btn--sm btn--ghost" data-modal-open="edit-mod-{{ module.id }}"><i
+                  class="fa-solid fa-pen"></i></button>
+              <form method="post" action="{% url 'instructor_app:module_delete' module.id %}" style="display:inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--sm btn--ghost" style="color:var(--danger)"
+                  data-confirm="Delete module “{{ module.title }}” and all lessons inside?"
+                  data-confirm-title="Delete module" data-confirm-ok="Delete"><i class="fa-solid fa-trash"></i></button>
+              </form>
+              <a class="btn btn--sm" href="{% url 'instructor_app:lesson_create' module.id %}"><i
+                  class="fa-solid fa-plus"></i> Lesson</a>
+            </div>
+          </div>
+
+          <div class="lesson-list" data-module-lessons="{{ module.id }}">
+            {% for lesson in module.lessons.all %}
+            <div class="lesson-row" id="les-row-{{ lesson.id }}" data-lesson-id="{{ lesson.id }}" draggable="true">
+              <span class="drag-handle" title="Drag to reorder lesson"
+                style="cursor:grab;margin-right:.25rem;color:var(--muted)"><i class="fa-solid fa-grip-lines"></i></span>
+              <span class="icon-tile" style="width:36px;height:36px;border-radius:11px;font-size:.85rem"><i
+                  class="fa-solid fa-{{ lesson.lesson_type|lesson_icon }}"></i></span>
+              <div class="grow">
+                <strong>{{ lesson.title }}</strong>
+                <div class="xs muted">{{ lesson.get_lesson_type_display }} · {{ lesson.estimated_duration_minutes }}
+                  min{% if lesson.intro_challenge_enabled and lesson.intro_challenge_prompt %} · <i
+                    class="fa-solid fa-lightbulb" style="color:var(--primary)"></i> Learn by Trying{% endif %}</div>
+                {% if lesson.exercises.all %}
+                <div class="row row--wrap mt-1" style="gap:.4rem">
+                  {% for ex in lesson.exercises.all %}
+                  <span class="badge" title="{{ ex.get_activity_type_display }}">
+                    <i class="fa-solid fa-{{ ex.activity_type|activity_icon }}"></i> {{ ex.title|truncatechars:26 }}
+                    <a href="{% url 'instructor_app:exercise_edit' ex.id %}" style="margin-left:.35rem;color:inherit"
+                      title="Edit activity"><i class="fa-solid fa-pen xs"></i></a>
+                    <form method="post" action="{% url 'instructor_app:exercise_delete' ex.id %}"
+                      style="display:inline;margin-left:.25rem">
+                      {% csrf_token %}
+                      <button type="submit"
+                        style="background:none;border:none;padding:0;cursor:pointer;color:var(--danger)"
+                        data-confirm="Delete activity “{{ ex.title }}”?" data-confirm-title="Delete activity"
+                        data-confirm-ok="Delete"><i class="fa-solid fa-xmark xs"></i></button>
+                    </form>
+                  </span>
+                  {% endfor %}
+                </div>
+                {% endif %}
+              </div>
+              <div class="row" style="gap:.4rem">
+                <a class="btn btn--sm btn--ghost" href="{% url 'instructor_app:lesson_edit' lesson.id %}"
+                  title="Edit lesson"><i class="fa-solid fa-pen"></i></a>
+                <a class="btn btn--sm btn--soft" href="{% url 'instructor_app:exercise_create' lesson.id %}"><i
+                    class="fa-solid fa-flask"></i> Activity</a>
+              </div>
+            </div>
+
+            {% empty %}
+            <div class="lesson-row"><span class="small muted">No lessons in this module yet.</span><a
+                class="btn btn--sm btn--primary" style="margin-left:auto"
+                href="{% url 'instructor_app:lesson_create' module.id %}">Add first lesson</a></div>
+            {% endfor %}
+          </div>
+        </section>
+
+        {# Edit module modal dialog #}
+        <dialog class="modal" id="edit-mod-{{ module.id }}" aria-labelledby="em-title-{{ module.id }}">
+          <form method="post" action="{% url 'instructor_app:module_edit' module.id %}" data-loading="Saving…">{% csrf_token %}
+            <div class="modal__head">
+              <h3 id="em-title-{{ module.id }}">Edit module</h3><button type="button" class="btn btn--icon btn--ghost"
+                data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal__body field-group">
+              <div class="field"><label class="label" for="em-t-{{ module.id }}">Module title <span
+                    class="req">*</span></label><input class="input" id="em-t-{{ module.id }}" name="title" required
+                  maxlength="255" value="{{ module.title }}"></div>
+              <div class="field"><label class="label" for="em-d-{{ module.id }}">Description</label><textarea
+                  class="textarea" id="em-d-{{ module.id }}" name="description" rows="3"
+                  style="min-height:80px">{{ module.description }}</textarea></div>
+              <div class="field"><label class="label" for="em-o-{{ module.id }}">Position</label><input class="input"
+                  id="em-o-{{ module.id }}" name="order" type="number" min="1" value="{{ module.order }}"></div>
+            </div>
+            <div class="modal__foot"><button type="button" class="btn btn--ghost"
+                data-modal-close>Cancel</button><button class="btn btn--primary" type="submit">Save changes</button>
+            </div>
+          </form>
+        </dialog>
+        {% empty %}
+        <div class="empty">
+          <div class="empty__icon"><i class="fa-solid fa-sitemap"></i></div>
+          <h3>Start with a module</h3>
+          <p>Modules group related lessons — for example “Foundations” or “Working with data”.</p><button type="button"
+            class="btn btn--primary mt-1" data-modal-open="module-dialog"><i class="fa-solid fa-plus"></i> Add your
+            first module</button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="p-perf" aria-labelledby="t-perf" hidden style="padding-top:0">
+      <div class="kpis mb-3">
+        <div class="kpi"><span class="icon-tile icon-tile--cyan"><i class="fa-solid fa-user-group"></i></span>
+          <div class="stat"><span class="stat__value">{{ an.enrollments }}</span><span
+              class="stat__label">Learners</span></div>
+        </div>
+        <div class="kpi"><span class="icon-tile icon-tile--green"><i class="fa-solid fa-flag-checkered"></i></span>
+          <div class="stat"><span class="stat__value">{{ an.completed }}</span><span
+              class="stat__label">Completed</span></div>
+        </div>
+        <div class="kpi"><span class="icon-tile"><i class="fa-solid fa-gauge"></i></span>
+          <div class="stat"><span class="stat__value">{{ an.avg_progress }}%</span><span class="stat__label">Avg.
+              progress</span></div>
+        </div>
+        <div class="kpi"><span class="icon-tile icon-tile--amber"><i class="fa-solid fa-bullseye"></i></span>
+          <div class="stat"><span class="stat__value">{% if an.accuracy != None %}{{ an.accuracy }}%{% else %}—{% endif %}</span><span class="stat__label">Activity accuracy</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="panel-head">
+          <h3>Lesson completion</h3><span class="small muted">{{ an.attempts }} activity attempt{{ an.attempts|pluralize }}</span>
+        </div>
+        {% if an.lesson_stats %}
+        <div class="bars-h">{% for s in an.lesson_stats %}<div>
+            <div class="row row--between"><span class="truncate">{{ s.lesson.title }}</span><span
+                class="small muted nowrap">{{ s.completed }} / {{ an.enrollments }}</span></div>
+            <div class="progress"><span style="--w:{{ s.rate }}%"></span></div>
+          </div>{% endfor %}</div>
+        {% else %}<p class="small muted mb-0">Add lessons to see completion data.</p>{% endif %}
+        {% if an.enrollments == 0 %}<p class="small muted mt-2 mb-0">No learners yet — data appears once people enroll.
+        </p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <aside class="stack" style="--stack:1.25rem" aria-label="Publishing">
+    <section class="card">
+      <div class="row row--between mb-2">
+        <h3 style="font-size:var(--fs-md);margin-bottom:0">Publishing checklist</h3>
+        <span class="badge {% if can_publish %}badge--success{% else %}badge--soft{% endif %} xs">
+          {{ publishing_checklist.completed_count }}/{{ publishing_checklist.total_count }}
+        </span>
+      </div>
+
+      <ul class="checklist mt-2" style="list-style:none;padding-left:0">
+        {% for item in publishing_checklist.items %}
+        <li class="{% if item.is_met %}is-done{% endif %}" style="margin-bottom:.5rem;display:flex;align-items:flex-start;gap:.5rem">
+          {% if item.is_met %}
+            <i class="fa-solid fa-check text-success" style="margin-top:.2rem;color:var(--color-success)"></i>
+          {% else %}
+            <i class="fa-solid fa-circle-exclamation text-danger" style="margin-top:.2rem;color:var(--color-danger)"></i>
+          {% endif %}
+          <div>
+            <div style="font-size:var(--fs-sm);{% if item.is_met %}text-decoration:none;font-weight:500{% else %}color:var(--text-muted){% endif %}">{{ item.label }}</div>
+            <div class="xs muted">{{ item.help_text }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <hr>
+
+      <div class="row row--between mb-2">
+        <span class="small muted">Status</span>
+        <span class="badge badge--dot {% if course.status == 'PUBLISHED' %}badge--success{% elif course.status == 'SUBMITTED' %}badge--warning{% elif course.status == 'REJECTED' %}badge--danger{% else %}badge--info{% endif %}">
+          {{ course.get_status_display }}
+        </span>
+      </div>
+
+      <div class="stack" style="--stack:.75rem">
+        <a class="btn btn--soft btn--block" href="{% url 'instructor_app:course_preview' course.id %}">
+          <i class="fa-solid fa-eye"></i> Preview as Learner
+        </a>
+
+        {% if course.status != 'PUBLISHED' %}
+          {% if course.status == 'REJECTED' %}
+          <div class="alert alert--danger mb-1">
+            <i class="fa-solid fa-circle-xmark"></i>
+            <div><strong>Changes requested</strong><p class="xs mb-0">{{ course.rejection_reason|default:"The reviewer asked for changes before publishing." }}</p></div>
+          </div>
+          {% endif %}
+
+          <form method="post" action="{% url 'instructor_app:course_publish' course.id %}">
+            {% csrf_token %}
+            <button class="btn btn--primary btn--block" type="submit" {% if not can_publish %}disabled{% endif %}
+              data-confirm="Publish “{{ course.title }}” to the marketplace? It will immediately become live and available to learners for enrollment."
+              data-confirm-title="Publish Course" data-confirm-ok="Publish Now">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Publish Course
+            </button>
+            {% if not can_publish %}
+            <p class="help mt-1 mb-0" style="font-size:var(--fs-xs);color:var(--text-muted)">
+              <i class="fa-solid fa-lock"></i> Complete all {{ publishing_checklist.total_count }} requirements to publish.
+            </p>
+            {% endif %}
+          </form>
+
+          <form method="post" action="{% url 'instructor_app:submit_review' course.id %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--sm btn--block" type="submit" {% if not meta.lessons %}disabled{% endif %}
+              data-confirm="Submit “{{ course.title }}” for administrator review?"
+              data-confirm-title="Submit for Review" data-confirm-ok="Submit">
+              <i class="fa-solid fa-paper-plane"></i> Submit for Admin Review
+            </button>
+          </form>
+        {% elif course.status == 'PUBLISHED' %}
+          <div class="alert alert--success mb-1">
+            <i class="fa-solid fa-circle-check"></i>
+            <p class="xs mb-0">Live on the marketplace for learner enrollment.</p>
+          </div>
+          <a class="btn btn--block" href="{% url 'learner:course_detail' course.slug %}">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> View Public Page
+          </a>
+          <form method="post" action="{% url 'instructor_app:course_unpublish' course.id %}">
+            {% csrf_token %}
+            <button class="btn btn--danger btn--sm btn--block" type="submit"
+              data-confirm="Unpublish “{{ course.title }}”? The course will return to Draft status and disappear from learner discovery. Existing student enrollments, payments, and progress will NOT be deleted."
+              data-confirm-title="Unpublish Course" data-confirm-ok="Unpublish">
+              <i class="fa-solid fa-eye-slash"></i> Unpublish Course
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+    <a class="btn btn--block" href="{% url 'instructor_app:course_edit' course.id %}"><i class="fa-solid fa-pen"></i>
+      Edit course details</a>
+    <a class="btn btn--block" href="{% url 'instructor_app:course_performance_report_detail' course.id %}"><i class="fa-solid fa-chart-line"></i>
+      Course performance report</a>
+    <a class="btn btn--block" href="{% url 'instructor_app:submission_list' %}?course={{ course.id }}"><i
+        class="fa-solid fa-clipboard-check"></i> Review submissions</a>
+  </aside>
+</div>
+
+<dialog class="modal" id="module-dialog" aria-labelledby="md-title">
+  <form method="post" action="{% url 'instructor_app:module_create' course.id %}" data-loading="Adding…">{% csrf_token %}
+    <div class="modal__head">
+      <h3 id="md-title">Add a module</h3><button type="button" class="btn btn--icon btn--ghost" data-modal-close
+        aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal__body field-group">
+      <div class="field"><label class="label" for="m-title">Module title <span class="req">*</span></label><input
+          class="input" id="m-title" name="title" required maxlength="255" placeholder="e.g. Foundations"></div>
+      <div class="field"><label class="label" for="m-desc">Description</label><textarea class="textarea" id="m-desc"
+          name="description" rows="3" style="min-height:80px"></textarea></div>
+      <div class="field"><label class="label" for="m-order">Position</label><input class="input" id="m-order"
+          name="order" type="number" min="1" value="{{ meta.modules|add:1 }}"><span class="help">Modules are shown in
+          ascending order.</span></div>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--ghost" data-modal-close>Cancel</button><button
+        class="btn btn--primary" type="submit">Add module</button></div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* HTML5 Drag-and-Drop Reordering for Modules & Lessons */
+  (function () {
+    var container = document.getElementById('curriculum-container');
+    if (!container || !window.SS) return;
+    var reorderUrl = container.getAttribute('data-reorder-url');
+    var draggedItem = null;
+    var dragType = null; // 'module' or 'lesson'
+
+    // Module drag and drop
+    var moduleBlocks = container.querySelectorAll('.module-block');
+    moduleBlocks.forEach(function (block) {
+      block.addEventListener('dragstart', function (e) {
+        if (e.target.closest('.lesson-row')) return; // handled by lesson drag
+        draggedItem = block;
+        dragType = 'module';
+        e.dataTransfer.effectAllowed = 'move';
+        block.style.opacity = '0.5';
+      });
+      block.addEventListener('dragend', function () {
+        if (dragType === 'module') {
+          block.style.opacity = '1';
+          saveModuleOrder();
+        }
+      });
+      block.addEventListener('dragover', function (e) {
+        if (dragType !== 'module' || draggedItem === block) return;
+        e.preventDefault();
+        var rect = block.getBoundingClientRect();
+        var next = (e.clientY - rect.top) / (rect.bottom - rect.top) > 0.5;
+        container.insertBefore(draggedItem, next ? block.nextSibling : block);
+      });
+    });
+
+    // Lesson drag and drop within/across module lists
+    var lessonRows = container.querySelectorAll('.lesson-row');
+    lessonRows.forEach(function (row) {
+      row.addEventListener('dragstart', function (e) {
+        e.stopPropagation();
+        draggedItem = row;
+        dragType = 'lesson';
+        e.dataTransfer.effectAllowed = 'move';
+        row.style.opacity = '0.4';
+      });
+      row.addEventListener('dragend', function (e) {
+        e.stopPropagation();
+        if (dragType === 'lesson') {
+          row.style.opacity = '1';
+          saveLessonOrder();
+        }
+      });
+      row.addEventListener('dragover', function (e) {
+        if (dragType !== 'lesson' || draggedItem === row) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var rect = row.getBoundingClientRect();
+        var next = (e.clientY - rect.top) / (rect.bottom - rect.top) > 0.5;
+        row.parentNode.insertBefore(draggedItem, next ? row.nextSibling : row);
+      });
+    });
+
+    /* Keyboard / assistive alternative: focus a grip and press ArrowUp / ArrowDown */
+    container.querySelectorAll('.drag-handle').forEach(function (h) {
+      h.tabIndex = 0; h.setAttribute('role', 'button');
+      h.setAttribute('aria-label', h.getAttribute('title') + ' (use arrow up / down)');
+      h.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        var item = h.closest('.lesson-row') || h.closest('.module-block');
+        if (!item) return;
+        var isLesson = item.classList.contains('lesson-row');
+        var up = e.key === 'ArrowUp';
+        var sib = up ? item.previousElementSibling : item.nextElementSibling;
+        while (sib && sib.tagName === 'DIALOG') sib = up ? sib.previousElementSibling : sib.nextElementSibling;
+        if (!sib || !sib.matches(isLesson ? '.lesson-row[data-lesson-id]' : '.module-block')) return;
+        e.preventDefault();
+        item.parentNode.insertBefore(item, up ? sib : sib.nextSibling);
+        h.focus();
+        if (isLesson) saveLessonOrder(); else saveModuleOrder();
+      });
+    });
+
+    function saveModuleOrder() {
+      var modules = [];
+      var blocks = container.querySelectorAll('.module-block');
+      blocks.forEach(function (b, index) {
+        modules.push({ id: parseInt(b.getAttribute('data-module-id')), order: index + 1 });
+        var numSpan = b.querySelector('.module-num');
+        if (numSpan) numSpan.textContent = index + 1;
+      });
+      SS.postJSON(reorderUrl, { modules: modules }).then(function () {
+        SS.toast('Module order updated.', 'success');
+      }).catch(function () {
+        SS.toast('Could not save reordered modules.', 'error');
+      });
+    }
+
+    function saveLessonOrder() {
+      var lessons = [];
+      var lists = container.querySelectorAll('[data-module-lessons]');
+      lists.forEach(function (list) {
+        var modId = parseInt(list.getAttribute('data-module-lessons'));
+        var rows = list.querySelectorAll('.lesson-row');
+        rows.forEach(function (r, index) {
+          var lid = parseInt(r.getAttribute('data-lesson-id'), 10);
+          if (!isNaN(lid)) lessons.push({ id: lid, module_id: modId, order: index + 1 });
+        });
+      });
+      SS.postJSON(reorderUrl, { lessons: lessons }).then(function () {
+        SS.toast('Lesson order updated.', 'success');
+      }).catch(function () {
+        SS.toast('Could not save reordered lessons.', 'error');
+      });
+    }
+  })();
+</script>
+{% endblock %}

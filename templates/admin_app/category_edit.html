@@ -1,0 +1,107 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Edit Category: {{ category.name }}{% endblock %}
+{% block page_title %}Edit Category{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Edit Category</h2>
+    <p class="mb-0">Update category details, display icon, and marketplace visibility.</p>
+  </div>
+  <a href="{% url 'admin_app:categories' %}" class="btn btn--soft"><i class="fa-solid fa-arrow-left"></i> Back to Categories</a>
+</div>
+
+<div class="split" style="grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+  <section class="card">
+    <form method="post" class="field-group" data-loading="Saving…">
+      {% csrf_token %}
+      <div class="field">
+        <label class="label" for="name">Category Name <span class="req">*</span></label>
+        <input class="input" id="name" name="name" required maxlength="100" value="{{ category.name }}">
+      </div>
+
+      <div class="field">
+        <label class="label" for="icon_name">Icon</label>
+        <div class="row" style="gap: 0.75rem;">
+          <span class="cat-chip-icon" id="icon-prev"><i class="fa-solid fa-{{ category.icon_name|fa_icon }}"></i></span>
+          <select class="select" id="icon_name" name="icon_name">
+            <option value="book" {% if category.icon_name == 'book' %}selected{% endif %}>Book</option>
+            <option value="code" {% if category.icon_name == 'code' %}selected{% endif %}>Code</option>
+            <option value="terminal" {% if category.icon_name == 'terminal' %}selected{% endif %}>Terminal</option>
+            <option value="brain" {% if category.icon_name == 'brain' %}selected{% endif %}>Brain</option>
+            <option value="database" {% if category.icon_name == 'database' %}selected{% endif %}>Database</option>
+            <option value="chart" {% if category.icon_name == 'chart' %}selected{% endif %}>Chart</option>
+            <option value="cpu" {% if category.icon_name == 'cpu' %}selected{% endif %}>Hardware</option>
+            <option value="globe" {% if category.icon_name == 'globe' %}selected{% endif %}>Globe</option>
+            <option value="palette" {% if category.icon_name == 'palette' %}selected{% endif %}>Design</option>
+            <option value="shield" {% if category.icon_name == 'shield' %}selected{% endif %}>Security</option>
+            <option value="users" {% if category.icon_name == 'users' %}selected{% endif %}>People</option>
+            <option value="star" {% if category.icon_name == 'star' %}selected{% endif %}>Star</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="description">Description</label>
+        <textarea class="textarea" id="description" name="description" rows="3" style="min-height:90px">{{ category.description }}</textarea>
+      </div>
+
+      <div class="field">
+        <label class="checkbox-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="checkbox" name="is_active" {% if category.is_active %}checked{% endif %}>
+          <span><strong>Active &amp; Visible in Marketplace</strong> (Learners can browse courses in this category)</span>
+        </label>
+      </div>
+
+      <div class="row mt-3" style="gap: 0.75rem;">
+        <button class="btn btn--primary" type="submit"><i class="fa-solid fa-check"></i> Save Changes</button>
+        <a href="{% url 'admin_app:categories' %}" class="btn btn--soft">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h3>Category Stats</h3>
+    <ul class="stats-list mt-2" style="list-style: none; padding: 0; display: grid; gap: 0.75rem;">
+      <li class="row row--between" style="padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">
+        <span class="muted">Subcategories:</span>
+        <strong>{{ category.subcategories.count }}</strong>
+      </li>
+      <li class="row row--between" style="padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">
+        <span class="muted">Total Courses:</span>
+        <strong>{{ category.total_course_count }}</strong>
+      </li>
+      <li class="row row--between" style="padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">
+        <span class="muted">Published Courses:</span>
+        <strong>{{ category.published_course_count }}</strong>
+      </li>
+      <li class="row row--between">
+        <span class="muted">Slug:</span>
+        <code>{{ category.slug }}</code>
+      </li>
+    </ul>
+
+    <hr class="my-3">
+    <h4>Safety Rules</h4>
+    <p class="small muted">
+      Categories containing subcategories or courses cannot be deleted to prevent broken course links. You may toggle visibility to hide inactive categories from learners without affecting existing enrollments.
+    </p>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var map = { chart: 'chart-line', cpu: 'microchip', shield: 'shield-halved' };
+  var sel = document.getElementById('icon_name');
+  var p = document.querySelector('#icon-prev i');
+  if (sel && p) {
+    sel.addEventListener('change', function () {
+      p.className = 'fa-solid fa-' + (map[sel.value] || sel.value);
+    });
+  }
+})();
+</script>
+{% endblock %}

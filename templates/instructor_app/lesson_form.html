@@ -1,0 +1,217 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}{% if lesson %}Edit lesson{% else %}New lesson{% endif %} · {{ module.title }}{% endblock %}
+{% block page_title %}{% if lesson %}Edit lesson{% else %}New lesson{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>{% if lesson %}Edit “{{ lesson.title }}”{% else %}Add a lesson to “{{ module.title }}”{% endif %}</h2>
+    <p class="mb-0">{{ module.course.title }} · Module {{ module.order }}</p>
+  </div>
+  <a class="btn btn--ghost" href="{% url 'instructor_app:course_curriculum' module.course.id %}"><i
+      class="fa-solid fa-arrow-left"></i> Back to curriculum</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" data-loading="Saving lesson…" class="stack" style="--stack:1.5rem">
+  {% csrf_token %}
+  <section class="card card--pad-lg">
+    <h3>Lesson basics</h3>
+    <div class="field-group mt-2">
+      <div class="field"><label class="label" for="title">Title <span class="req">*</span></label><input class="input"
+          id="title" name="title" required maxlength="255" value="{{ lesson.title|default:'' }}"
+          placeholder="e.g. Mutable vs immutable objects"></div>
+      <div class="field"><span class="label" id="type-label">Format</span>
+        <div class="type-grid" role="radiogroup" aria-labelledby="type-label">
+          <label class="type-opt"><input type="radio" name="lesson_type" value="CONCEPT" {% if not lesson or lesson.lesson_type == 'CONCEPT' %}checked{% endif %}><i class="fa-solid fa-lightbulb"></i>Interactive
+            concept</label>
+          <label class="type-opt"><input type="radio" name="lesson_type" value="VIDEO" {% if lesson.lesson_type == 'VIDEO' %}checked{% endif %}><i class="fa-solid fa-circle-play"></i>Video lecture</label>
+          <label class="type-opt"><input type="radio" name="lesson_type" value="ARTICLE" {% if lesson.lesson_type == 'ARTICLE' %}checked{% endif %}><i class="fa-solid fa-book-open"></i>Reading</label>
+          <label class="type-opt"><input type="radio" name="lesson_type" value="LAB" {% if lesson.lesson_type == 'LAB' %}checked{% endif %}><i class="fa-solid fa-flask"></i>Practice lab</label>
+          <label class="type-opt"><input type="radio" name="lesson_type" value="PROJECT" {% if lesson.lesson_type == 'PROJECT' %}checked{% endif %}><i class="fa-solid fa-diagram-project"></i>Mini
+            project</label>
+        </div>
+      </div>
+      <div class="grid grid--2">
+        <div class="field"><label class="label" for="order">Position in module</label><input class="input" id="order"
+            name="order" type="number" min="1" value="{% if lesson %}{{ lesson.order }}{% else %}{{ module.lessons.count|add:1 }}{% endif %}"></div>
+        <div class="field"><label class="label" for="estimated_duration_minutes">Estimated minutes</label><input
+            class="input" id="estimated_duration_minutes" name="estimated_duration_minutes" type="number" min="1"
+            value="{{ lesson.estimated_duration_minutes|default:15 }}"></div>
+      </div>
+      <div class="grid grid--2">
+        <div class="field"><label class="label" for="video_url">Video link (embed URL)</label><input class="input"
+            id="video_url" name="video_url" type="url" value="{{ lesson.video_url|default:'' }}"
+            placeholder="https://www.youtube.com/watch?v=…"><span class="help">YouTube, Vimeo or a direct video
+            URL.</span></div>
+        <div class="field"><label class="label" for="video_file">Upload video file</label><input class="input"
+            id="video_file" name="video_file" type="file" accept="video/*"><span class="help">Direct mp4/webm video
+            upload (optional).</span></div>
+      </div>
+    </div>
+  </section>
+
+  {# Upload Resources & Materials #}
+  <section class="card card--pad-lg">
+    <div class="row row--between mb-2">
+      <div>
+        <h3 style="margin:0">Lesson resources &amp; downloads</h3>
+        <p class="small muted" style="margin:.25rem 0 0">Upload PDF worksheets, presentation slides, datasets, or cheat sheets for learners.</p>
+      </div>
+      {% if lesson and lesson.module %}
+      <a href="{% url 'instructor_app:course_resource_list' lesson.module.course.id %}" class="btn btn--sm btn--soft">
+        <i class="fa-solid fa-folder-open"></i> Full Resource Library
+      </a>
+      {% endif %}
+    </div>
+
+    {% if lesson and lesson.resources.all %}
+    <div class="divider-list mb-3">
+      {% for res in lesson.resources.all %}
+      <div class="row row--between" style="padding:.5rem 0">
+        <div class="row" style="gap:.6rem">
+          <i class="{{ res.file_icon_class }}" style="color:var(--primary)"></i>
+          <div>
+            <strong>{{ res.title }}</strong>
+            <span class="xs muted">({{ res.file_type|upper }} · {{ res.file_size_bytes|filesizeformat }})</span>
+            {% if res.description %}
+            <div class="xs muted">{{ res.description|truncatechars:80 }}</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="row" style="gap:.4rem">
+          {% if res.is_previewable %}
+          <a href="{% url 'instructor_app:preview_lesson_resource' res.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--ghost" title="Preview">
+            <i class="fa-solid fa-eye"></i>
+          </a>
+          {% endif %}
+          <a href="{% url 'instructor_app:download_lesson_resource' res.id %}" class="btn btn--sm btn--ghost" title="Download">
+            <i class="fa-solid fa-download"></i>
+          </a>
+          <a href="{% url 'instructor_app:course_resource_edit' res.id %}" class="btn btn--sm btn--ghost" title="Edit Resource">
+            <i class="fa-solid fa-pen"></i>
+          </a>
+          <button type="submit" formaction="{% url 'instructor_app:lesson_resource_delete' res.id %}"
+            class="btn btn--sm btn--ghost" style="color:var(--danger)" data-confirm="Delete resource '{{ res.title }}'?"
+            data-confirm-title="Delete resource" data-confirm-ok="Delete"><i class="fa-solid fa-trash"></i>
+            Delete</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="grid grid--2">
+      <div class="field">
+        <label class="label" for="resource_title">Resource title</label>
+        <input class="input" id="resource_title" name="resource_title" placeholder="e.g. Algorithm Cheatsheet.pdf">
+      </div>
+      <div class="field">
+        <label class="label" for="resource_file">File upload</label>
+        <input class="input" id="resource_file" name="resource_file" type="file">
+        <span class="help">Allowed: PDF, PPT, PPTX, DOC, DOCX, TXT, XLS, XLSX, ZIP, images. Max 50 MB.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card--pad-lg try-block"
+    style="background:linear-gradient(180deg,var(--primary-soft),var(--surface) 60%)">
+    <div class="row row--between row--wrap">
+      <div>
+        <div class="try-block__label"><i class="fa-solid fa-lightbulb"></i> Learn by Trying</div>
+        <h3 class="mb-0">Open with a challenge</h3>
+        <p class="small mb-0">Learners predict first; the explanation unlocks after they answer.</p>
+      </div>
+      <label class="switch"><input type="checkbox" name="intro_challenge_enabled" id="intro-on" {% if not lesson or lesson.intro_challenge_enabled %}checked{% endif %}><span
+          class="switch__track"></span><span>Enabled</span></label>
+    </div>
+    <div id="intro-fields" class="field-group mt-3">
+      <div class="field"><label class="label" for="intro_challenge_prompt">Question</label><input class="input"
+          id="intro_challenge_prompt" name="intro_challenge_prompt"
+          value="{{ lesson.intro_challenge_prompt|default:'' }}"
+          placeholder="What do you think this program will print?"></div>
+      <div class="field"><label class="label" for="intro_challenge_code">Code snippet (optional)</label><textarea
+          class="textarea textarea--code" id="intro_challenge_code" name="intro_challenge_code" rows="5"
+          spellcheck="false"
+          placeholder="a = [1, 2, 3]&#10;b = a&#10;b.append(4)&#10;print(len(a))">{{ lesson.intro_challenge_code|default:'' }}</textarea>
+      </div>
+      <div class="field"><label class="label" for="intro_challenge_expected_answer">Expected answer</label><input
+          class="input" id="intro_challenge_expected_answer" name="intro_challenge_expected_answer"
+          value="{{ lesson.intro_challenge_expected_answer|default:'' }}" placeholder="4"><span class="help">Compared
+          case-insensitively. Leave empty to just record the learner's prediction.</span></div>
+    </div>
+  </section>
+
+  <section class="card card--pad-lg">
+    <h3>Explanation</h3>
+    <p class="small">Supports <code>## headings</code>, <code>**bold**</code>, lists, <code>`inline code`</code>, fenced
+      code blocks and <code>$math$</code>.</p>
+    <div class="editor-split">
+      <div class="field"><label class="label" for="content">Content <span class="req">*</span></label><textarea
+          class="textarea" id="content" name="content" rows="14" required style="min-height:320px"
+          placeholder="## What's happening?&#10;Explain the idea in your own words…">{{ lesson.content|default:'' }}</textarea>
+      </div>
+      <div class="field"><span class="label">Live preview</span>
+        <div class="preview-pane lesson-body" id="preview" aria-live="polite">
+          <p class="muted">Start typing to see the preview.</p>
+        </div>
+      </div>
+    </div>
+    <div class="field mt-3"><label class="label" for="summary_takeaways">Key takeaways</label><textarea class="textarea"
+        id="summary_takeaways" name="summary_takeaways" rows="3"
+        placeholder="One line per takeaway">{{ lesson.summary_takeaways|default:'' }}</textarea></div>
+  </section>
+
+  <div class="row row--between">
+    {% if lesson %}
+    <button type="submit" formaction="{% url 'instructor_app:lesson_delete' lesson.id %}" class="btn btn--ghost"
+      style="color:var(--danger)" data-confirm="Delete lesson “{{ lesson.title }}” and all associated activities?"
+      data-confirm-title="Delete lesson" data-confirm-ok="Delete"><i class="fa-solid fa-trash"></i> Delete
+      lesson</button>
+    {% else %}
+    <div></div>
+    {% endif %}
+    <div class="row">
+      <a class="btn btn--ghost" href="{% url 'instructor_app:course_curriculum' module.course.id %}">Cancel</a>
+      <button class="btn btn--primary btn--lg" type="submit"><i class="fa-solid fa-check"></i> {% if lesson %}Save
+        lesson{% else %}Create lesson{% endif %}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var on = document.getElementById('intro-on'), fields = document.getElementById('intro-fields');
+    function sync() { fields.style.opacity = on.checked ? 1 : .45;[].forEach.call(fields.querySelectorAll('input,textarea'), function (f) { f.disabled = !on.checked; }); }
+    on.addEventListener('change', sync); sync();
+
+    /* lightweight preview mirroring the server-side renderer */
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function inline(s) {
+      var codes = []; s = s.replace(/`([^`\n]+)`/g, function (m, c) { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+      s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^\w*])\*([^*\s][^*\n]*)\*(?![\w*])/g, '$1<em>$2</em>').replace(/\$([^$\n]+)\$/g, '<span class="math">$1</span>');
+      return s.replace(/\u0000(\d+)\u0000/g, function (m, i) { return '<code>' + codes[+i] + '</code>'; });
+    }
+    function render(src) {
+      var blocks = [], t = esc(src).replace(/\r/g, '').replace(/```[\w+-]*\n([\s\S]*?)```/g, function (m, c) { blocks.push(c.replace(/\n$/, '')); return '\n\u0001' + (blocks.length - 1) + '\u0001\n'; });
+      var out = [], para = [], list = null;
+      function fp() { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } }
+      function cl() { if (list) { out.push('</' + list + '>'); list = null; } }
+      t.split('\n').forEach(function (raw) {
+        var l = raw.trim(), m;
+        if ((m = l.match(/^\u0001(\d+)\u0001$/))) { fp(); cl(); out.push('<pre><code>' + blocks[+m[1]] + '</code></pre>'); }
+        else if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { fp(); cl(); var n = Math.min(4, Math.max(2, m[1].length)); out.push('<h' + n + '>' + inline(m[2]) + '</h' + n + '>'); }
+        else if ((m = l.match(/^[-*]\s+(.*)$/)) || (m = l.match(/^\d+[.)]\s+(.*)$/))) { fp(); var tag = /^[-*]/.test(l) ? 'ul' : 'ol'; if (list !== tag) { cl(); out.push('<' + tag + '>'); list = tag; } out.push('<li>' + inline(m[1]) + '</li>'); }
+        else if (!l) { fp(); cl(); } else { cl(); para.push(l); }
+      });
+      fp(); cl(); return out.join('\n');
+    }
+    var ta = document.getElementById('content'), pv = document.getElementById('preview'), tm;
+    function update() { pv.innerHTML = ta.value.trim() ? render(ta.value) : '<p class="muted">Start typing to see the preview.</p>'; }
+    ta.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(update, 150); });
+    update();
+  })();
+</script>
+{% endblock %}

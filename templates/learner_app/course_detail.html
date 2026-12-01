@@ -1,0 +1,454 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}{{ course.title }} — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+{% block meta_description %}{{ course.subtitle|default:course.description|truncatechars:150 }}{% endblock %}
+
+{% block content %}
+{% course_meta course as meta %}
+{% with first_module=modules|first %}{% with first_lesson=first_module.lessons.all|first %}
+<section class="course-hero">
+  <div class="container container--wide">
+    <div style="max-width:720px" class="stack" style="--stack:1rem">
+      <nav class="small" aria-label="Breadcrumb" style="color:#9aa0d6">
+        <a href="{% url 'learner:course_catalog' %}" style="color:#c7caf5">Courses</a>{% if course.category %} / <a href="{% url 'learner:course_catalog' %}?category={{ course.category.slug }}" style="color:#c7caf5">{{ course.category.name }}</a>{% endif %}{% if course.subcategory %} / <a href="{% url 'learner:course_catalog' %}?category={{ course.category.slug }}&subcategory={{ course.subcategory.slug }}" style="color:#c7caf5">{{ course.subcategory.name }}</a>{% endif %}
+      </nav>
+      <div class="row row--wrap" style="gap:0.5rem;align-items:center">
+        <span class="badge" title="{{ course.get_difficulty_explanation }}"><i class="fa-solid fa-signal mr-1"></i> {{ course.get_difficulty_display }}</span>
+        {% if course.status != 'PUBLISHED' %}<span class="badge badge--warning">{{ course.get_status_display }} — preview</span>{% endif %}
+      </div>
+      <h1>{{ course.title }}</h1>
+      {% if course.subtitle %}<p style="font-size:var(--fs-md)">{{ course.subtitle }}</p>{% endif %}
+      <div class="row row--wrap small" style="color:#c7caf5;gap:1.25rem">
+        <span class="rating" style="color:#fff"><i class="fa-solid fa-star"></i>{{ course.average_rating }} <small
+            style="color:#b9bde6">({{ course.review_count }} review{{ course.review_count|pluralize }})</small></span>
+        <span><i class="fa-solid fa-user-group"></i> {{ course.total_enrollments }} learner{{ course.total_enrollments|pluralize }}</span>
+        <span title="Total estimated learning time"><i class="fa-regular fa-clock"></i> {{ course.get_formatted_duration }}</span>
+        <span><i class="fa-solid fa-folder-tree"></i> {{ course.total_published_modules }} module{{ course.total_published_modules|pluralize }}</span>
+        <span><i class="fa-solid fa-layer-group"></i> {{ course.total_published_lessons }} lesson{{ course.total_published_lessons|pluralize }}</span>
+        {% if course.get_formatted_video_duration %}
+        <span title="Video runtime"><i class="fa-solid fa-video"></i> {{ course.get_formatted_video_duration }} video</span>
+        {% endif %}
+        <span>Created by <strong style="color:#fff">{{ course.instructor.get_full_display_name }}</strong></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container container--wide section--tight" style="padding-top:0">
+  <div class="detail-grid">
+    <div style="padding-top:2.5rem">
+      <div data-tabs class="tabs" role="tablist" aria-label="Course sections">
+        <button class="tab" role="tab" id="t-overview" aria-controls="p-overview" aria-selected="true">Overview</button>
+        <button class="tab" role="tab" id="t-curriculum" aria-controls="p-curriculum" aria-selected="false"
+          tabindex="-1">Curriculum</button>
+        <button class="tab" role="tab" id="t-instructor" aria-controls="p-instructor" aria-selected="false"
+          tabindex="-1">Instructor</button>
+        <button class="tab" role="tab" id="t-reviews" aria-controls="p-reviews" aria-selected="false"
+          tabindex="-1">Reviews ({{ course.review_count }})</button>
+        <a class="tab" href="{% url 'learner:course_discussions' course.slug %}"><i class="fa-solid fa-comments"></i>
+          Discussions</a>
+        <a class="tab" href="{% url 'learner:study_group_list' course.slug %}"><i class="fa-solid fa-users"></i> Study
+          Groups</a>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="p-overview" aria-labelledby="t-overview">
+        <!-- Course Level & Duration Specs -->
+        <div class="card mb-4" style="border:1px solid var(--border);background:var(--bg)">
+          <div class="grid grid--2" style="gap:1rem;align-items:center">
+            <div class="row" style="gap:0.75rem;align-items:center">
+              <span class="icon-tile" style="width:44px;height:44px;border-radius:10px;background:rgba(99,102,241,0.12);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;font-size:1.2rem">
+                <i class="fa-solid fa-signal"></i>
+              </span>
+              <div>
+                <span class="xs muted" style="text-transform:uppercase;font-weight:700;letter-spacing:0.05em">Difficulty Level</span>
+                <div style="font-weight:700;font-size:1rem">{{ course.get_difficulty_display }}</div>
+                <div class="xs muted">{{ course.get_difficulty_explanation }}</div>
+              </div>
+            </div>
+            <div class="row" style="gap:0.75rem;align-items:center">
+              <span class="icon-tile" style="width:44px;height:44px;border-radius:10px;background:rgba(16,185,129,0.12);color:var(--success,#10b981);display:inline-flex;align-items:center;justify-content:center;font-size:1.2rem">
+                <i class="fa-regular fa-clock"></i>
+              </span>
+              <div>
+                <span class="xs muted" style="text-transform:uppercase;font-weight:700;letter-spacing:0.05em">Estimated Learning Time</span>
+                <div style="font-weight:700;font-size:1rem">{{ course.get_formatted_duration }}</div>
+                <div class="xs muted">
+                  {{ course.total_published_modules }} module{{ course.total_published_modules|pluralize }} · {{ course.total_published_lessons }} lesson{{ course.total_published_lessons|pluralize }}
+                  {% if course.get_formatted_video_duration %} · {{ course.get_formatted_video_duration }} video{% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. What You Will Learn -->
+        {% if course.get_outcomes_list %}
+        <div class="card mb-4" style="border:1px solid var(--border)">
+          <h2 style="font-size:var(--fs-lg);margin-bottom:.75rem"><i class="fa-solid fa-graduation-cap" style="color:var(--primary)"></i> What You Will Learn</h2>
+          <ul class="outcomes">
+            {% for o in course.get_outcomes_list %}
+            <li><i class="fa-solid fa-check" style="color:var(--success)"></i><span>{{ o }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        <!-- 2. About This Course -->
+        <div class="mb-4">
+          <h2 style="font-size:var(--fs-lg);margin-bottom:.5rem"><i class="fa-solid fa-book-open" style="color:var(--primary)"></i> About This Course</h2>
+          <div class="lesson-body">{{ course.description|md }}</div>
+        </div>
+
+        <!-- 3. Prerequisites & Prior Knowledge -->
+        <div class="card mb-4" style="border:1px solid var(--border)">
+          <h2 style="font-size:var(--fs-lg);margin-bottom:.75rem"><i class="fa-solid fa-list-check" style="color:var(--primary)"></i> Prerequisites</h2>
+          {% if course.has_prerequisites %}
+          <ul class="lesson-body" style="padding-left:1.2rem;margin-bottom:0">
+            {% for p in course.get_prerequisites_list %}
+            <li style="margin-bottom:.35rem">{{ p }}</li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="alert alert--info mb-0" style="display:flex;align-items:center;gap:.75rem;background:var(--bg)">
+            <i class="fa-solid fa-circle-check" style="font-size:1.35rem;color:var(--success)"></i>
+            <div>
+              <strong>No Prior Knowledge or Experience Required</strong>
+              <p class="xs mb-0 muted">This course is beginner-friendly. All concepts and practical exercises will be taught step-by-step from the fundamentals.</p>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- 4. Who This Course Is For -->
+        <div class="card mb-4" style="border:1px solid var(--border)">
+          <h2 style="font-size:var(--fs-lg);margin-bottom:.75rem"><i class="fa-solid fa-user-group" style="color:var(--primary)"></i> Who This Course Is For</h2>
+          {% if course.get_target_audience_list %}
+          <ul class="lesson-body" style="padding-left:1.2rem;margin-bottom:0">
+            {% for a in course.get_target_audience_list %}
+            <li style="margin-bottom:.35rem">{{ a }}</li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="muted xs mb-0">
+            Learners, students, and professionals of all backgrounds interested in mastering {{ course.title }} and advancing their skills.
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="p-curriculum" aria-labelledby="t-curriculum" hidden>
+        <div class="row row--between mb-3" style="align-items:center">
+          <p class="small muted mb-0">{{ meta.modules }} module{{ meta.modules|pluralize }} · {{ meta.lessons }} lesson{{ meta.lessons|pluralize }}{% if meta.exercises %} · {{ meta.exercises }} practice activit{{ meta.exercises|pluralize:"y,ies" }}{% endif %}</p>
+          <div class="row" style="gap:0.5rem">
+            <button type="button" class="btn btn--secondary btn--xs" id="btn-expand-all"><i class="fa-solid fa-angles-down mr-1"></i> Expand All</button>
+            <button type="button" class="btn btn--secondary btn--xs" id="btn-collapse-all"><i class="fa-solid fa-angles-up mr-1"></i> Collapse All</button>
+          </div>
+        </div>
+
+        {% for mod in modules %}
+        <details class="syllabus-mod mb-2" {% if forloop.first %}open{% endif %}>
+          <summary style="cursor:pointer;user-select:none">
+            <span style="font-weight:600">Module {{ mod.order }} · {{ mod.title }}</span>
+            <span class="small muted" style="margin-left:auto;margin-right:.75rem">{{ mod.lessons.all|length }} lesson{{ mod.lessons.all|length|pluralize }}</span>
+          </summary>
+          {% if mod.description %}<p class="small" style="padding:0.5rem 1.25rem .75rem;margin:0;color:var(--text-muted)">{{ mod.description }}</p>{% endif %}
+          {% for les in mod.lessons.all %}
+          {% if les.is_published or is_preview or user == course.instructor or user.is_staff or user.is_admin_user %}
+          <div class="syllabus-lesson" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1.25rem;border-top:1px solid var(--border)">
+            <i class="fa-solid fa-{{ les.lesson_type|lesson_icon }}" style="color:var(--text-muted);width:1.25rem;text-align:center"></i>
+            
+            {% if is_enrolled or is_preview or user == course.instructor or user.is_staff or user.is_admin_user %}
+              <a class="grow" href="{% url 'learner:learning_player' course_slug=course.slug lesson_id=les.id %}" style="font-weight:500">{{ les.title }}</a>
+            {% elif les.is_preview %}
+              <a class="grow" href="{% url 'learner:learning_player' course_slug=course.slug lesson_id=les.id %}" style="font-weight:500;color:var(--primary)">
+                {{ les.title }}
+              </a>
+              <span class="badge badge--success xs"><i class="fa-solid fa-play"></i> Sample Preview</span>
+            {% else %}
+              <span class="grow" style="color:var(--text-muted)">{{ les.title }}</span>
+              <span class="badge badge--soft xs"><i class="fa-solid fa-lock"></i> Locked</span>
+            {% endif %}
+
+            <span class="xs muted" style="white-space:nowrap">{{ les.estimated_duration_minutes }} min</span>
+          </div>
+          {% endif %}
+          {% empty %}
+          <div style="padding:0.75rem 1.25rem" class="xs muted">No lessons published in this module yet.</div>
+          {% endfor %}
+        </details>
+        {% empty %}
+        <div class="empty">
+          <div class="empty__icon"><i class="fa-solid fa-list"></i></div>
+          <h3>Curriculum coming soon</h3>
+          <p>The instructor hasn't added lessons yet.</p>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="p-instructor" aria-labelledby="t-instructor" hidden>
+        <div class="instructor-card">
+          <span class="avatar avatar--xl">
+            {% if course.instructor.avatar %}
+              <img src="{{ course.instructor.avatar.url }}" alt="{{ course.instructor.get_full_display_name }}">
+            {% else %}
+              {{ course.instructor|initials }}
+            {% endif %}
+          </span>
+          <div>
+            <h3 class="mb-0">{{ course.instructor.get_full_display_name }}</h3>
+            {% if course.instructor.instructor_profile.headline %}
+              <div class="small muted mb-1">{{ course.instructor.instructor_profile.headline }}</div>
+            {% endif %}
+            <div class="row row--wrap mt-1 mb-2" style="gap:.5rem;align-items:center">
+              {% if course.instructor.instructor_profile.is_verified %}
+                <span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> Verified instructor</span>
+              {% endif %}
+              <span class="badge badge--soft"><i class="fa-solid fa-graduation-cap"></i> {{ course.instructor.authored_courses.count }} course{{ course.instructor.authored_courses.count|pluralize }} authored</span>
+            </div>
+            <p class="mt-1 mb-0">{{ course.instructor.bio|default:course.instructor.instructor_profile.bio }}</p>
+
+            {% if course.instructor.instructor_profile.expertise_list %}
+            <div class="row row--wrap mt-2" style="gap:.35rem">
+              {% for exp in course.instructor.instructor_profile.expertise_list %}
+                <span class="badge badge--soft xs"><i class="fa-solid fa-code"></i> {{ exp }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if course.instructor.instructor_profile.website or course.instructor.instructor_profile.github_url or course.instructor.instructor_profile.linkedin_url %}
+            <div class="row row--wrap mt-2" style="gap:.75rem">
+              {% if course.instructor.instructor_profile.website %}
+                <a href="{{ course.instructor.instructor_profile.website }}" target="_blank" rel="noopener noreferrer" class="xs muted"><i class="fa-solid fa-globe"></i> Website</a>
+              {% endif %}
+              {% if course.instructor.instructor_profile.github_url %}
+                <a href="{{ course.instructor.instructor_profile.github_url }}" target="_blank" rel="noopener noreferrer" class="xs muted"><i class="fa-brands fa-github"></i> GitHub</a>
+              {% endif %}
+              {% if course.instructor.instructor_profile.linkedin_url %}
+                <a href="{{ course.instructor.instructor_profile.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="xs muted"><i class="fa-brands fa-linkedin"></i> LinkedIn</a>
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="p-reviews" aria-labelledby="t-reviews" hidden>
+        {% if is_enrolled %}
+        <div class="card card--pad mb-3" style="background:var(--surface-sunken)">
+          <h3 style="font-size:var(--fs-md)"><i class="fa-solid fa-pen"></i> Leave a review</h3>
+          <form id="review-form" data-url="{% url 'learner:api_course_review' course.slug %}" class="field-group mt-2">
+            <div class="field">
+              <label class="label" for="rev-rating">Your rating</label>
+              <select class="select" id="rev-rating" name="rating">
+                <option value="5">★★★★★ (5 stars - Outstanding)</option>
+                <option value="4">★★★★☆ (4 stars - Very good)</option>
+                <option value="3">★★★☆☆ (3 stars - Good)</option>
+                <option value="2">★★☆☆☆ (2 stars - Fair)</option>
+                <option value="1">★☆☆☆☆ (1 star - Needs improvement)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="rev-comment">Your review</label>
+              <textarea class="textarea" id="rev-comment" name="comment" rows="3" required
+                placeholder="What did you learn? How were the practice activities and hints?"></textarea>
+            </div>
+            <div class="row" style="justify-content:flex-end">
+              <button class="btn btn--primary btn--sm" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit
+                review</button>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+
+        <div id="reviews-list">
+          {% for r in reviews %}
+          <div class="quote mb-2">
+            <div class="row row--between"><strong>{{ r.learner.get_full_display_name }}</strong><span class="stars">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+            </div>
+            <p class="mb-0 mt-1" style="font-size:var(--fs-base)">{{ r.comment }}</p>
+            <div class="xs muted mt-1">{{ r.created_at|date:"M j, Y" }}</div>
+          </div>
+          {% empty %}
+          <div class="empty" id="no-reviews-box">
+            <div class="empty__icon"><i class="fa-regular fa-star"></i></div>
+            <h3>No reviews yet</h3>
+            <p>Be one of the first to finish this course and share what you think.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% related_courses course 3 as related %}
+      {% if related %}
+      <section class="mt-4" aria-labelledby="related-h">
+        <h2 id="related-h" style="font-size:var(--fs-lg)" class="mb-2">Related courses</h2>
+        {% enrolled_ids as enrolled %}
+        <div class="grid grid--auto" style="--min:240px">{% for c in related %}{% include "components/_course_card.html" with course=c %}{% endfor %}</div>
+      </section>
+      {% endif %}
+    </div>
+
+    <aside class="enroll-card" aria-label="Enrollment">
+      <div class="thumb thumb--{{ course.id|mod:6 }}" style="border-radius:0">{% if course.thumbnail %}<img
+          src="{{ course.thumbnail.url }}" alt="">{% else %}<i
+          class="fa-solid fa-{{ course.category.icon_name|fa_icon }}"></i>{% endif %}</div>
+      <div class="enroll-card__body stack">
+        <div class="price" style="font-size:var(--fs-xl)">{% if course.is_free or course.price == 0 %}Free{% else %}&#8377;{{ course.price|floatformat:"-2" }}{% endif %}</div>
+        {% url 'learner:checkout' course.slug as checkout_url %}
+
+        {% if is_enrolled %}
+        <div>
+          <div class="row row--between small mb-1">
+            <strong>Your progress</strong>
+            <span style="font-weight:700;color:var(--primary)">{{ enrollment.progress_percentage|floatformat:0 }}%</span>
+          </div>
+          <div class="progress" style="height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-bottom:0.5rem">
+            <span style="display:block;height:100%;background:var(--primary);width:{{ enrollment.progress_percentage|floatformat:0 }}%"></span>
+          </div>
+          <div class="row row--between xs muted">
+            <span><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> {{ enrollment.completed_lessons_count }} completed</span>
+            <span><i class="fa-solid fa-circle" style="opacity:0.4"></i> {{ enrollment.remaining_lessons_count }} remaining</span>
+          </div>
+        </div>
+
+        {% if certificate %}
+        <div class="card card--pad-sm mt-2 mb-2" style="background:var(--surface-sunken);border:1px solid var(--border)">
+          <div class="row row--between mb-1">
+            <span class="badge badge--success"><i class="fa-solid fa-award mr-1"></i> Course Completed!</span>
+            {% if certificate.is_revoked %}<span class="badge badge--danger">Revoked</span>{% endif %}
+          </div>
+          <p class="small mb-1"><strong>Official Certificate Issued</strong></p>
+          <p class="xs muted mb-2">ID: <span class="mono">{{ certificate.certificate_code }}</span> · {{ certificate.issued_at|date:"M j, Y" }}</p>
+          <div class="row" style="gap:.5rem">
+            <a class="btn btn--primary btn--sm grow" href="{% url 'learner:certificate_verify' certificate.certificate_code %}"><i class="fa-solid fa-eye"></i> View</a>
+            <a class="btn btn--secondary btn--sm grow" href="{% url 'learner:certificate_download_pdf' certificate.certificate_code %}"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+          </div>
+        </div>
+        {% elif enrollment.completed %}
+        <div class="alert alert--success mt-2 mb-2">
+          <i class="fa-solid fa-circle-check"></i>
+          <div>
+            <strong>Course Completed!</strong>
+            <p class="xs mb-0">Your certificate of completion has been issued.</p>
+          </div>
+        </div>
+        <a class="btn btn--primary btn--block mb-2" href="{% url 'learner:certificates' %}"><i class="fa-solid fa-certificate"></i> View Certificates</a>
+        {% endif %}
+
+        <a class="btn btn--primary btn--lg btn--block" href="{% url 'learner:course_continue' course.slug %}">
+          <i class="fa-solid fa-play"></i> Continue Learning
+        </a>
+        <a class="btn btn--soft btn--block mt-2" href="{% url 'learner:revision_session' %}?course_id={{ course.id }}">
+          <i class="fa-solid fa-clone"></i> Practice Course Flashcards
+        </a>
+        <a class="btn btn--soft btn--block mt-2" href="{% url 'learner:course_resources' course.slug %}">
+          <i class="fa-solid fa-folder-open"></i> Course Resource Library
+        </a>
+        {% elif course.status != 'PUBLISHED' or is_preview or user.is_admin_user or user == course.instructor %}
+        <div class="alert alert--warning"><i class="fa-solid fa-eye"></i>
+          <div>
+            <strong>{% if course.status != 'PUBLISHED' or is_preview %}Course Preview Mode{% elif user.is_admin_user %}Administrator View Mode{% else %}Instructor View Mode{% endif %}</strong>
+            <p class="mb-0">{% if course.status != 'PUBLISHED' or is_preview %}This is an instructor preview. Learners can enroll once this course is published.{% elif user.is_admin_user %}Administrators can view all course content directly without enrolling.{% else %}You are the instructor of this course and can view all content directly without enrolling.{% endif %}</p>
+          </div>
+        </div>
+        {% if first_lesson %}
+        <a class="btn btn--primary btn--lg btn--block"
+          href="{% url 'learner:learning_player' course_slug=course.slug lesson_id=first_lesson.id %}">
+          <i class="fa-solid fa-play"></i> {% if course.status != 'PUBLISHED' or is_preview %}Preview Course Player{% else %}View Course Player{% endif %}
+        </a>
+        {% endif %}
+        <a class="btn btn--soft btn--block mt-2" href="{% url 'learner:course_resources' course.slug %}">
+          <i class="fa-solid fa-folder-open"></i> Course Resource Library
+        </a>
+        {% if user == course.instructor or user.is_staff or user.is_admin_user %}<a class="btn btn--block mt-2"
+          href="{% url 'instructor_app:course_curriculum' course.id %}"><i class="fa-solid fa-pen-ruler"></i> Back to
+          Studio Curriculum</a>{% endif %}
+        {% elif course.access_type == 'INVITE_ONLY' %}
+        <div class="alert alert--info"><i class="fa-solid fa-envelope-open-text"></i><p>This course is invite-only. Contact the instructor to request access.</p></div>
+        {% elif course.access_type == 'PAID' and course.price > 0 %}
+          {% if user.is_authenticated %}
+            {% if checkout_url %}
+            <a class="btn btn--primary btn--lg btn--block" href="{{ checkout_url }}"><i class="fa-solid fa-lock"></i> Buy Course &middot; &#8377;{{ course.price|floatformat:"-2" }}</a>
+            <p class="xs muted center mb-0"><i class="fa-solid fa-shield-halved"></i> Secure checkout with Razorpay</p>
+            {% else %}
+            <button class="btn btn--lg btn--block" type="button" disabled>Payments are not enabled yet</button>
+            <p class="xs muted center mb-0">Checkout isn't available on this installation yet.</p>
+            {% endif %}
+          {% else %}
+          <a class="btn btn--primary btn--lg btn--block" href="{% url 'learner:login' %}?next={{ request.path|urlencode }}">Sign in to buy this course</a>
+          <p class="small center mb-0">New here? <a href="{% url 'learner:register' %}">Create a free account</a></p>
+          {% endif %}
+        {% elif user.is_authenticated %}
+        <form method="post" action="{% url 'learner:course_enroll' course.slug %}" data-loading="Enrolling…">{% csrf_token %}<button class="btn btn--primary btn--lg btn--block" type="submit"><i
+              class="fa-solid fa-rocket"></i> Enroll for free</button></form>
+        {% else %}
+        <a class="btn btn--primary btn--lg btn--block"
+          href="{% url 'learner:login' %}?next={{ request.path|urlencode }}">Sign in to enroll</a>
+        <p class="small center mb-0">New here? <a href="{% url 'learner:register' %}">Create a free account</a></p>
+        {% endif %}
+
+        <ul class="checklist small" style="padding-top:.5rem">
+          <li class="is-done"><i class="fa-solid fa-signal"></i>{{ course.get_difficulty_display }} level</li>
+          <li class="is-done"><i class="fa-regular fa-clock"></i>{{ course.get_formatted_duration }} estimated completion</li>
+          <li class="is-done"><i class="fa-solid fa-layer-group"></i>{{ course.total_published_modules }} module{{ course.total_published_modules|pluralize }} · {{ course.total_published_lessons }} lesson{{ course.total_published_lessons|pluralize }}</li>
+          {% if course.get_formatted_video_duration %}<li class="is-done"><i class="fa-solid fa-video"></i>{{ course.get_formatted_video_duration }} video runtime</li>{% endif %}
+          {% if meta.exercises %}<li class="is-done"><i class="fa-solid fa-flask"></i>{{ meta.exercises }} hands-on practice activit{{ meta.exercises|pluralize:"y,ies" }}</li>{% endif %}
+          <li class="is-done"><i class="fa-solid fa-check"></i>Daily revision cards</li>
+          <li class="is-done"><i class="fa-solid fa-certificate"></i>Certificate on completion</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endwith %}{% endwith %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    // Curriculum Expand/Collapse All
+    var expandBtn = document.getElementById('btn-expand-all');
+    var collapseBtn = document.getElementById('btn-collapse-all');
+    if (expandBtn && collapseBtn) {
+      expandBtn.addEventListener('click', function () {
+        document.querySelectorAll('#p-curriculum details.syllabus-mod').forEach(function (el) {
+          el.open = true;
+        });
+      });
+      collapseBtn.addEventListener('click', function () {
+        document.querySelectorAll('#p-curriculum details.syllabus-mod').forEach(function (el) {
+          el.open = false;
+        });
+      });
+    }
+
+    var form = document.getElementById('review-form');
+    if (!form || !window.SS) return;
+    var url = form.getAttribute('data-url');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var r = form.rating.value, c = form.comment.value;
+      SS.post(url, { rating: r, comment: c }).then(function (d) {
+        SS.toast('Review posted. Thank you!', 'success');
+        var list = document.getElementById('reviews-list');
+        var emptyBox = document.getElementById('no-reviews-box');
+        if (emptyBox) emptyBox.remove();
+        var stars = '★'.repeat(+d.rating) + '☆'.repeat(5 - +d.rating);
+        var div = document.createElement('div');
+        div.className = 'quote mb-2';
+        var head = document.createElement('div'); head.className = 'row row--between';
+        var who = document.createElement('strong'); who.textContent = 'You';
+        var st = document.createElement('span'); st.className = 'stars'; st.textContent = stars;
+        head.appendChild(who); head.appendChild(st);
+        var body = document.createElement('p'); body.className = 'mb-0 mt-1'; body.style.fontSize = 'var(--fs-base)'; body.textContent = d.comment;
+        var when = document.createElement('div'); when.className = 'xs muted mt-1'; when.textContent = 'Just now';
+        div.appendChild(head); div.appendChild(body); div.appendChild(when);
+        list.prepend(div);
+        form.comment.value = '';
+      }).catch(function () {
+        SS.toast('Could not post your review.', 'error');
+      });
+    });
+  })();
+</script>
+{% endblock %}

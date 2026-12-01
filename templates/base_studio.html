@@ -1,0 +1,77 @@
+{% load static ss_tags %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  {% include "components/_head_assets.html" %}
+  <title>{% block title %}Instructor Studio{% endblock %} · {{ platform_settings.site_name|default:"SmartStudy" }} Studio</title>
+  {% block extra_css %}{% endblock %}
+</head>
+<body data-app="studio">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% with view=request.resolver_match.view_name %}
+  <div class="shell">
+    <aside class="shell__side" aria-label="Studio navigation">
+      <a href="{% url 'instructor_app:dashboard' %}" class="brand"><span class="brand__mark"><i class="fa-solid fa-pen-ruler"></i></span><span>Studio</span></a>
+
+      <div class="side-label">Workspace</div>
+      <a class="side-link" href="{% url 'instructor_app:dashboard' %}" {% if view == 'instructor_app:dashboard' %}aria-current="page"{% endif %}><i class="fa-solid fa-table-columns"></i>Overview &amp; courses</a>
+      <a class="side-link" href="{% url 'instructor_app:course_create' %}" {% if view == 'instructor_app:course_create' %}aria-current="page"{% endif %}><i class="fa-solid fa-circle-plus"></i>Create a course</a>
+      <a class="side-link" href="{% url 'instructor_app:course_progress_list' %}" {% if 'course_progress' in view or 'course_learner_progress' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-users"></i>Learner management</a>
+      <a class="side-link" href="{% url 'instructor_app:quiz_list' %}" {% if 'quiz' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-circle-question"></i>Quizzes</a>
+      <a class="side-link" href="{% url 'instructor_app:assignment_list' %}" {% if 'assignment' in view and 'peer' not in view %}aria-current="page"{% endif %}><i class="fa-solid fa-file-pen"></i>Assignments</a>
+      <a class="side-link" href="{% url 'instructor_app:submission_list' %}" {% if view == 'instructor_app:submission_list' or view == 'instructor_app:submission_grade' %}aria-current="page"{% endif %}><i class="fa-solid fa-clipboard-check"></i>Learner submissions</a>
+      <a class="side-link" href="{% url 'instructor_app:flashcard_list' %}" {% if 'flashcard' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-clone"></i>Flashcards</a>
+      <a class="side-link" href="{% url 'instructor_app:discussion_list' %}" {% if 'discussion' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-comments"></i>Course Q&amp;A</a>
+      <a class="side-link" href="{% url 'instructor_app:reviews_list' %}" {% if 'review' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-star"></i>Course reviews</a>
+      <a class="side-link" href="{% url 'instructor_app:course_performance_report' %}" {% if 'performance' in view or 'report' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-chart-line"></i>Course reports</a>
+      <a class="side-link" href="{% url 'instructor_app:portfolio_analytics' %}" {% if view == 'instructor_app:portfolio_analytics' %}aria-current="page"{% endif %}><i class="fa-solid fa-chart-pie"></i>Learning analytics</a>
+      <a class="side-link" href="{% url 'instructor_app:sales_payments' %}" {% if 'sales' in view or 'payment' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-indian-rupee-sign"></i>Sales &amp; payments</a>
+      <a class="side-link" href="{% url 'instructor_app:certificate_list' %}" {% if 'certificate' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-certificate"></i>Course certificates</a>
+      <a class="side-link" href="{% url 'learner:profile' %}?from=studio" {% if view == 'learner:profile' %}aria-current="page"{% endif %}><i class="fa-solid fa-user-gear"></i>Instructor profile</a>
+
+      {% studio_course as cur %}
+      {% if cur %}
+      <div class="side-label">Current course</div>
+      <div class="studio-course">
+        <strong class="small" style="display:block;line-height:1.3">{{ cur.title }}</strong>
+        <span class="badge {% if cur.status == 'PUBLISHED' %}badge--success{% elif cur.status == 'SUBMITTED' %}badge--warning{% elif cur.status == 'REJECTED' %}badge--danger{% else %}badge--info{% endif %} mt-1">{{ cur.get_status_display }}</span>
+      </div>
+      <a class="side-link" href="{% url 'instructor_app:course_edit' cur.id %}" {% if view == 'instructor_app:course_edit' %}aria-current="page"{% endif %}><i class="fa-solid fa-pen"></i>Course details</a>
+      <a class="side-link" href="{% url 'instructor_app:course_curriculum' cur.id %}" {% if view == 'instructor_app:course_curriculum' %}aria-current="page"{% endif %}><i class="fa-solid fa-sitemap"></i>Curriculum &amp; activities</a>
+      <a class="side-link" href="{% url 'learner:course_detail' cur.slug %}" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i>Preview as learner</a>
+      {% endif %}
+
+      <div class="shell__foot">
+        <a class="side-link" href="{% url 'learner:home' %}"><i class="fa-solid fa-arrow-left"></i>Back to SmartStudy</a>
+        {% if user.is_admin_user %}<a class="side-link" href="{% url 'admin_app:dashboard' %}"><i class="fa-solid fa-shield-halved"></i>Admin portal</a>{% endif %}
+        <form method="post" action="{% url 'learner:logout' %}" style="margin:0">{% csrf_token %}<button type="submit" class="side-link" style="width:100%;background:none;border:0;text-align:left;cursor:pointer"><i class="fa-solid fa-arrow-right-from-bracket"></i>Log out</button></form>
+      </div>
+    </aside>
+
+    <div class="shell__main">
+      <header class="shell__top">
+        <button type="button" class="btn btn--icon btn--ghost shell-toggle" data-side-toggle aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+        <h1 class="grow truncate">{% block page_title %}Instructor Studio{% endblock %}</h1>
+        {% block top_actions %}{% endblock %}
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode"><i class="fa-solid fa-sun i-sun"></i><i class="fa-solid fa-moon i-moon"></i></button>
+        <div class="dropdown">
+          <button type="button" class="user-chip" data-dropdown-toggle aria-haspopup="true" aria-expanded="false"><span class="avatar">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user|initials }}{% endif %}</span><span class="name">{{ user.username }}</span></button>
+          <div class="menu">
+            <div class="menu__head"><strong>{{ user.get_full_display_name }}</strong><div class="xs muted">{{ user.get_role_display }}</div></div><hr>
+            <a href="{% url 'learner:profile' %}?from=studio"><i class="fa-solid fa-user-gear"></i>Profile &amp; settings</a>
+            <a href="{% url 'learner:change_password' %}"><i class="fa-solid fa-key"></i>Change password</a>
+            <a href="{% url 'learner:home' %}"><i class="fa-solid fa-arrow-left"></i>Back to SmartStudy</a><hr>
+            <form method="post" action="{% url 'learner:logout' %}" style="margin:0">{% csrf_token %}<button type="submit"><i class="fa-solid fa-arrow-right-from-bracket"></i>Log out</button></form>
+          </div>
+        </div>
+      </header>
+      {% include "components/_messages.html" %}
+      <main id="main" class="shell__content page-enter">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% endwith %}
+  <script src="{% static 'js/smartstudy.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

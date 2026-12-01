@@ -1,0 +1,91 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}All Assignments{% endblock %}
+{% block page_title %}All Assignments{% endblock %}
+{% block top_actions %}
+<a href="{% url 'admin_app:admin_assessment_activity' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-chart-line"></i> Assessment Activity
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Platform Assignments</h2>
+    <p class="mb-0">Platform-wide overview of course assignments and learner submissions.</p>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" class="table-tools" role="search">
+    <div class="row row--wrap" style="flex:1">
+      <div class="input-icon" style="min-width:260px; flex:1">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="input" name="q" type="search" value="{{ search_query }}" placeholder="Search assignment or course…" style="min-height:38px">
+      </div>
+      <button class="btn btn--primary btn--sm" type="submit">Search</button>
+      {% if search_query %}
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_app:admin_assignment_list' %}">Clear</a>
+      {% endif %}
+    </div>
+    <span class="small muted">{{ assignments|length }} assignment{{ assignments|length|pluralize }}</span>
+  </form>
+
+  {% if assignments %}
+  <div class="table-wrap">
+    <table class="table" data-table data-page-size="10">
+      <thead>
+        <tr>
+          <th data-sort="text">Assignment Title</th>
+          <th data-sort="text">Course</th>
+          <th data-sort="text">Instructor</th>
+          <th data-sort="num">Total Marks</th>
+          <th data-sort="text">Deadline</th>
+          <th data-sort="num">Submissions</th>
+          <th data-sort="text">Status</th>
+          <th class="right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in assignments %}
+        <tr>
+          <td>
+            <strong>{{ a.title }}</strong>
+            {% if a.lesson %}
+            <div class="xs muted">Lesson: {{ a.lesson.title }}</div>
+            {% endif %}
+          </td>
+          <td><strong>{{ a.course.title }}</strong></td>
+          <td class="small">{{ a.instructor.get_full_display_name }}</td>
+          <td data-v="{{ a.total_marks }}"><strong>{{ a.total_marks }}</strong></td>
+          <td class="small">{% if a.deadline %}{{ a.deadline|date:"M j, Y H:i" }}{% else %}<span class="muted">No deadline</span>{% endif %}</td>
+          <td>
+            <a href="{% url 'admin_app:admin_assignment_submissions' a.id %}" class="small font-bold">
+              <i class="fa-solid fa-inbox"></i> {{ a.submissions.count }} submission{{ a.submissions.count|pluralize }}
+            </a>
+          </td>
+          <td>
+            {% if a.is_published %}
+            <span class="badge badge--success badge--dot">Published</span>
+            {% else %}
+            <span class="badge badge--dot">Draft</span>
+            {% endif %}
+          </td>
+          <td class="right nowrap">
+            <a href="{% url 'admin_app:admin_assignment_submissions' a.id %}" class="btn btn--sm btn--soft">Submissions</a>
+            <a href="{% url 'admin_app:admin_assignment_delete' a.id %}" class="btn btn--sm btn--danger">Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-file-pen"></i></div>
+    <h3>No assignments found</h3>
+    <p>No platform assignments match your search criteria.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

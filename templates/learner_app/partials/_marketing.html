@@ -1,0 +1,176 @@
+{% load ss_tags %}
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="container container--wide hero__grid">
+    <div>
+      <span class="pill-note"><b>NEW</b> Courses where you try first, then learn</span>
+      <h1>Don’t just watch lessons. <span class="gradient-text">Actually learn them.</span></h1>
+      <p class="hero__lead">{{ platform_settings.site_name|default:'SmartStudy' }} lets you attempt a problem before the explanation, practise with instant feedback, and revise at exactly the right time — so what you learn stays learned.</p>
+      <div class="hero__cta">
+        <a href="{% url 'learner:course_catalog' %}" class="btn btn--primary btn--lg">Explore courses <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="{% url 'learner:register' %}" class="btn btn--lg">Create a free account</a>
+      </div>
+      <div class="hero__proof">
+        <div class="stat"><span class="stat__value" data-count="{{ total_courses }}">{{ total_courses }}</span><span class="stat__label">Live courses</span></div>
+        <div class="stat"><span class="stat__value" data-count="{{ total_learners }}">{{ total_learners }}</span><span class="stat__label">Learners</span></div>
+        <div class="stat"><span class="stat__value">3-in-1</span><span class="stat__label">Try · Practise · Revise</span></div>
+      </div>
+    </div>
+
+    <div class="try" data-reveal>
+      <span class="float-chip float-chip--a"><i class="fa-solid fa-bolt"></i> Instant feedback</span>
+      <div class="try__card" data-try data-answer="3">
+        <div class="try__top"><span class="badge badge--primary"><i class="fa-solid fa-lightbulb"></i> Learn by Trying</span><span class="xs muted mono">Try it · 10 seconds</span></div>
+        <div class="code-window">
+          <div class="code-window__bar"><i class="dot dot--r"></i><i class="dot dot--y"></i><i class="dot dot--g"></i><span style="margin-left:.5rem">example.py</span></div>
+<pre class="code"><code>a = [1, 2, 3]
+b = a
+b.append(4)
+print(len(a) - 1)</code></pre>
+        </div>
+        <div class="try__q">What do you think this prints?</div>
+        <div class="try__opts">
+          <button class="try__opt" value="2">2</button><button class="try__opt" value="3">3</button><button class="try__opt" value="4">4</button>
+        </div>
+        <div class="try__reveal"><b class="try__verdict"></b> <span>Both names point at the <em>same</em> list, so <code>a</code> sees the new item: length 4, minus 1 = 3. This is the kind of “aha” you get before every lesson.</span></div>
+      </div>
+      <span class="float-chip float-chip--b"><i class="fa-solid fa-fire"></i> Learning streak</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="section" id="how-it-works" style="padding-top:2rem">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">How it works</span><h2>A different way to finish a course</h2><p>Every lesson is built around four simple moments.</p></div>
+    <div class="steps">
+      <div class="step" data-reveal><h3>Learn by Trying</h3><p>Make a prediction first. Being a little wrong is the fastest way to remember the right answer.</p></div>
+      <div class="step" data-reveal style="--d:80ms"><h3>Practice</h3><p>Run real code, answer questions and get hints one step at a time — never just the answer.</p></div>
+      <div class="step" data-reveal style="--d:160ms"><h3>Daily Revision</h3><p>Short flashcards resurface ideas right before you would forget them.</p></div>
+      <div class="step" data-reveal style="--d:240ms"><h3>Stay motivated</h3><p>Streaks, goals and achievements keep you coming back — and build a portfolio you can share.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURED COURSES ============ -->
+<section class="section" style="padding-top:1rem">
+  <div class="container container--wide">
+    <div class="section-head section-head--row" data-reveal>
+      <div><span class="eyebrow">Featured</span><h2 class="mb-0">Start with a course</h2></div>
+      <a href="{% url 'learner:course_catalog' %}" class="btn">Browse all <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+    {% if featured_courses %}
+    <div class="grid grid--auto" style="--min:290px">
+      {% for course in featured_courses %}<div data-reveal style="--d:{{ forloop.counter0|mul:60|floatformat:0 }}ms">{% include 'components/_course_card.html' %}</div>{% endfor %}
+    </div>
+    {% else %}
+      {% include 'components/_empty.html' with icon='book-open' title='Courses are on their way' text='No courses have been published yet. Check back soon — or become an instructor and publish the first one.' cta_url='/instructor/apply/' cta_label='Become an instructor' %}
+    {% endif %}
+  </div>
+</section>
+
+<!-- ============ CATEGORIES ============ -->
+{% if categories %}
+<section class="section" style="padding-top:1rem">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">Popular categories</span><h2>Find your next skill</h2></div>
+    <div class="cat-grid">
+      {% for c in categories %}
+      <a class="cat-tile" href="{% url 'learner:course_catalog' %}?category={{ c.slug }}" data-reveal>
+        <span class="icon-tile icon-tile--{% cycle 'blue' 'cyan' 'green' 'amber' %}"><i class="fa-solid fa-{{ c.icon_name|fa_icon }}"></i></span>
+        <span><b>{{ c.name }}</b><small>{{ c.description|truncatechars:48|default:'Explore courses' }}</small></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ============ ENGINES ============ -->
+<section class="section">
+  <div class="container container--wide stack" style="--stack:5rem">
+    <div class="feature">
+      <div data-reveal>
+        <span class="eyebrow">Learn by Trying</span><h2>See the problem before the explanation</h2>
+        <p>Each lesson opens with a short challenge. You commit to an answer, then read the explanation with a real question already in your head.</p>
+        <ul><li><i class="fa-solid fa-check"></i>Predict what code will print</li><li><i class="fa-solid fa-check"></i>Spot the bug in a flawed solution</li><li><i class="fa-solid fa-check"></i>Explain your answer in your own words</li></ul>
+      </div>
+      <div class="code-window" data-reveal style="--d:120ms">
+        <div class="code-window__bar"><i class="dot dot--r"></i><i class="dot dot--y"></i><i class="dot dot--g"></i><span style="margin-left:.5rem">Practice · Find the error</span></div>
+<pre class="code"><code>def average(nums):
+    return sum(nums) / len(nums) + 1
+# Why is this result always too high?</code></pre>
+      </div>
+    </div>
+    <div class="feature feature--flip">
+      <div data-reveal>
+        <span class="eyebrow">Daily Revision</span><h2>Remember it next month, not just tonight</h2>
+        <p>Ideas you have studied come back as quick flashcards, spaced further apart each time you recall them. Five focused minutes a day beats a weekend of cramming.</p>
+        <ul><li><i class="fa-solid fa-check"></i>Due today, overdue and upcoming at a glance</li><li><i class="fa-solid fa-check"></i>Rate how easy it felt — we schedule the rest</li></ul>
+      </div>
+      <div class="card card--pad-lg" data-reveal style="--d:120ms">
+        <div class="row row--between mb-2"><span class="badge badge--primary">Flashcard</span><span class="xs muted">Due today</span></div>
+        <h3>Why is a hash lookup O(1) on average?</h3>
+        <div class="row mt-2"><span class="btn btn--sm">Again</span><span class="btn btn--sm">Hard</span><span class="btn btn--sm btn--soft">Good</span><span class="btn btn--sm">Easy</span></div>
+      </div>
+    </div>
+    <div class="feature">
+      <div data-reveal>
+        <span class="eyebrow">Achievements</span><h2>Progress you can actually see</h2>
+        <p>Build a learning streak, hit your goals and unlock achievements. Finish a course and receive a certificate anyone can verify.</p>
+        <a href="{% url 'learner:register' %}" class="btn btn--primary mt-1">Start your streak</a>
+      </div>
+      <div class="ach-grid" data-reveal style="--d:120ms;grid-template-columns:repeat(2,1fr)">
+        <div class="ach"><div class="ach__icon"><i class="fa-solid fa-circle-check"></i></div><h4>First Steps</h4><p>Complete your first lesson</p></div>
+        <div class="ach"><div class="ach__icon"><i class="fa-solid fa-fire"></i></div><h4>Unstoppable</h4><p>Keep a 7-day streak</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INSTRUCTORS ============ -->
+{% featured_instructors 3 as instructors %}
+{% if instructors %}
+<section class="section" style="padding-top:1rem">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">Instructors</span><h2>Learn from people who build things</h2></div>
+    <div class="grid grid--3">
+      {% for p in instructors %}
+      <div class="instructor-card" data-reveal>
+        <span class="avatar avatar--lg">{% if p.user.avatar %}<img src="{{ p.user.avatar.url }}" alt="">{% else %}{{ p.user|initials }}{% endif %}</span>
+        <div><b>{{ p.user.get_full_display_name }}</b><div class="small muted">{{ p.headline|truncatechars:70 }}</div>
+        <div class="small mt-1"><span class="rating"><i class="fa-solid fa-star"></i>{{ p.average_rating }}</span> <span class="muted">· {{ p.total_students }} students</span></div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ============ REVIEWS (real learner reviews only) ============ -->
+{% recent_reviews 3 as reviews %}
+{% if reviews %}
+<section class="section" style="padding-top:1rem">
+  <div class="container container--wide">
+    <div class="section-head" data-reveal><span class="eyebrow">Learner reviews</span><h2>What learners say</h2></div>
+    <div class="grid grid--3">
+      {% for r in reviews %}
+      <figure class="quote" data-reveal style="margin:0"><div class="stars">{% for i in "12345"|make_list %}{% if forloop.counter <= r.rating %}★{% endif %}{% endfor %}</div>
+        <p class="mt-1">“{{ r.comment|truncatechars:160 }}”</p>
+        <figcaption class="small muted">{{ r.learner.get_full_display_name }} · {{ r.course.title|truncatechars:40 }}</figcaption></figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ============ CTA ============ -->
+<section class="section" style="padding-top:1rem">
+  <div class="container container--wide">
+    <div class="cta-band" data-reveal>
+      <h2>Ready to learn something that sticks?</h2>
+      <p>Create a free account and try your first lesson in under a minute.</p>
+      <a href="{% url 'learner:register' %}" class="btn btn--lg">Get started free</a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,115 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block page_title %}{% if is_edit %}Edit Learning Challenge{% else %}Create Learning Challenge{% endif %} — Admin{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'admin_app:admin_challenge_list' %}" class="btn btn--subtle btn--sm">
+  <i class="fa-solid fa-arrow-left me-1"></i> Back to Challenges
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:760px;margin:0 auto;">
+  <div class="card__header p-4" style="border-bottom:1px solid #e2e8f0;">
+    <h2 class="h3 mb-1">{% if is_edit %}Edit Challenge: {{ challenge.title }}{% else %}New Learning Challenge{% endif %}</h2>
+    <p class="muted small mb-0">Configure challenge frequency, target metric thresholds, and coin reward values.</p>
+  </div>
+
+  <form method="post" class="p-4 stack" style="--stack:1.25rem;">
+    {% csrf_token %}
+
+    <div class="grid grid--2" style="--gap:1rem;">
+      <div>
+        <label class="form-label font-bold small">Challenge Code <span class="text-danger">*</span></label>
+        {% if is_edit %}
+          <input type="text" class="form-control" value="{{ challenge.code }}" disabled readonly>
+          <div class="xs muted mt-1">Unique immutable identifier</div>
+        {% else %}
+          <input type="text" name="code" class="form-control" placeholder="e.g. DAILY_LESSONS_3" required>
+          <div class="xs muted mt-1">Uppercase letters, numbers, and underscores</div>
+        {% endif %}
+      </div>
+
+      <div>
+        <label class="form-label font-bold small">Challenge Title <span class="text-danger">*</span></label>
+        <input type="text" name="title" class="form-control" value="{% if is_edit %}{{ challenge.title }}{% endif %}" placeholder="e.g. Triple Study Sprint" required>
+      </div>
+    </div>
+
+    <div>
+      <label class="form-label font-bold small">Description</label>
+      <textarea name="description" class="form-control" rows="2" placeholder="Clear instructions for the learner...">{% if is_edit %}{{ challenge.description }}{% endif %}</textarea>
+    </div>
+
+    <div class="grid grid--2" style="--gap:1rem;">
+      <div>
+        <label class="form-label font-bold small">Frequency <span class="text-danger">*</span></label>
+        <select name="frequency" class="form-control" required>
+          {% for val, label in frequencies %}
+            <option value="{{ val }}" {% if is_edit and challenge.frequency == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <div class="xs muted mt-1">Determines period start/end and reset window</div>
+      </div>
+
+      <div>
+        <label class="form-label font-bold small">Target Metric <span class="text-danger">*</span></label>
+        <select name="target_metric" class="form-control" required>
+          {% for val, label in metrics %}
+            <option value="{{ val }}" {% if is_edit and challenge.target_metric == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <div class="xs muted mt-1">Database activity checked during evaluation</div>
+      </div>
+    </div>
+
+    <div class="grid grid--3" style="--gap:1rem;">
+      <div>
+        <label class="form-label font-bold small">Target Value <span class="text-danger">*</span></label>
+        <input type="number" name="target_value" class="form-control" min="1" value="{% if is_edit %}{{ challenge.target_value }}{% else %}1{% endif %}" required>
+        <div class="xs muted mt-1">Units (minutes, count, days)</div>
+      </div>
+
+      <div>
+        <label class="form-label font-bold small">Coin Reward <span class="text-danger">*</span></label>
+        <input type="number" name="coin_reward" class="form-control" min="1" value="{% if is_edit %}{{ challenge.coin_reward }}{% else %}10{% endif %}" required>
+        <div class="xs muted mt-1">SmartStudy virtual coins</div>
+      </div>
+
+      <div>
+        <label class="form-label font-bold small">Display Order</label>
+        <input type="number" name="order" class="form-control" value="{% if is_edit %}{{ challenge.order }}{% else %}10{% endif %}">
+        <div class="xs muted mt-1">Lower appears first</div>
+      </div>
+    </div>
+
+    <div class="grid grid--2" style="--gap:1rem;">
+      <div>
+        <label class="form-label font-bold small">FontAwesome Icon Class</label>
+        <input type="text" name="icon_class" class="form-control" value="{% if is_edit %}{{ challenge.icon_class }}{% else %}fa-trophy{% endif %}" placeholder="e.g. fa-book-open">
+      </div>
+
+      <div>
+        <label class="form-label font-bold small">Accent Color (Hex)</label>
+        <input type="text" name="accent_color" class="form-control" value="{% if is_edit %}{{ challenge.accent_color }}{% else %}#3b82f6{% endif %}" placeholder="#3b82f6">
+      </div>
+    </div>
+
+    <div class="p-3" style="background:#f8fafc;border-radius:8px;">
+      <label class="form-check" style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;margin-bottom:0;">
+        <input type="checkbox" name="is_active" {% if not is_edit or challenge.is_active %}checked{% endif %}>
+        <span class="font-bold small">Active Challenge</span>
+      </label>
+      <div class="xs muted mt-1" style="margin-left:1.6rem;">When active, automatically assigned to eligible learners for each active period.</div>
+    </div>
+
+    <div class="pt-3" style="border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:0.75rem;">
+      <a href="{% url 'admin_app:admin_challenge_list' %}" class="btn btn--subtle">Cancel</a>
+      <button type="submit" class="btn btn--primary">
+        <i class="fa-solid fa-save me-1"></i> {% if is_edit %}Save Changes{% else %}Create Challenge{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

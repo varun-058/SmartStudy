@@ -1,0 +1,72 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}Attempts for {{ quiz.title }}{% endblock %}
+{% block page_title %}Quiz Attempts{% endblock %}
+{% block top_actions %}
+<a href="{% url 'admin_app:admin_quiz_list' %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Quizzes
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>{{ quiz.title }} — Learner Attempts</h2>
+    <p class="mb-0">Course: <strong>{{ quiz.course.title }}</strong> · Instructor: {{ quiz.instructor.get_full_display_name }}</p>
+  </div>
+</div>
+
+<section class="card">
+  {% if attempts %}
+  <div class="table-wrap">
+    <table class="table" data-table data-page-size="10">
+      <thead>
+        <tr>
+          <th data-sort="text">Learner</th>
+          <th data-sort="text">Date &amp; Time</th>
+          <th data-sort="num">Marks Obtained</th>
+          <th data-sort="num">Percentage</th>
+          <th data-sort="num">Correct / Total</th>
+          <th data-sort="text">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for att in attempts %}
+        <tr>
+          <td>
+            <div class="row">
+              <span class="avatar" style="--size:32px">{{ att.learner|initials }}</span>
+              <div>
+                <strong>{{ att.learner.get_full_display_name }}</strong>
+                <div class="xs muted">@{{ att.learner.username }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="small">{{ att.started_at|date:"M j, Y H:i" }}</td>
+          <td data-v="{{ att.marks_obtained }}"><strong>{{ att.marks_obtained }}</strong> / {{ att.total_marks }}</td>
+          <td data-v="{{ att.percentage }}"><strong>{{ att.percentage }}%</strong></td>
+          <td class="small">
+            <span class="badge badge--success">{{ att.correct_count }} correct</span>
+            <span class="badge badge--danger">{{ att.incorrect_count }} wrong</span>
+          </td>
+          <td>
+            {% if att.passed %}
+            <span class="badge badge--success badge--dot">Passed</span>
+            {% else %}
+            <span class="badge badge--danger badge--dot">Failed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty__icon"><i class="fa-solid fa-chart-simple"></i></div>
+    <h3>No attempts yet</h3>
+    <p>No learners have attempted this quiz yet.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

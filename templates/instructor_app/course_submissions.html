@@ -1,0 +1,111 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Submissions &amp; Assessments — {{ course.title }}{% endblock %}
+
+{% block content %}
+<main id="main" class="p-8 max-w-6xl mx-auto space-y-8">
+  <div class="mb-6">
+    <a href="{% url 'instructor_app:course_curriculum' course.id %}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">← Back to Curriculum</a>
+    <h1 class="h2 mt-1">Course Submissions &amp; Assessments</h1>
+    <p class="text-sm text-muted">Course: {{ course.title }}</p>
+  </div>
+
+  <!-- Lesson Assignments Submissions -->
+  <div class="card p-6">
+    <h3 class="h3 font-bold mb-4">Lesson Assignment Submissions</h3>
+    {% if assignment_submissions %}
+    <div class="overflow-x-auto">
+      <table class="table w-full text-sm">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Lesson</th>
+            <th>Status</th>
+            <th>Grade</th>
+            <th>Submitted</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in assignment_submissions %}
+          <tr>
+            <td>
+              <strong>{{ sub.learner.get_full_display_name }}</strong>
+              <span class="text-xs text-muted block">@{{ sub.learner.username }}</span>
+            </td>
+            <td>{{ sub.lesson.title }}</td>
+            <td>
+              <span class="badge {% if sub.status == 'GRADED' %}badge--success{% elif sub.status == 'SUBMITTED' %}badge--warning{% else %}badge--neutral{% endif %}">
+                {{ sub.get_status_display }}
+              </span>
+            </td>
+            <td>
+              {% if sub.grade is not None %}
+                <span class="font-bold text-indigo-600">{{ sub.grade }}/100</span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-xs text-muted">{{ sub.submitted_at|date:"M d, Y" }}</td>
+            <td>
+              <a href="{% url 'instructor_app:grade_assignment_submission' sub.id %}" class="btn btn--sm btn--primary">
+                Review &amp; Grade
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-sm py-4">No lesson assignments submitted by learners yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Module Assessment Attempts -->
+  <div class="card p-6">
+    <h3 class="h3 font-bold mb-4">Module Section Assessment Attempts</h3>
+    {% if assessment_attempts %}
+    <div class="overflow-x-auto">
+      <table class="table w-full text-sm">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Assessment / Module</th>
+            <th>Score</th>
+            <th>Status</th>
+            <th>Completed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for att in assessment_attempts %}
+          <tr>
+            <td>
+              <strong>{{ att.learner.get_full_display_name }}</strong>
+              <span class="text-xs text-muted block">@{{ att.learner.username }}</span>
+            </td>
+            <td>
+              <strong>{{ att.assessment.title }}</strong>
+              <span class="text-xs text-muted block">{{ att.assessment.module.title }}</span>
+            </td>
+            <td><strong class="text-indigo-600">{{ att.score }}%</strong></td>
+            <td>
+              {% if att.passed %}
+                <span class="badge badge--success">Passed</span>
+              {% else %}
+                <span class="badge badge--danger">Failed</span>
+              {% endif %}
+            </td>
+            <td class="text-xs text-muted">{{ att.started_at|date:"M d, Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-sm py-4">No module assessments taken by learners yet.</p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

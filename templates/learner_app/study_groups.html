@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}{{ course.title }} · Study Groups{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="panel-head mb-3">
+    <div>
+      <div class="small muted"><a href="{% url 'learner:course_detail' course.slug %}">&larr; Back to {{ course.title }}</a></div>
+      <h1 class="mt-1"><i class="fa-solid fa-users" style="color:var(--primary)"></i> Peer Study Groups</h1>
+      <p class="small muted mb-0">Join a focused study group for {{ course.title }} to share progress, work through labs, and support each other.</p>
+    </div>
+    <button type="button" class="btn btn--primary" data-modal-open="create-group-dialog">
+      <i class="fa-solid fa-plus"></i> Create study group
+    </button>
+  </div>
+
+  <div class="grid grid--auto" style="--min:300px;gap:1.25rem">
+    {% for g in groups %}
+    <div class="card card--pad stack" style="--stack:.75rem">
+      <div class="row row--between">
+        <h3 class="mb-0" style="font-size:var(--fs-md)">{{ g.name }}</h3>
+        <span class="badge badge--soft"><i class="fa-solid fa-user-group"></i> {{ g.member_count }}/{{ g.max_members }}</span>
+      </div>
+      <p class="small muted mb-0" style="min-height:40px">{{ g.description|default:"Focused group studying together." }}</p>
+      <div class="row row--between pt-1" style="border-top:1px solid var(--border)">
+        <span class="xs muted">Created by {{ g.creator.get_full_display_name }}</span>
+        <a class="btn btn--sm btn--primary" href="{% url 'learner:study_group_detail' course.slug g.id %}">Open group</a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty" style="grid-column:1/-1">
+      <div class="empty__icon"><i class="fa-solid fa-users"></i></div>
+      <h3>No study groups yet</h3>
+      <p>Be the first to start a small peer circle for {{ course.title }}.</p>
+      <button type="button" class="btn btn--primary mt-1" data-modal-open="create-group-dialog"><i class="fa-solid fa-plus"></i> Create group</button>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{# Dialog: Create Study Group #}
+<dialog class="modal" id="create-group-dialog" aria-labelledby="cg-title">
+  <form method="post" data-loading="Creating group…">
+    {% csrf_token %}
+    <div class="modal__head"><h3 id="cg-title">Create a study group</h3><button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal__body field-group">
+      <div class="field">
+        <label class="label" for="sg-name">Group name <span class="req">*</span></label>
+        <input class="input" id="sg-name" name="name" required placeholder="e.g. Algorithms Morning Study Squad">
+      </div>
+      <div class="field">
+        <label class="label" for="sg-desc">Study goals / Focus</label>
+        <textarea class="textarea" id="sg-desc" name="description" rows="3" placeholder="What are your target days or milestones?"></textarea>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-max">Max members</label>
+        <input class="input" id="sg-max" name="max_members" type="number" min="2" max="50" value="10">
+      </div>
+    </div>
+    <div class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button class="btn btn--primary" type="submit">Create group</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

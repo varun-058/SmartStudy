@@ -1,0 +1,243 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}{% if exercise %}Edit activity{% else %}New activity{% endif %} · {{ lesson.title }}{% endblock %}
+{% block page_title %}{% if exercise %}Edit practice activity{% else %}New practice activity{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>{% if exercise %}Edit “{{ exercise.title }}”{% else %}Add an activity to “{{ lesson.title }}”{% endif %}</h2>
+    <p class="mb-0">Learners attempt it right in the lesson, with hints, isolated checking, and feedback.</p>
+  </div>
+  <a class="btn btn--ghost" href="{% url 'instructor_app:course_curriculum' lesson.module.course.id %}"><i
+      class="fa-solid fa-arrow-left"></i> Back to curriculum</a>
+</div>
+
+<form method="post" data-loading="Saving activity…" class="stack" id="ex-form" style="--stack:1.5rem">
+  {% csrf_token %}
+  <section class="card card--pad-lg">
+    <h3>Activity type</h3>
+    <div class="type-grid mt-2" role="radiogroup" aria-label="Activity type">
+      <label class="type-opt"><input type="radio" name="activity_type" value="CODE" {% if not exercise or exercise.activity_type == 'CODE' %}checked{% endif %}><i class="fa-solid fa-code"></i>Programming</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="PREDICT_OUTPUT" {% if exercise.activity_type == 'PREDICT_OUTPUT' %}checked{% endif %}><i class="fa-solid fa-eye"></i>Predict output</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="FIND_ERROR" {% if exercise.activity_type == 'FIND_ERROR' or exercise.activity_type == 'DEBUG_ERROR' %}checked{% endif %}><i class="fa-solid fa-bug"></i>Debugging</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="FILL_BLANKS" {% if exercise.activity_type == 'FILL_BLANKS' %}checked{% endif %}><i class="fa-solid fa-pen-to-square"></i>Fill in the blank</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="MCQ" {% if exercise.activity_type == 'MCQ' %}checked{% endif %}><i class="fa-solid fa-list-check"></i>Multiple choice</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="TRUE_FALSE" {% if exercise.activity_type == 'TRUE_FALSE' %}checked{% endif %}><i class="fa-solid fa-toggle-on"></i>True / False</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="SHORT_ANSWER" {% if exercise.activity_type == 'SHORT_ANSWER' %}checked{% endif %}><i class="fa-solid fa-font"></i>Short Answer</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="MATCHING" {% if exercise.activity_type == 'MATCHING' %}checked{% endif %}><i class="fa-solid fa-shuffle"></i>Matching pairs</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="ORDER_STEPS" {% if exercise.activity_type == 'ORDER_STEPS' %}checked{% endif %}><i class="fa-solid fa-list-ol"></i>Order the steps</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="SCENARIO" {% if exercise.activity_type == 'SCENARIO' %}checked{% endif %}><i class="fa-solid fa-diagram-project"></i>Scenario</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="EXPLAIN_ANSWER" {% if exercise.activity_type == 'EXPLAIN_ANSWER' %}checked{% endif %}><i class="fa-solid fa-comments"></i>Explain your answer</label>
+      <label class="type-opt"><input type="radio" name="activity_type" value="CASE_STUDY" {% if exercise.activity_type == 'CASE_STUDY' %}checked{% endif %}><i class="fa-solid fa-briefcase"></i>Case Study</label>
+    </div>
+  </section>
+
+  <section class="card card--pad-lg">
+    <h3>The question</h3>
+    <div class="field-group mt-2">
+      <div class="field"><label class="label" for="title">Title <span class="req">*</span></label><input class="input"
+          id="title" name="title" required maxlength="255" value="{{ exercise.title|default:'' }}"
+          placeholder="e.g. Reverse a string"></div>
+      <div class="field"><label class="label" for="prompt">Instructions <span class="req">*</span></label><textarea
+          class="textarea" id="prompt" name="prompt" rows="3" required
+          placeholder="Tell learners exactly what to do.">{{ exercise.prompt|default:'' }}</textarea></div>
+      <div class="grid grid--2">
+        <div class="field"><label class="label" for="difficulty">Difficulty</label><select class="select"
+            id="difficulty" name="difficulty">
+            <option value="EASY" {% if exercise.difficulty == 'EASY' %}selected{% endif %}>Easy</option>
+            <option value="MEDIUM" {% if not exercise or exercise.difficulty == 'MEDIUM' %}selected{% endif %}>Medium
+            </option>
+            <option value="HARD" {% if exercise.difficulty == 'HARD' %}selected{% endif %}>Hard</option>
+          </select></div>
+        <div class="field"><label class="label" for="points">Points</label><input class="input" id="points"
+            name="points" type="number" min="1" value="{{ exercise.points|default:10 }}"></div>
+      </div>
+
+      {# Code exercises #}
+      <div class="sub-field" data-for="CODE">
+        <div class="field"><label class="label" for="starter_code_c">Starter code</label><textarea
+            class="textarea textarea--code" id="starter_code_c" name="starter_code" rows="7" spellcheck="false"
+            placeholder="def solve(s):&#10;    # your code here&#10;    pass">{{ exercise.starter_code|default:'' }}</textarea>
+        </div>
+        <div class="field"><label class="label" for="solution_code">Reference solution</label><textarea
+            class="textarea textarea--code" id="solution_code" name="solution_code" rows="5"
+            spellcheck="false">{{ exercise.solution_code|default:'' }}</textarea><span class="help">Only visible to
+            you.</span></div>
+        <div class="grid grid--2 mt-2">
+          <div class="field"><label class="label" for="testcase_input">Test input (stdin)</label><textarea
+              class="textarea textarea--code" id="testcase_input" name="testcase_input" rows="3"
+              style="min-height:80px">{{ testcase.input_data|default:'' }}</textarea></div>
+          <div class="field"><label class="label" for="testcase_output">Expected output</label><textarea
+              class="textarea textarea--code" id="testcase_output" name="testcase_output" rows="3"
+              style="min-height:80px">{{ testcase.expected_output|default:'' }}</textarea></div>
+        </div>
+        <p class="help mt-1">With no expected output, learners pass as soon as their code runs without errors.</p>
+      </div>
+
+      {# Predict output / Find error / Fill blanks code snippet #}
+      <div class="sub-field" data-for="PREDICT_OUTPUT FIND_ERROR FILL_BLANKS">
+        <div class="field"><label class="label" for="starter_code_p">Code shown to the learner</label><textarea
+            class="textarea textarea--code" id="starter_code_p" name="starter_code" rows="6"
+            spellcheck="false">{{ exercise.starter_code|default:'' }}</textarea></div>
+      </div>
+
+      {# Correct answer for single response / MCQ #}
+      <div class="sub-field" data-for="PREDICT_OUTPUT FIND_ERROR FILL_BLANKS MCQ">
+        <div class="field mt-2"><label class="label" for="correct_answer">Correct answer <span
+              class="req">*</span></label><input class="input" id="correct_answer" name="correct_answer" maxlength="255"
+            value="{{ exercise.correct_answer|default:'' }}" placeholder="Exact answer (not case sensitive)"></div>
+      </div>
+
+      {# Multiple Choice Option Authoring #}
+      <div class="sub-field" data-for="MCQ">
+        <div class="field mt-2">
+          <label class="label">Multiple-choice options (one per line) <span class="req">*</span></label>
+          <textarea class="textarea" id="mcq_options_text" rows="5"
+            placeholder="Option A&#10;Option B&#10;Option C&#10;Option D"></textarea>
+          <span class="help">Enter every choice on its own line. Make sure the correct answer above matches one of these
+            choices exactly.</span>
+        </div>
+      </div>
+
+      {# Matching Activity Authoring #}
+      <div class="sub-field" data-for="MATCHING">
+        <div class="field mt-2">
+          <label class="label">Matching pairs (format: <code>Item -> Match</code> per line) <span
+              class="req">*</span></label>
+          <textarea class="textarea" id="matching_pairs_text" rows="5"
+            placeholder="int -> Integer number&#10;str -> Text sequence&#10;list -> Mutable ordered collection&#10;dict -> Key-value mapping"></textarea>
+          <span class="help">Use an arrow <code>-&gt;</code> or equals <code>=</code> between the left term and the
+            right match on each line.</span>
+        </div>
+      </div>
+
+      {# Order Steps Authoring #}
+      <div class="sub-field" data-for="ORDER_STEPS">
+        <div class="field mt-2">
+          <label class="label">Correct steps in order (one per line) <span class="req">*</span></label>
+          <textarea class="textarea" id="order_steps_text" rows="5"
+            placeholder="Identify the base case&#10;Define the recursive relation&#10;Execute the recursive step&#10;Return the combined result"></textarea>
+          <span class="help">Write the steps in the correct order, without numbers — leading numbers are removed so they don't give the answer away. The platform scrambles them for learners.</span>
+        </div>
+      </div>
+
+      {# Hidden serialized options JSON field submitted to server #}
+      <input type="hidden" name="options_json" id="options_json" value="{{ exercise.options_json|default:'[]' }}">
+
+      {# Explain Answer Rubric #}
+      <div class="sub-field" data-for="EXPLAIN_ANSWER">
+        <div class="field"><label class="label" for="starter_code_e">Flawed explanation or code to
+            critique</label><textarea class="textarea" id="starter_code_e" name="starter_code" rows="4"
+            placeholder="Paste the incorrect solution or explanation learners should challenge.">{{ exercise.starter_code|default:'' }}</textarea>
+        </div>
+        <div class="field mt-2"><label class="label" for="rubric_keywords">Key concepts to look for</label><input
+            class="input" id="rubric_keywords" name="rubric_keywords" maxlength="500"
+            value="{{ exercise.rubric_keywords|default:'' }}" placeholder="reference, mutable, same object"><span
+            class="help">Comma-separated. Responses are scored on how many appear.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card--pad-lg">
+    <h3>Progressive hints</h3>
+    <p class="small">Learners unlock these one at a time — from a nudge to the full explanation.</p>
+    <div class="field-group">
+      <div class="field"><label class="label" for="hint_1">1 · Gentle nudge</label><input class="input" id="hint_1"
+          name="hint_1" maxlength="300" value="{{ exercise.hint_1|default:'' }}"></div>
+      <div class="field"><label class="label" for="hint_2">2 · Common mistake</label><input class="input" id="hint_2"
+          name="hint_2" maxlength="300" value="{{ exercise.hint_2|default:'' }}"></div>
+      <div class="field"><label class="label" for="hint_3">3 · Specific clue</label><input class="input" id="hint_3"
+          name="hint_3" maxlength="300" value="{{ exercise.hint_3|default:'' }}"></div>
+      <div class="field"><label class="label" for="worked_example">4 · Worked example</label><textarea class="textarea"
+          id="worked_example" name="worked_example" rows="3"
+          style="min-height:80px">{{ exercise.worked_example|default:'' }}</textarea></div>
+      <div class="field"><label class="label" for="complete_explanation">5 · Complete explanation</label><textarea
+          class="textarea" id="complete_explanation" name="complete_explanation" rows="3"
+          style="min-height:80px">{{ exercise.complete_explanation|default:'' }}</textarea></div>
+    </div>
+  </section>
+
+  <div class="row" style="justify-content:flex-end">
+    <a class="btn btn--ghost" href="{% url 'instructor_app:course_curriculum' lesson.module.course.id %}">Cancel</a>
+    <button class="btn btn--primary btn--lg" type="submit"><i class="fa-solid fa-check"></i> {% if exercise %}Save
+      changes{% else %}Add activity{% endif %}</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var form = document.getElementById('ex-form'), subs = [].slice.call(form.querySelectorAll('.sub-field'));
+    var optionsJsonInput = document.getElementById('options_json');
+    var mcqText = document.getElementById('mcq_options_text');
+    var matchText = document.getElementById('matching_pairs_text');
+    var orderText = document.getElementById('order_steps_text');
+
+    // Pre-populate authoring textareas from existing options_json
+    try {
+      var existing = JSON.parse(optionsJsonInput.value || '[]');
+      if (Array.isArray(existing) && existing.length > 0) {
+        if (typeof existing[0] === 'string') {
+          mcqText.value = existing.join('\n');
+          orderText.value = existing.join('\n');
+        } else if (existing[0] && typeof existing[0] === 'object' && existing[0].left) {
+          matchText.value = existing.map(function (p) { return p.left + ' -> ' + p.right; }).join('\n');
+        }
+      }
+    } catch (e) { }
+
+    function sync() {
+      var t = form.querySelector('[name="activity_type"]:checked').value;
+      subs.forEach(function (s) {
+        var on = s.getAttribute('data-for').split(' ').indexOf(t) > -1;
+        s.classList.toggle('is-on', on);
+        [].forEach.call(s.querySelectorAll('input,textarea,select'), function (f) {
+          if (f.id !== 'options_json') f.disabled = !on;
+        });
+      });
+      var ca = form.querySelector('#correct_answer');
+      if (ca) ca.required = ['PREDICT_OUTPUT', 'FIND_ERROR', 'FILL_BLANKS', 'MCQ'].indexOf(t) > -1;
+    }
+
+    // Before submit, serialize structured options into options_json
+    form.addEventListener('submit', function (e) {
+      var t = form.querySelector('[name="activity_type"]:checked').value;
+      function fail(msg, el) { e.preventDefault(); SS.toast(msg, 'error'); if (el) el.focus(); }
+      function linesOf(ta) { return ta.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
+      if (t === 'MCQ') {
+        var opts = linesOf(mcqText), ans = form.querySelector('#correct_answer');
+        if (opts.length < 2) return fail('Add at least two answer choices (one per line).', mcqText);
+        if (!opts.some(function (o) { return o.toLowerCase() === ans.value.trim().toLowerCase(); })) return fail('The correct answer must match one of the choices exactly.', ans);
+      } else if (t === 'MATCHING') {
+        var good = linesOf(matchText).filter(function (l) { var p = l.indexOf('->') > -1 ? l.split('->') : l.split('='); return p.length > 1 && p[0].trim() && p.slice(1).join('').trim(); });
+        if (good.length < 2) return fail('Add at least two pairs, written as "Item -> Match".', matchText);
+      } else if (t === 'ORDER_STEPS') {
+        if (linesOf(orderText).length < 2) return fail('Add at least two steps (one per line).', orderText);
+      }
+      if (t === 'MCQ') {
+        var lines = mcqText.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+        optionsJsonInput.value = JSON.stringify(lines);
+      } else if (t === 'MATCHING') {
+        var pairs = [];
+        matchText.value.split('\n').forEach(function (line) {
+          var sep = line.indexOf('->') > -1 ? '->' : (line.indexOf('=') > -1 ? '=' : null);
+          if (sep) {
+            var parts = line.split(sep);
+            var l = parts[0].trim(), r = parts.slice(1).join(sep).trim();
+            if (l && r) pairs.push({ left: l, right: r });
+          }
+        });
+        optionsJsonInput.value = JSON.stringify(pairs);
+      } else if (t === 'ORDER_STEPS') {
+        var steps = orderText.value.split('\n').map(function (s) { return s.trim().replace(/^(?:\d+[.)]|[-*])\s+/, ''); }).filter(Boolean);
+        optionsJsonInput.value = JSON.stringify(steps);
+      }
+    });
+
+    form.addEventListener('change', function (e) { if (e.target.name === 'activity_type') sync(); });
+    sync();
+  })();
+</script>
+{% endblock %}

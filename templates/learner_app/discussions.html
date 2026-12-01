@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}{{ course.title }} · Discussions &amp; Q&amp;A{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="panel-head mb-3">
+    <div>
+      <div class="small muted"><a href="{% url 'learner:course_detail' course.slug %}">&larr; Back to {{ course.title }}</a></div>
+      <h1 class="mt-1"><i class="fa-solid fa-comments" style="color:var(--primary)"></i> Course Q&amp;A Forum</h1>
+      <p class="small muted mb-0">Ask questions, share conceptual solutions, and collaborate with peers and your instructor.</p>
+    </div>
+    <div class="row" style="gap:.5rem">
+      <button type="button" class="btn btn--primary" data-modal-open="new-discussion-dialog">
+        <i class="fa-solid fa-plus"></i> Ask a Question
+      </button>
+    </div>
+  </div>
+
+  {# Quick stats strip #}
+  <div class="kpi-grid mb-4">
+    <div class="card card--pad">
+      <div class="xs muted upper bold">All Questions</div>
+      <div class="h2 mt-1 mb-0">{{ total_count }}</div>
+    </div>
+    <div class="card card--pad">
+      <div class="xs muted upper bold">Unanswered</div>
+      <div class="h2 mt-1 mb-0" style="color:{% if unanswered_count > 0 %}var(--warning){% else %}var(--success){% endif %}">
+        {{ unanswered_count }}
+      </div>
+    </div>
+    <div class="card card--pad">
+      <div class="xs muted upper bold">Solved Discussions</div>
+      <div class="h2 mt-1 mb-0" style="color:var(--success)">{{ solved_count }}</div>
+    </div>
+  </div>
+
+  {# Filters and Search toolbar #}
+  <div class="card card--pad mb-3">
+    <form method="get" class="row row--wrap row--between" style="gap:1rem">
+      <div class="row row--wrap grow" style="gap:.75rem">
+        <div style="min-width:240px;flex:1">
+          <input class="input" type="search" name="q" value="{{ q }}" placeholder="Search questions or keywords…">
+        </div>
+        <div style="min-width:200px">
+          <select class="select" name="lesson" onchange="this.form.submit()">
+            <option value="">All Lessons</option>
+            {% for mod in course.modules.all %}
+              <optgroup label="Module {{ mod.order }}: {{ mod.title }}">
+                {% for les in mod.lessons.all %}
+                  <option value="{{ les.id }}" {% if selected_lesson and selected_lesson.id == les.id %}selected{% endif %}>{{ les.title }}</option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="row row--wrap" style="gap:.5rem;align-items:center">
+        <input type="hidden" name="status" id="status-filter-input" value="{{ status_filter }}">
+        <div class="btn-group">
+          <a class="btn btn--sm {% if status_filter == 'all' %}btn--primary{% else %}btn--ghost{% endif %}" href="?{% if q %}q={{ q }}&amp;{% endif %}{% if selected_lesson %}lesson={{ selected_lesson.id }}&amp;{% endif %}status=all">All</a>
+          <a class="btn btn--sm {% if status_filter == 'unanswered' %}btn--primary{% else %}btn--ghost{% endif %}" href="?{% if q %}q={{ q }}&amp;{% endif %}{% if selected_lesson %}lesson={{ selected_lesson.id }}&amp;{% endif %}status=unanswered">
+            Unanswered {% if unanswered_count > 0 %}<span class="badge badge--pill badge--warning" style="margin-left:.25rem">{{ unanswered_count }}</span>{% endif %}
+          </a>
+          <a class="btn btn--sm {% if status_filter == 'solved' %}btn--primary{% else %}btn--ghost{% endif %}" href="?{% if q %}q={{ q }}&amp;{% endif %}{% if selected_lesson %}lesson={{ selected_lesson.id }}&amp;{% endif %}status=solved">Solved</a>
+        </div>
+        <button type="submit" class="btn btn--sm btn--soft"><i class="fa-solid fa-magnifying-glass"></i> Filter</button>
+        {% if q or selected_lesson or status_filter != 'all' %}
+          <a class="btn btn--sm btn--ghost" href="{% url 'learner:course_discussions' course.slug %}">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  {# Discussions list #}
+  <div class="stack" style="--stack:1rem">
+    {% for d in discussions %}
+    <div class="card card--pad row row--between" style="border-left: 4px solid {% if d.is_solved %}var(--success){% elif d.is_unanswered %}var(--warning){% else %}var(--border){% endif %}">
+      <div class="grow" style="min-width:0;padding-right:1rem">
+        <div class="row row--wrap small muted" style="gap:.5rem;align-items:center">
+          <span>By <strong>{{ d.author.get_full_display_name }}</strong></span>·
+          <span>{{ d.created_at|date:"F j, Y, H:i" }}</span>
+          {% if d.lesson %}
+            · <span><i class="fa-solid fa-book-open"></i> Lesson: <a href="{% url 'learner:course_discussions' course.slug %}?lesson={{ d.lesson.id }}">{{ d.lesson.title }}</a></span>
+          {% endif %}
+        </div>
+        <h3 class="mb-1 mt-1" style="font-size:var(--fs-md);word-break:break-word">
+          <a href="{% url 'learner:discussion_detail' course.slug d.id %}">{{ d.title }}</a>
+        </h3>
+        <p class="small muted mb-2" style="word-break:break-word">{{ d.content|truncatechars:180 }}</p>
+
+        <div class="row row--wrap" style="gap:.5rem;align-items:center">
+          {% if d.is_solved %}
+            <span class="badge badge--success"><i class="fa-solid fa-circle-check"></i> Solved</span>
+          {% elif d.is_unanswered %}
+            <span class="badge badge--warning"><i class="fa-regular fa-clock"></i> Unanswered</span>
+          {% else %}
+            <span class="badge badge--soft"><i class="fa-solid fa-comments"></i> In Discussion</span>
+          {% endif %}
+
+          {% if d.has_accepted_answer %}
+            <span class="badge badge--soft-success"><i class="fa-solid fa-check"></i> Accepted Answer</span>
+          {% endif %}
+
+          <span class="badge badge--soft"><i class="fa-regular fa-comment"></i> {{ d.replies_count }} repl{{ d.replies_count|pluralize:"y,ies" }}</span>
+          <span class="badge badge--ghost"><i class="fa-regular fa-thumbs-up"></i> {{ d.upvotes }}</span>
+        </div>
+      </div>
+
+      <div class="row" style="gap:.5rem;align-items:center;align-self:center">
+        <a class="btn btn--sm btn--primary" href="{% url 'learner:discussion_detail' course.slug d.id %}">
+          View &amp; Reply
+        </a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty">
+      <div class="empty__icon"><i class="fa-regular fa-comments"></i></div>
+      <h3>No discussions found</h3>
+      {% if q or selected_lesson or status_filter != 'all' %}
+        <p>No questions matched your search criteria. Try removing some filters or search for another topic.</p>
+        <a class="btn btn--soft mt-1" href="{% url 'learner:course_discussions' course.slug %}">Clear filters</a>
+      {% else %}
+        <p>Have a question or curious about something in {{ course.title }}? Start the conversation.</p>
+        <button type="button" class="btn btn--primary mt-1" data-modal-open="new-discussion-dialog">
+          <i class="fa-solid fa-plus"></i> Ask the first question
+        </button>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    {# Pagination #}
+    {% include "components/_pagination.html" with page_obj=page_obj query_string=query_string %}
+  </div>
+</div>
+
+{# Dialog: Start Discussion #}
+<dialog class="modal" id="new-discussion-dialog" aria-labelledby="nd-title">
+  <form method="post" data-loading="Posting question…">
+    {% csrf_token %}
+    <div class="modal__head">
+      <h3 id="nd-title">Ask a question</h3>
+      <button type="button" class="btn btn--icon btn--ghost" data-modal-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal__body field-group">
+      <div class="field">
+        <label class="label" for="d-title">Question Title <span class="req">*</span></label>
+        <input class="input" id="d-title" name="title" required placeholder="What's your question or discussion topic?">
+      </div>
+      <div class="field">
+        <label class="label" for="d-lesson">Related Lesson (optional)</label>
+        <select class="select" id="d-lesson" name="lesson_id">
+          <option value="">General course question</option>
+          {% for mod in course.modules.all %}
+            <optgroup label="Module {{ mod.order }}: {{ mod.title }}">
+              {% for les in mod.lessons.all %}
+                <option value="{{ les.id }}" {% if selected_lesson and selected_lesson.id == les.id %}selected{% endif %}>{{ les.title }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="d-content">Details &amp; Explanation <span class="req">*</span></label>
+        <textarea class="textarea" id="d-content" name="content" rows="6" required placeholder="Describe what you're trying to do, any error messages, and what steps you've tried…"></textarea>
+      </div>
+    </div>
+    <div class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button class="btn btn--primary" type="submit">Post Question</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

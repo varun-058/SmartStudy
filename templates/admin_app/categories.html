@@ -1,0 +1,262 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Categories &amp; Subcategories{% endblock %}
+{% block page_title %}Categories &amp; Subcategories{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Course Categories &amp; Subcategories</h2>
+    <p class="mb-0">Organize courses into structured topics and subjects for instructor assignment and learner browsing.</p>
+  </div>
+</div>
+
+<div class="grid grid--4 mb-4" style="gap: 1rem;">
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(99, 102, 241, 0.1); color: var(--primary);">
+      <i class="fa-solid fa-folder-tree"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ total_categories }}</span>
+      <span class="stat-card__lbl">Categories ({{ active_categories }} active)</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(16, 185, 129, 0.1); color: var(--success, #10b981);">
+      <i class="fa-solid fa-tags"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ total_subcategories }}</span>
+      <span class="stat-card__lbl">Subcategories ({{ active_subcategories }} active)</span>
+    </div>
+  </div>
+</div>
+
+<div class="split" style="grid-template-columns: 1.8fr 1.2fr; gap: 1.5rem; align-items: start;">
+  {# ---- Left Column: Hierarchy & Management ---- #}
+  <div class="stack" style="--stack: 1.25rem;">
+    <section class="card">
+      <div class="panel-head">
+        <h3>Category Tree</h3>
+        <span class="small muted">{{ categories|length }} categories</span>
+      </div>
+
+      {% for c in categories %}
+      <div class="category-block" style="padding: 1.25rem 0; {% if not forloop.first %}border-top: 1px solid var(--border);{% endif %}">
+        <div class="row row--between" style="align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <div class="row" style="gap: 0.75rem; align-items: center;">
+            <span class="cat-chip-icon" style="width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(99, 102, 241, 0.12); color: var(--primary);">
+              <i class="fa-solid fa-{{ c.icon_name|fa_icon }}"></i>
+            </span>
+            <div>
+              <strong style="font-size: 1.05rem;">{{ c.name }}</strong>
+              <div class="xs muted">slug: <code>{{ c.slug }}</code></div>
+            </div>
+          </div>
+
+          <div class="row" style="gap: 0.5rem; align-items: center;">
+            <span class="badge" title="{{ c.published_course_count }} published / {{ c.total_course_count }} total">
+              {{ c.total_course_count }} course{{ c.total_course_count|pluralize }}
+            </span>
+            <span class="badge {% if c.is_active %}badge--success{% else %}badge--warning{% endif %}">
+              {% if c.is_active %}Active{% else %}Hidden{% endif %}
+            </span>
+
+            {# Category Actions #}
+            <a href="{% url 'admin_app:category_edit' c.id %}" class="btn btn--xs btn--soft" title="Edit Category">
+              <i class="fa-solid fa-pen-to-square"></i> Edit
+            </a>
+
+            <form method="post" action="{% url 'admin_app:category_toggle_active' c.id %}" style="display: inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn--xs {% if c.is_active %}btn--soft{% else %}btn--primary{% endif %}" title="Toggle Active">
+                {% if c.is_active %}<i class="fa-solid fa-eye-slash"></i> Hide{% else %}<i class="fa-solid fa-eye"></i> Show{% endif %}
+              </button>
+            </form>
+
+            <form method="post" action="{% url 'admin_app:category_delete' c.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete category \'{{ c.name }}\'? Safe deletion check will verify it contains no subcategories or courses.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn--xs btn--danger" title="Delete Category" {% if c.subcategories.all|length > 0 or c.total_course_count > 0 %}style="opacity:0.6"{% endif %}>
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {% if c.description %}
+        <p class="xs muted mt-1 mb-2" style="margin-left: 46px;">{{ c.description }}</p>
+        {% endif %}
+
+        {# Nested Subcategories #}
+        <div class="subcategories-panel mt-2" style="margin-left: 46px; padding: 0.75rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;">
+          <div class="row row--between mb-2" style="align-items: center;">
+            <span class="xs muted" style="font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">
+              Subcategories ({{ c.subcategories.all|length }})
+            </span>
+            <button type="button" class="btn btn--xs btn--soft" onclick="document.getElementById('quick-sub-cat').value='{{ c.id }}'; document.getElementById('new-sub-name').focus();">
+              <i class="fa-solid fa-plus"></i> Add Subcategory
+            </button>
+          </div>
+
+          {% if c.subcategories.all %}
+          <div class="stack" style="--stack: 0.5rem;">
+            {% for sub in c.subcategories.all %}
+            <div class="row row--between" style="padding: 0.35rem 0.5rem; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 6px; align-items: center;">
+              <div class="row" style="gap: 0.5rem; align-items: center;">
+                <i class="fa-solid fa-angle-right xs muted"></i>
+                <span style="font-size: 0.9rem; font-weight: 500;">{{ sub.name }}</span>
+                <span class="xs muted">({{ sub.total_course_count }} course{{ sub.total_course_count|pluralize }})</span>
+              </div>
+
+              <div class="row" style="gap: 0.35rem; align-items: center;">
+                <span class="badge {% if sub.is_active %}badge--success{% else %}badge--warning{% endif %}" style="font-size: 0.7rem; padding: 0.15rem 0.4rem;">
+                  {% if sub.is_active %}Active{% else %}Hidden{% endif %}
+                </span>
+
+                <a href="{% url 'admin_app:subcategory_edit' sub.id %}" class="btn btn--xs btn--soft" style="padding: 0.15rem 0.4rem;" title="Edit Subcategory">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </a>
+
+                <form method="post" action="{% url 'admin_app:subcategory_toggle_active' sub.id %}" style="display: inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn--xs btn--soft" style="padding: 0.15rem 0.4rem;" title="Toggle Active">
+                    {% if sub.is_active %}<i class="fa-solid fa-eye-slash"></i>{% else %}<i class="fa-solid fa-eye"></i>{% endif %}
+                  </button>
+                </form>
+
+                <form method="post" action="{% url 'admin_app:subcategory_delete' sub.id %}" style="display: inline;" onsubmit="return confirm('Delete subcategory \'{{ sub.name }}\'? Safe deletion will verify no courses are assigned.');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn--xs btn--danger" style="padding: 0.15rem 0.4rem;" title="Delete Subcategory" {% if sub.total_course_count > 0 %}style="opacity:0.6"{% endif %}>
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="xs muted" style="font-style: italic; padding: 0.25rem 0;">No subcategories created yet under {{ c.name }}.</div>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty">
+        <div class="empty__icon"><i class="fa-solid fa-tags"></i></div>
+        <h3>No categories yet</h3>
+        <p>Create the first category using the form on the right.</p>
+      </div>
+      {% endfor %}
+    </section>
+  </div>
+
+  {# ---- Right Column: Create Forms ---- #}
+  <div class="stack" style="--stack: 1.5rem;">
+    {# Create Subcategory Form #}
+    <section class="card" style="border-left: 4px solid var(--primary);">
+      <h3 style="font-size: 1.1rem;"><i class="fa-solid fa-tags"></i> Add Subcategory</h3>
+      <p class="small muted mb-3">Add a sub-topic under an existing category.</p>
+
+      {% if categories %}
+      <form method="post" action="{% url 'admin_app:subcategory_create' %}" class="field-group" data-loading="Adding…">
+        {% csrf_token %}
+        <div class="field">
+          <label class="label" for="quick-sub-cat">Parent Category <span class="req">*</span></label>
+          <select class="select" id="quick-sub-cat" name="category_id" required>
+            {% for c in categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="new-sub-name">Subcategory Name <span class="req">*</span></label>
+          <input class="input" id="new-sub-name" name="name" required maxlength="100" placeholder="e.g. Deep Learning, React, Django">
+        </div>
+
+        <div class="field">
+          <label class="label" for="sub_desc">Description</label>
+          <textarea class="textarea" id="sub_desc" name="description" rows="2" style="min-height:60px" placeholder="Brief explanation of this topic…"></textarea>
+        </div>
+
+        <button class="btn btn--primary" type="submit" style="width: 100%;">
+          <i class="fa-solid fa-plus"></i> Add Subcategory
+        </button>
+      </form>
+      {% else %}
+      <div class="small muted">Please create at least one category before adding subcategories.</div>
+      {% endif %}
+    </section>
+
+    {# Create Category Form #}
+    <section class="card">
+      <h3 style="font-size: 1.1rem;"><i class="fa-solid fa-folder-plus"></i> New Category</h3>
+      <p class="small muted mb-3">Create a high-level subject area.</p>
+
+      <form method="post" action="{% url 'admin_app:categories' %}" class="field-group" data-loading="Creating…">
+        {% csrf_token %}
+        <div class="field">
+          <label class="label" for="name">Category Name <span class="req">*</span></label>
+          <input class="input" id="name" name="name" required maxlength="100" placeholder="e.g. Data Science, Web Development">
+        </div>
+
+        <div class="field">
+          <label class="label" for="icon_name">Icon</label>
+          <div class="row" style="gap: 0.5rem; align-items: center;">
+            <span class="cat-chip-icon" id="icon-prev" style="width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: rgba(99, 102, 241, 0.1); color: var(--primary);">
+              <i class="fa-solid fa-book"></i>
+            </span>
+            <select class="select" id="icon_name" name="icon_name" style="flex: 1;">
+              <option value="book">Book</option>
+              <option value="code">Code</option>
+              <option value="terminal">Terminal</option>
+              <option value="brain">Brain</option>
+              <option value="database">Database</option>
+              <option value="chart">Chart</option>
+              <option value="cpu">Hardware</option>
+              <option value="globe">Globe</option>
+              <option value="palette">Design</option>
+              <option value="shield">Security</option>
+              <option value="users">People</option>
+              <option value="star">Star</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="description">Description</label>
+          <textarea class="textarea" id="description" name="description" rows="2" style="min-height:60px" placeholder="Summary for learners…"></textarea>
+        </div>
+
+        <button class="btn btn--soft" type="submit" style="width: 100%;">
+          <i class="fa-solid fa-plus"></i> Create Category
+        </button>
+      </form>
+    </section>
+
+    {# Safe Deletion Guide #}
+    <section class="card" style="background: var(--bg); border: 1px dashed var(--border);">
+      <h4 class="small" style="font-weight: 700; color: var(--text);"><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Safe Deletion Policy</h4>
+      <p class="xs muted mb-0 mt-1">
+        • Categories with assigned courses or subcategories cannot be deleted.<br>
+        • Subcategories with assigned courses cannot be deleted.<br>
+        • Deactivating an item hides it from marketplace filters without affecting enrolled learners or existing courses.
+      </p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var map = { chart: 'chart-line', cpu: 'microchip', shield: 'shield-halved' };
+  var sel = document.getElementById('icon_name');
+  var p = document.querySelector('#icon-prev i');
+  if (sel && p) {
+    sel.addEventListener('change', function () {
+      p.className = 'fa-solid fa-' + (map[sel.value] || sel.value);
+    });
+  }
+})();
+</script>
+{% endblock %}

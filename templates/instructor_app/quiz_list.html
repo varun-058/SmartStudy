@@ -1,0 +1,97 @@
+{% extends "base_studio.html" %}
+{% load static ss_tags %}
+
+{% block title %}Course Quizzes — Instructor Studio{% endblock %}
+{% block page_title %}Course Quizzes{% endblock %}
+{% block top_actions %}
+<a href="{% url 'instructor_app:quiz_create' %}" class="btn btn--primary btn--sm">
+  <i class="fa-solid fa-plus"></i> Create New Quiz
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Course Quizzes</h2>
+    <p class="mb-0">Create and manage multiple choice and true/false assessments for your courses.</p>
+  </div>
+</div>
+
+{% if courses.count > 1 %}
+<section class="card card--pad-sm mb-3">
+  <div class="row row--wrap" style="gap:.5rem">
+    <span class="xs muted font-bold uppercase tracking-wider">Course filter:</span>
+    <a href="{% url 'instructor_app:quiz_list' %}" class="btn btn--sm {% if not selected_course %}btn--primary{% else %}btn--ghost{% endif %}">All Courses</a>
+    {% for c in courses %}
+    <a href="{% url 'instructor_app:quiz_list' %}?course={{ c.id }}" class="btn btn--sm {% if selected_course == c.id|stringformat:'s' %}btn--primary{% else %}btn--ghost{% endif %}">{{ c.title|truncatechars:30 }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if quizzes %}
+<div class="stack" style="--stack:1rem">
+  {% for q in quizzes %}
+  <section class="card card--pad card--hover">
+    <div class="row row--between row--wrap" style="gap:1rem">
+      <div style="flex:1; min-width:280px">
+        <div class="row row--wrap" style="gap:.5rem; margin-bottom:.35rem">
+          <h3 class="mb-0">{{ q.title }}</h3>
+          {% if q.is_published %}
+            <span class="badge badge--success badge--dot">Published</span>
+          {% else %}
+            <span class="badge badge--dot">Draft</span>
+          {% endif %}
+          {% if q.allow_retakes %}
+            <span class="badge badge--info xs">Retakes Allowed</span>
+          {% else %}
+            <span class="badge badge--warning xs">Single Attempt</span>
+          {% endif %}
+        </div>
+        <div class="xs muted mb-1">
+          Course: <strong>{{ q.course.title }}</strong>
+          {% if q.lesson %} · Lesson: {{ q.lesson.title }}{% endif %}
+        </div>
+        {% if q.description %}
+        <p class="small muted mb-2" style="max-width:700px">{{ q.description|truncatechars:180 }}</p>
+        {% endif %}
+        <div class="row row--wrap xs muted" style="gap:1.25rem">
+          <span><i class="fa-solid fa-circle-question mr-1"></i> {{ q.questions.count }} Question{{ q.questions.count|pluralize }}</span>
+          <span><i class="fa-solid fa-award mr-1"></i> {{ q.total_marks }} Marks</span>
+          <span><i class="fa-solid fa-bullseye mr-1"></i> Passing: {{ q.pass_percentage }}%</span>
+          <span><i class="fa-solid fa-users mr-1"></i> {{ q.attempts.count }} Attempt{{ q.attempts.count|pluralize }}</span>
+        </div>
+      </div>
+
+      <div class="row row--wrap" style="gap:.5rem">
+        <a href="{% url 'instructor_app:quiz_question_manage' q.id %}" class="btn btn--sm btn--primary">
+          <i class="fa-solid fa-list-ol"></i> Questions ({{ q.questions.count }})
+        </a>
+        <a href="{% url 'instructor_app:quiz_attempts_view' q.id %}" class="btn btn--sm btn--soft">
+          <i class="fa-solid fa-chart-simple"></i> Results
+        </a>
+        <a href="{% url 'instructor_app:quiz_edit' q.id %}" class="btn btn--sm btn--ghost btn--icon" title="Edit Quiz" aria-label="Edit Quiz">
+          <i class="fa-solid fa-pen"></i>
+        </a>
+        <form method="POST" action="{% url 'instructor_app:quiz_delete' q.id %}" onsubmit="return confirm('Are you sure you want to delete this quiz, its questions, and attempts?');" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--sm btn--danger btn--icon" title="Delete Quiz" aria-label="Delete Quiz">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <div class="empty__icon"><i class="fa-solid fa-circle-question"></i></div>
+  <h3>No quizzes created yet</h3>
+  <p>Create a quiz to test your students' knowledge and reinforce key concepts.</p>
+  <a href="{% url 'instructor_app:quiz_create' %}" class="btn btn--primary mt-1">
+    <i class="fa-solid fa-plus"></i> Create Quiz
+  </a>
+</div>
+{% endif %}
+{% endblock %}

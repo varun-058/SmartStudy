@@ -1,0 +1,129 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}Course Reviews{% endblock %}
+{% block page_title %}Course Reviews &amp; Ratings{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Learner Reviews</h2>
+    <p class="mb-0">Authentic course feedback submitted by enrolled learners.</p>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi">
+    <span class="icon-tile"><i class="fa-solid fa-comments"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_reviews }}</span>
+      <span class="stat__label">Total Reviews</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-star"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ avg_rating|floatformat:1 }} / 5.0</span>
+      <span class="stat__label">Average Rating</span>
+    </div>
+  </div>
+</div>
+
+<div class="card card--pad mb-3">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
+    <div class="input-icon" style="min-width:220px">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input class="input" id="review-filter" type="search" placeholder="Search comments or learners…" aria-label="Search reviews" style="min-height:38px">
+    </div>
+
+    <form method="get" style="display:flex;align-items:center;gap:0.5rem">
+      <label class="xs muted" for="course-select">Filter by Course:</label>
+      <select class="input" id="course-select" name="course" onchange="this.form.submit()" style="min-height:38px;padding:0.25rem 0.75rem">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid--3 mb-4">
+  <div class="card card--pad" style="grid-column: span 1">
+    <h3 style="font-size:var(--fs-md);margin-bottom:1rem"><i class="fa-solid fa-chart-bar" style="color:var(--primary)"></i> Rating Distribution</h3>
+    <div class="stack" style="--stack:0.75rem">
+      {% for star in "54321"|make_list %}
+      {% with count=rating_counts|get_item:star pct=rating_percentages|get_item:star %}
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8125rem;margin-bottom:0.25rem">
+          <span>{{ star }} <i class="fa-solid fa-star" style="color:#f5a623;font-size:0.75rem"></i></span>
+          <span class="muted">{{ count }} ({{ pct }}%)</span>
+        </div>
+        <div style="height:6px;border-radius:3px;background:var(--surface-sunken);overflow:hidden">
+          <div style="height:100%;width:{{ pct }}%;background:var(--warning);border-radius:3px"></div>
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card card--pad" style="grid-column: span 2">
+    <div class="panel-head">
+      <h3 style="font-size:var(--fs-md);margin:0">Reviews List</h3>
+      <span class="xs muted">Learner ratings cannot be modified or deleted.</span>
+    </div>
+
+    {% if reviews %}
+    <div class="table-wrap">
+      <table class="table" data-table data-filter="#review-filter" data-page-size="10">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Course</th>
+            <th>Rating</th>
+            <th>Feedback</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reviews %}
+          <tr>
+            <td class="nowrap">
+              <strong>{{ r.learner.get_full_display_name }}</strong>
+            </td>
+            <td>
+              <span class="xs muted">{{ r.course.title|truncatechars:35 }}</span>
+            </td>
+            <td class="nowrap" data-v="{{ r.rating }}">
+              <span style="color:#f5a623">
+                {% for i in "12345"|make_list %}
+                  {% if forloop.counter <= r.rating %}
+                    <i class="fa-solid fa-star"></i>
+                  {% else %}
+                    <i class="fa-regular fa-star"></i>
+                  {% endif %}
+                {% endfor %}
+              </span>
+              <span class="xs muted" style="margin-left:0.25rem">{{ r.rating }}.0</span>
+            </td>
+            <td>
+              <div style="max-width:380px;font-size:0.875rem">{{ r.comment }}</div>
+            </td>
+            <td class="nowrap xs muted">
+              {{ r.created_at|date:"M j, Y" }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty__icon"><i class="fa-regular fa-star"></i></div>
+      <h3>No reviews yet</h3>
+      <p>As learners complete courses and submit feedback, their reviews and ratings will appear here.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

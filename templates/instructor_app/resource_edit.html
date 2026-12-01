@@ -1,0 +1,155 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+
+{% block title %}Edit Resource · {{ resource.title }}{% endblock %}
+{% block page_title %}Edit Resource{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'instructor_app:course_resource_list' course.id %}" class="btn btn--sm btn--soft">
+  <i class="fa-solid fa-arrow-left"></i> Back to Resources
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card card--pad-lg" style="max-width:700px;margin:0 auto">
+  <div class="row row--between mb-3" style="border-bottom:1px solid var(--border);padding-bottom:1rem">
+    <div>
+      <h2 style="margin:0;font-size:var(--fs-lg)">Edit Resource Details</h2>
+      <span class="xs muted">Course: <strong>{{ course.title }}</strong></span>
+    </div>
+    <span class="badge badge--soft">
+      <i class="{{ resource.file_icon_class }}"></i> {{ resource.file_type|upper }}
+    </span>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="stack" style="--stack:1.25rem">
+    {% csrf_token %}
+
+    <div>
+      <label class="label" for="edit-title">Resource Title <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="edit-title" name="title" class="input" value="{{ resource.title }}" required>
+    </div>
+
+    <div>
+      <label class="label" for="edit-desc">Description (Optional)</label>
+      <textarea id="edit-desc" name="description" class="textarea" rows="3" placeholder="Resource instructions or description...">{{ resource.description }}</textarea>
+    </div>
+
+    <!-- Current File Info Box -->
+    <div class="card card--flat card--pad-sm" style="background:var(--bg);border:1px solid var(--border)">
+      <div class="row row--between">
+        <div class="row" style="gap:.75rem">
+          <div style="font-size:1.75rem;color:var(--primary)">
+            <i class="{{ resource.file_icon_class }}"></i>
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:var(--fs-sm)">{{ resource.file_name|default:"Uploaded File" }}</div>
+            <div class="xs muted">{{ resource.file_type|upper }} · {{ resource.formatted_size }} · {{ resource.download_count }} download{{ resource.download_count|pluralize }}</div>
+          </div>
+        </div>
+        <div class="row" style="gap:.4rem">
+          {% if resource.is_previewable %}
+          <a href="{% url 'instructor_app:preview_lesson_resource' resource.id %}" target="_blank" rel="noopener" class="btn btn--sm btn--soft" title="Preview current file">
+            <i class="fa-solid fa-eye"></i> Preview
+          </a>
+          {% endif %}
+          <a href="{% url 'instructor_app:download_lesson_resource' resource.id %}" class="btn btn--sm btn--soft" title="Download current file">
+            <i class="fa-solid fa-download"></i> Download
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Replace File Field -->
+    <div>
+      <label class="label" for="new-file">Replace File (Optional)</label>
+      <input type="file" id="new-file" name="new_file" class="input">
+      <div class="xs muted" style="margin-top:.35rem">
+        Leave empty to keep the existing file. Selecting a new file replaces the stored file safely. Max 50 MB.
+      </div>
+    </div>
+
+    <!-- Association / Scope Selector -->
+    <fieldset style="border:1px solid var(--border);border-radius:var(--radius-md);padding:1rem">
+      <legend style="padding:0 .5rem;font-weight:600;font-size:var(--fs-sm)">Resource Scope &amp; Association</legend>
+      
+      <div class="stack" style="--stack:.75rem">
+        <label class="row" style="gap:.5rem;cursor:pointer">
+          <input type="radio" name="scope_type" value="course" {% if not resource.module and not resource.lesson %}checked{% endif %} onchange="toggleScopeInputs(this.value)">
+          <span><strong>Course-wide Resource</strong> (Available in all modules and general resource library)</span>
+        </label>
+
+        <label class="row" style="gap:.5rem;cursor:pointer">
+          <input type="radio" name="scope_type" value="module" {% if resource.module and not resource.lesson %}checked{% endif %} onchange="toggleScopeInputs(this.value)">
+          <span><strong>Module Resource</strong> (Associated with a specific section/module)</span>
+        </label>
+
+        <label class="row" style="gap:.5rem;cursor:pointer">
+          <input type="radio" name="scope_type" value="lesson" {% if resource.lesson %}checked{% endif %} onchange="toggleScopeInputs(this.value)">
+          <span><strong>Lesson Resource</strong> (Directly associated with a lesson in the curriculum)</span>
+        </label>
+      </div>
+
+      <div id="module-select-wrap" style="margin-top:1rem;{% if not resource.module and not resource.lesson %}display:none{% endif %}">
+        <label class="label" for="edit-module">Module</label>
+        <select id="edit-module" name="module_id" class="select" onchange="filterLessonOptions(this.value)">
+          <option value="">Select Module...</option>
+          {% for m in modules %}
+          <option value="{{ m.id }}" {% if resource.module_id == m.id %}selected{% endif %}>Module {{ m.order }}: {{ m.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="lesson-select-wrap" style="margin-top:1rem;{% if not resource.lesson %}display:none{% endif %}">
+        <label class="label" for="edit-lesson">Lesson</label>
+        <select id="edit-lesson" name="lesson_id" class="select">
+          <option value="">Select Lesson...</option>
+          {% for m in modules %}
+            {% for l in m.lessons.all %}
+            <option value="{{ l.id }}" data-module="{{ m.id }}" {% if resource.lesson_id == l.id %}selected{% endif %}>
+              M{{ m.order }}.L{{ l.order }}: {{ l.title }}
+            </option>
+            {% endfor %}
+          {% endfor %}
+        </select>
+      </div>
+    </fieldset>
+
+    <div class="row row--between" style="margin-top:1.5rem">
+      <a href="{% url 'instructor_app:course_resource_list' course.id %}" class="btn btn--ghost">Cancel</a>
+      <button type="submit" class="btn btn--primary"><i class="fa-solid fa-check"></i> Save Changes</button>
+    </div>
+  </form>
+</div>
+
+<script>
+function toggleScopeInputs(scope) {
+  const modWrap = document.getElementById('module-select-wrap');
+  const lesWrap = document.getElementById('lesson-select-wrap');
+  if (scope === 'course') {
+    modWrap.style.display = 'none';
+    lesWrap.style.display = 'none';
+  } else if (scope === 'module') {
+    modWrap.style.display = '';
+    lesWrap.style.display = 'none';
+  } else if (scope === 'lesson') {
+    modWrap.style.display = '';
+    lesWrap.style.display = '';
+  }
+}
+
+function filterLessonOptions(moduleId) {
+  const lessonSelect = document.getElementById('edit-lesson');
+  if (!lessonSelect) return;
+  const options = lessonSelect.querySelectorAll('option[data-module]');
+  options.forEach(opt => {
+    if (!moduleId || opt.getAttribute('data-module') === moduleId) {
+      opt.style.display = '';
+    } else {
+      opt.style.display = 'none';
+      if (opt.selected) opt.selected = false;
+    }
+  });
+}
+</script>
+{% endblock %}

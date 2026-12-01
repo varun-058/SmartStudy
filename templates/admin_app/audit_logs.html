@@ -1,0 +1,34 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Audit logs{% endblock %}
+{% block page_title %}Audit logs{% endblock %}
+
+{% block content %}
+<div class="page-title"><div><h2>Audit log</h2><p class="mb-0">The 50 most recent administrative and account events.</p></div></div>
+<section class="card">
+  <div class="table-tools">
+    <div class="input-icon" style="min-width:280px"><i class="fa-solid fa-magnifying-glass"></i><label class="sr-only" for="lf">Filter log</label><input class="input" id="lf" type="search" placeholder="Filter by action, person or detail…" style="min-height:40px"></div>
+    <span class="small muted">{{ logs|length }} event{{ logs|length|pluralize }}</span>
+  </div>
+  {% if logs %}
+  <div class="table-wrap">
+    <table class="table" data-table data-filter="#lf" data-page-size="12">
+      <thead><tr><th data-sort="text">When</th><th data-sort="text">Action</th><th data-sort="text">Actor</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td class="nowrap" data-v="{{ l.timestamp|date:'c' }}">{{ l.timestamp|date:"M j, H:i" }}<div class="xs muted">{{ l.timestamp|timesince }} ago</div></td>
+          <td><span class="badge {% if 'REJECT' in l.action or 'UNPUBLISH' in l.action %}badge--danger{% elif 'APPROVE' in l.action or 'PUBLISH' in l.action %}badge--success{% elif l.action == 'MODERATION_ACTION' %}badge--warning{% else %}badge--info{% endif %}">{{ l.get_action_display }}</span></td>
+          <td>{{ l.actor.username|default:"system" }}</td>
+          <td class="small">{{ l.target_repr|default:"—" }}</td>
+          <td class="small" style="max-width:360px">{{ l.details|default:"—"|truncatechars:140 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><div class="empty__icon"><i class="fa-solid fa-clipboard-list"></i></div><h3>No events recorded</h3><p>Sign-ins, approvals and moderation actions will appear here.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

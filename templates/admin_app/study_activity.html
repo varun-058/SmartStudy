@@ -1,0 +1,272 @@
+{% extends "base_admin.html" %}
+{% load ss_tags %}
+{% block title %}Study &amp; Planner Activity{% endblock %}
+{% block page_title %}Study Planner Activity{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Study Planner &amp; Learning Goals Activity</h2>
+    <p class="mb-0">Platform-wide overview of learner study plans, daily learning goals, personal tasks, and timer sessions.</p>
+  </div>
+</div>
+
+<div class="kpis mb-3">
+  <div class="kpi">
+    <span class="icon-tile icon-tile--blue"><i class="fa-solid fa-list-check"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_tasks }}</span>
+      <span class="stat__label">Total Tasks ({{ completed_tasks }} Completed)</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--green"><i class="fa-solid fa-check-circle"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ task_completion_rate }}%</span>
+      <span class="stat__label">Task Completion Rate</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-bullseye"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_goals }}</span>
+      <span class="stat__label">Goals Recorded ({{ today_goals }} Today)</span>
+    </div>
+  </div>
+  <div class="kpi">
+    <span class="icon-tile icon-tile--purple"><i class="fa-solid fa-stopwatch"></i></span>
+    <div class="stat">
+      <span class="stat__value">{{ total_study_hours }}h</span>
+      <span class="stat__label">Tracked Time ({{ total_sessions }} Sessions)</span>
+    </div>
+  </div>
+</div>
+
+<!-- Task Search & Filters -->
+<section class="card mb-3">
+  <div class="panel-head">
+    <h3><i class="fa-solid fa-filter mr-1"></i> Filter Tasks</h3>
+  </div>
+  <form method="get" class="table-tools">
+    <div class="field" style="flex: 2; min-width: 220px;">
+      <input type="search" name="q" value="{{ search_query }}" placeholder="Search learner, task title, course..." class="input">
+    </div>
+    <div class="field" style="min-width: 150px;">
+      <select name="status" class="input">
+        <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Statuses</option>
+        <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+        <option value="COMPLETED" {% if status_filter == 'COMPLETED' %}selected{% endif %}>Completed</option>
+      </select>
+    </div>
+    <div class="field" style="min-width: 150px;">
+      <select name="priority" class="input">
+        <option value="ALL" {% if priority_filter == 'ALL' %}selected{% endif %}>All Priorities</option>
+        <option value="HIGH" {% if priority_filter == 'HIGH' %}selected{% endif %}>High</option>
+        <option value="MEDIUM" {% if priority_filter == 'MEDIUM' %}selected{% endif %}>Medium</option>
+        <option value="LOW" {% if priority_filter == 'LOW' %}selected{% endif %}>Low</option>
+      </select>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn btn--sm btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Filter</button>
+      {% if search_query or status_filter != 'ALL' or priority_filter != 'ALL' %}
+      <a href="{% url 'admin_app:admin_study_planner_activity' %}" class="btn btn--sm btn--ghost">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+<!-- Recent Tasks Table -->
+<section class="card mb-3">
+  <div class="panel-head">
+    <h3><i class="fa-solid fa-tasks mr-1"></i> Learner Study Tasks (Recent)</h3>
+  </div>
+  {% if recent_tasks %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Learner</th>
+          <th>Task Title</th>
+          <th>Priority</th>
+          <th>Due Date</th>
+          <th>Associated Course</th>
+          <th>Status</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in recent_tasks %}
+        <tr>
+          <td>
+            <div class="row">
+              <span class="avatar" style="--size:26px">{{ task.learner|initials }}</span>
+              <div>
+                <strong>{{ task.learner.username }}</strong>
+                <div class="xs muted">{{ task.learner.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <strong>{{ task.title }}</strong>
+            {% if task.description %}
+            <div class="xs muted truncate" style="max-width: 250px;">{{ task.description }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if task.priority == 'HIGH' %}
+            <span class="badge badge--danger">High</span>
+            {% elif task.priority == 'MEDIUM' %}
+            <span class="badge badge--warning">Medium</span>
+            {% else %}
+            <span class="badge badge--info">Low</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if task.due_date %}
+            <span class="small">{{ task.due_date|date:"M j, Y" }}</span>
+            {% else %}
+            <span class="xs muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if task.course %}
+            <span class="small">{{ task.course.title|truncatechars:24 }}</span>
+            {% else %}
+            <span class="xs muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if task.is_completed %}
+            <span class="badge badge--success badge--dot">Completed</span>
+            {% else %}
+            <span class="badge badge--secondary badge--dot">Pending</span>
+            {% endif %}
+          </td>
+          <td><span class="xs muted">{{ task.created_at|date:"M j, H:i" }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p class="muted mb-0"><i class="fa-solid fa-inbox"></i> No study tasks match the criteria.</p>
+  </div>
+  {% endif %}
+</section>
+
+<div class="split">
+  <!-- Recent Study Sessions -->
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-clock mr-1"></i> Recent Study Sessions</h3>
+    </div>
+    {% if recent_sessions %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Duration</th>
+            <th>Course / Focus</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for session in recent_sessions %}
+          <tr>
+            <td>
+              <div class="row">
+                <span class="avatar" style="--size:24px">{{ session.learner|initials }}</span>
+                <div>
+                  <strong>{{ session.learner.username }}</strong>
+                  <div class="xs muted">{{ session.started_at|date:"M j, H:i" }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <strong>{{ session.duration_minutes }} min</strong>
+            </td>
+            <td>
+              {% if session.course %}
+              <span class="small">{{ session.course.title|truncatechars:20 }}</span>
+              {% elif session.notes %}
+              <span class="small">{{ session.notes|truncatechars:20 }}</span>
+              {% else %}
+              <span class="xs muted">General study</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if session.status == 'COMPLETED' %}
+              <span class="badge badge--success badge--dot">Done</span>
+              {% elif session.status == 'ACTIVE' %}
+              <span class="badge badge--primary badge--dot">Active</span>
+              {% else %}
+              <span class="badge badge--warning badge--dot">Paused</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="small muted mb-0">No study sessions logged yet.</p>
+    {% endif %}
+  </section>
+
+  <!-- Recent Daily Goals -->
+  <section class="card">
+    <div class="panel-head">
+      <h3><i class="fa-solid fa-bullseye mr-1"></i> Recent Daily Goals</h3>
+    </div>
+    {% if recent_goals %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Learner</th>
+            <th>Date</th>
+            <th>Targets</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for goal in recent_goals %}
+          {% with prog=goal.get_progress %}
+          <tr>
+            <td>
+              <div class="row">
+                <span class="avatar" style="--size:24px">{{ goal.learner|initials }}</span>
+                <div>
+                  <strong>{{ goal.learner.username }}</strong>
+                </div>
+              </div>
+            </td>
+            <td><span class="small">{{ goal.date|date:"M j, Y" }}</span></td>
+            <td>
+              <div class="small">
+                <strong>{{ prog.actual_study_minutes }}</strong>/{{ goal.target_study_minutes }}m
+                &bull;
+                <strong>{{ prog.actual_lessons }}</strong>/{{ goal.target_lessons }} lessons
+              </div>
+            </td>
+            <td>
+              {% if prog.all_targets_met %}
+              <span class="badge badge--success badge--dot">Achieved</span>
+              {% else %}
+              <span class="badge badge--secondary badge--dot">In Progress</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="small muted mb-0">No daily goals recorded yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

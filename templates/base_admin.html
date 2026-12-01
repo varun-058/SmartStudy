@@ -1,0 +1,72 @@
+{% load static ss_tags %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  {% include "components/_head_assets.html" %}
+  <title>{% block title %}Admin{% endblock %} · {{ platform_settings.site_name|default:"SmartStudy" }} Admin</title>
+  {% block extra_css %}{% endblock %}
+</head>
+<body data-app="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% with view=request.resolver_match.view_name %}
+  {% admin_pending as pend %}
+  <div class="shell">
+    <aside class="shell__side" aria-label="Admin navigation">
+      <a href="{% url 'admin_app:dashboard' %}" class="brand"><span class="brand__mark"><i class="fa-solid fa-shield-halved"></i></span><span>Admin</span></a>
+
+      <div class="side-label">Overview</div>
+      <a class="side-link" href="{% url 'admin_app:dashboard' %}" {% if view == 'admin_app:dashboard' %}aria-current="page"{% endif %}><i class="fa-solid fa-chart-pie"></i>Dashboard</a>
+      <a class="side-link" href="{% url 'admin_app:platform_reports' %}" {% if view == 'admin_app:platform_reports' %}aria-current="page"{% endif %}><i class="fa-solid fa-chart-line"></i>Platform Reports</a>
+
+      <div class="side-label">People</div>
+      <a class="side-link" href="{% url 'admin_app:user_list' %}" {% if view == 'admin_app:user_list' %}aria-current="page"{% endif %}><i class="fa-solid fa-users"></i>Users</a>
+      <a class="side-link" href="{% url 'admin_app:instructor_applications' %}" {% if view == 'admin_app:instructor_applications' %}aria-current="page"{% endif %}><i class="fa-solid fa-user-check"></i>Instructor applications{% if pend.applications %}<span class="badge badge--warning count">{{ pend.applications }}</span>{% endif %}</a>
+
+      <div class="side-label">Content</div>
+      <a class="side-link" href="{% url 'admin_app:course_list' %}" {% if view == 'admin_app:course_list' %}aria-current="page"{% endif %}><i class="fa-solid fa-book"></i>Courses{% if pend.courses %}<span class="badge badge--warning count">{{ pend.courses }}</span>{% endif %}</a>
+      <a class="side-link" href="{% url 'admin_app:review_list' %}" {% if 'review' in view and 'moderation' not in view and 'instructor' not in view %}aria-current="page"{% endif %}><i class="fa-solid fa-star"></i>Course Reviews</a>
+      <a class="side-link" href="{% url 'admin_app:admin_quiz_list' %}" {% if 'quiz' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-circle-question"></i>Quizzes</a>
+      <a class="side-link" href="{% url 'admin_app:admin_assignment_list' %}" {% if 'assignment' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-file-pen"></i>Assignments</a>
+      <a class="side-link" href="{% url 'admin_app:admin_assessment_activity' %}" {% if view == 'admin_app:admin_assessment_activity' %}aria-current="page"{% endif %}><i class="fa-solid fa-chart-line"></i>Assessment Activity</a>
+      <a class="side-link" href="{% url 'admin_app:course_progress_list' %}" {% if 'course_progress' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-bars-progress"></i>Course Progress &amp; Enrollments</a>
+      <a class="side-link" href="{% url 'admin_app:certificate_list' %}" {% if 'certificate' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-certificate"></i>Certificates</a>
+      <a class="side-link" href="{% url 'admin_app:flashcard_list' %}" {% if 'flashcard' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-clone"></i>Flashcards</a>
+      <a class="side-link" href="{% url 'admin_app:discussion_list' %}" {% if 'discussion' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-comments"></i>Course Q&amp;A</a>
+      <a class="side-link" href="{% url 'admin_app:admin_study_planner_activity' %}" {% if 'study_activity' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-calendar-check"></i>Study &amp; Planner Activity</a>
+      <a class="side-link" href="{% url 'admin_app:admin_coins_and_streaks' %}" {% if 'coins' in view or 'streak' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-coins"></i>Coins &amp; Streaks</a>
+      <a class="side-link" href="{% url 'admin_app:admin_challenge_list' %}" {% if 'challenge' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-trophy"></i>Challenges</a>
+      <a class="side-link" href="{% url 'admin_app:admin_achievement_list' %}" {% if 'achievement' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-medal"></i>Achievements</a>
+      <a class="side-link" href="{% url 'admin_app:admin_perk_list' %}" {% if 'perk' in view %}aria-current="page"{% endif %}><i class="fa-solid fa-gift"></i>Perks &amp; Items</a>
+      <a class="side-link" href="{% url 'admin_app:categories' %}" {% if view == 'admin_app:categories' %}aria-current="page"{% endif %}><i class="fa-solid fa-tags"></i>Categories</a>
+
+      <div class="side-label">Finance &amp; Audits</div>
+      <a class="side-link" href="{% url 'admin_app:payment_list' %}" {% if view == 'admin_app:payment_list' %}aria-current="page"{% endif %}><i class="fa-solid fa-receipt"></i>Payments &amp; Orders</a>
+      <a class="side-link" href="{% url 'admin_app:moderation_list' %}" {% if view == 'admin_app:moderation_list' %}aria-current="page"{% endif %}><i class="fa-solid fa-triangle-exclamation"></i>Moderation queue</a>
+      <a class="side-link" href="{% url 'admin_app:audit_logs' %}" {% if view == 'admin_app:audit_logs' %}aria-current="page"{% endif %}><i class="fa-solid fa-clipboard-list"></i>Audit logs</a>
+      <a class="side-link" href="{% url 'admin_app:settings' %}" {% if view == 'admin_app:settings' %}aria-current="page"{% endif %}><i class="fa-solid fa-gear"></i>Platform settings</a>
+
+      <div class="shell__foot">
+        <a class="side-link" href="{% url 'learner:home' %}"><i class="fa-solid fa-arrow-left"></i>View site</a>
+        <a class="side-link" href="{% url 'instructor_app:dashboard' %}"><i class="fa-solid fa-pen-ruler"></i>Instructor studio</a>
+        <form method="post" action="{% url 'learner:logout' %}" style="margin:0">{% csrf_token %}<button type="submit" class="side-link" style="width:100%;background:none;border:0;text-align:left;cursor:pointer"><i class="fa-solid fa-arrow-right-from-bracket"></i>Log out</button></form>
+      </div>
+    </aside>
+
+    <div class="shell__main">
+      <header class="shell__top">
+        <button type="button" class="btn btn--icon btn--ghost shell-toggle" data-side-toggle aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+        <h1 class="grow truncate">{% block page_title %}Admin{% endblock %}</h1>
+        {% block top_actions %}{% endblock %}
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode"><i class="fa-solid fa-sun i-sun"></i><i class="fa-solid fa-moon i-moon"></i></button>
+        <span class="avatar" title="{{ user.get_full_display_name }}">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user|initials }}{% endif %}</span>
+      </header>
+      {% include "components/_messages.html" %}
+      <main id="main" class="shell__content page-enter">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% endwith %}
+  <script src="{% static 'js/smartstudy.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

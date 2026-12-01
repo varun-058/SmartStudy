@@ -1,0 +1,394 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+{% block title %}Spaced Revision Dashboard — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow">Active Recall &amp; Memory</span>
+    <div class="row row--between row--wrap">
+      <div>
+        <h1 class="mb-0">Revision Dashboard</h1>
+        <p class="mb-0 muted">Keep learned concepts fresh through active recall and spaced interval scheduling.</p>
+      </div>
+      <div class="row row--wrap mt-1">
+        <a href="{% url 'learner:flashcards' %}" class="btn btn--soft">
+          <i class="fa-solid fa-clone"></i> All Flashcards
+        </a>
+        {% if fc_summary.total_due_count > 0 %}
+        <a href="{% url 'learner:revision_session' %}{% if fc_summary.selected_course_id %}?course_id={{ fc_summary.selected_course_id }}{% endif %}{% if fc_summary.selected_topic %}&topic={{ fc_summary.selected_topic|urlencode }}{% endif %}" class="btn btn--primary btn--lg">
+          <i class="fa-solid fa-play"></i> Start Revision ({{ fc_summary.total_due_count }} Due)
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ---------------- KPI METRICS ROW ---------------- #}
+  <div class="kpis mb-3">
+    <div class="kpi">
+      <span class="icon-tile icon-tile--blue"><i class="fa-solid fa-calendar-day"></i></span>
+      <div class="stat">
+        <span class="stat__value">{{ fc_summary.due_today_count }}</span>
+        <span class="stat__label">Due Today</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <span class="icon-tile icon-tile--rose"><i class="fa-solid fa-triangle-exclamation"></i></span>
+      <div class="stat">
+        <span class="stat__value" {% if fc_summary.overdue_count %}style="color:var(--danger)"{% endif %}>{{ fc_summary.overdue_count }}</span>
+        <span class="stat__label">Overdue</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <span class="icon-tile icon-tile--cyan"><i class="fa-regular fa-calendar-days"></i></span>
+      <div class="stat">
+        <span class="stat__value">{{ fc_summary.upcoming_count }}</span>
+        <span class="stat__label">Upcoming (7d)</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <span class="icon-tile"><i class="fa-solid fa-clone"></i></span>
+      <div class="stat">
+        <span class="stat__value">{{ fc_summary.total_flashcards }}</span>
+        <span class="stat__label">Total Flashcards</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <span class="icon-tile icon-tile--green"><i class="fa-solid fa-check"></i></span>
+      <div class="stat">
+        <span class="stat__value">{{ fc_summary.reviewed_today_count }}</span>
+        <span class="stat__label">Reviewed Today</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <span class="icon-tile icon-tile--amber"><i class="fa-solid fa-award"></i></span>
+      <div class="stat">
+        <span class="stat__value">{{ fc_summary.successful_reviews_count }}</span>
+        <span class="stat__label">Successful Reviews</span>
+      </div>
+    </div>
+  </div>
+
+  {# ---------------- INTERACTIVE REVISION MODES (Quick-Quiz, Short-Answer, Micro-Challenge) ---------------- #}
+  <section class="card card--pad mb-3" data-rev-modes data-start-url="{% url 'learner:api_revision_session_start' %}" data-review-tpl="/api/revision/session/__ID__/review/" data-complete-tpl="/api/revision/session/__ID__/complete/" aria-labelledby="rev-modes-h">
+    <div class="panel-head">
+      <div>
+        <h2 id="rev-modes-h" style="font-size:var(--fs-lg);margin-bottom:.15rem"><i class="fa-solid fa-bolt text-primary mr-1"></i> Interactive Practice Sessions</h2>
+        <p class="small muted mb-0">Launch an adaptive session with quick-quiz, short-answer, and previously missed items.</p>
+      </div>
+    </div>
+    <div class="grid grid--3" style="--gap:.75rem">
+      <button type="button" class="card card--subtle" style="text-align:left;cursor:pointer;padding:.9rem 1rem" data-start-session="DAILY_REVIEW" data-limit="10">
+        <div class="row mb-1"><span class="icon-tile icon-tile--blue"><i class="fa-solid fa-rotate"></i></span><strong>Daily Spaced Review</strong></div>
+        <div class="xs muted">Prioritizes overdue &amp; due-today items (up to 10).</div>
+      </button>
+      <button type="button" class="card card--subtle" style="text-align:left;cursor:pointer;padding:.9rem 1rem" data-start-session="MICRO_CHALLENGE" data-limit="5">
+        <div class="row mb-1"><span class="icon-tile icon-tile--amber"><i class="fa-solid fa-stopwatch"></i></span><strong>3-Min Micro-Challenge</strong></div>
+        <div class="xs muted">Rapid 5-item burst for quick active recall.</div>
+      </button>
+      <button type="button" class="card card--subtle" style="text-align:left;cursor:pointer;padding:.9rem 1rem" data-start-session="TOPIC_FOCUS" data-limit="8">
+        <div class="row mb-1"><span class="icon-tile icon-tile--rose"><i class="fa-solid fa-bullseye"></i></span><strong>Targeted Practice</strong></div>
+        <div class="xs muted">Focused drill filtered by your selected course.</div>
+      </button>
+    </div>
+
+    <div data-rev-runner hidden class="mt-3 pt-3" style="border-top:1px solid var(--border)">
+      <div class="row row--between mb-2">
+        <span class="badge badge--primary" data-rev-badge>Session</span>
+        <span class="small muted" data-rev-counter>1 / 1</span>
+      </div>
+      <h3 data-rev-title class="mb-1" style="font-size:var(--fs-md)"></h3>
+      <p data-rev-prompt class="mb-2" style="line-height:1.55"></p>
+      <pre data-rev-code hidden class="code mb-2"><code></code></pre>
+
+      <div data-rev-options hidden class="stack mb-2" style="--stack:.5rem"></div>
+      <div data-rev-short hidden class="field mb-2">
+        <label class="label" for="rev-short-input">Your answer</label>
+        <input id="rev-short-input" type="text" class="input" placeholder="Type your answer…" data-rev-input>
+      </div>
+
+      <div data-rev-feedback hidden class="card card--subtle mb-2" style="padding:.85rem 1rem"></div>
+
+      <div class="row row--wrap" style="gap:.5rem" data-rev-actions>
+        <button type="button" class="btn btn--danger btn--sm" data-rev-rate="AGAIN">Again</button>
+        <button type="button" class="btn btn--warning btn--sm" data-rev-rate="HARD">Hard</button>
+        <button type="button" class="btn btn--success btn--sm" data-rev-rate="GOOD">Good</button>
+        <button type="button" class="btn btn--primary btn--sm" data-rev-rate="EASY">Easy</button>
+        <button type="button" class="btn btn--primary btn--sm" data-rev-next hidden>Next item <i class="fa-solid fa-arrow-right"></i></button>
+        <button type="button" class="btn btn--ghost btn--sm" data-rev-close>End session</button>
+      </div>
+    </div>
+  </section>
+
+  {# ---------------- FILTER BAR ---------------- #}
+  <section class="card card--pad mb-3">
+    <form method="GET" class="row row--wrap" style="gap:.75rem; align-items:flex-end">
+      <div class="field grow" style="min-width:200px">
+        <label class="label" for="course">Filter by Course</label>
+        <select id="course" name="course" class="select">
+          <option value="">All Enrolled &amp; Authored Courses</option>
+          {% for c in fc_summary.courses %}
+          <option value="{{ c.id }}" {% if fc_summary.selected_course_id == c.id %}selected{% endif %}>{{ c.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field grow" style="min-width:180px">
+        <label class="label" for="topic">Filter by Topic</label>
+        <select id="topic" name="topic" class="select">
+          <option value="">All Topics</option>
+          {% for t in fc_summary.topics %}
+          <option value="{{ t }}" {% if fc_summary.selected_topic == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="row">
+        <button type="submit" class="btn btn--primary">
+          <i class="fa-solid fa-filter"></i> Apply Filter
+        </button>
+        {% if fc_summary.selected_course_id or fc_summary.selected_topic %}
+        <a href="{% url 'learner:revision_center' %}" class="btn btn--ghost">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  {# ---------------- FOUR DASHBOARD SECTIONS / TABS ---------------- #}
+  <div data-tabs class="tabs mb-3" role="tablist" aria-label="Revision sections">
+    <button class="tab" role="tab" id="tab-due" aria-controls="panel-due" aria-selected="true">
+      <i class="fa-solid fa-calendar-day mr-1"></i> 1. Due Today ({{ fc_summary.due_today_count }})
+    </button>
+    <button class="tab" role="tab" id="tab-overdue" aria-controls="panel-overdue" aria-selected="false" tabindex="-1">
+      <i class="fa-solid fa-clock-rotate-left mr-1"></i> 2. Overdue ({{ fc_summary.overdue_count }})
+    </button>
+    <button class="tab" role="tab" id="tab-upcoming" aria-controls="panel-upcoming" aria-selected="false" tabindex="-1">
+      <i class="fa-regular fa-calendar-days mr-1"></i> 3. Upcoming ({{ fc_summary.upcoming_count }})
+    </button>
+    <button class="tab" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" tabindex="-1">
+      <i class="fa-solid fa-table-list mr-1"></i> 4. All Flashcards ({{ fc_summary.total_flashcards }})
+    </button>
+  </div>
+
+  {# --- 1. DUE TODAY PANEL --- #}
+  <div class="tab-panel" role="tabpanel" id="panel-due" aria-labelledby="tab-due">
+    {% if fc_summary.due_today_items %}
+    <div class="panel-head mb-2">
+      <div>
+        <h2 style="font-size:var(--fs-md)" class="mb-0">Flashcards Ready for Review Today</h2>
+        <span class="small muted">{{ fc_summary.due_today_items|length }} cards waiting for active recall</span>
+      </div>
+      <a href="{% url 'learner:revision_session' %}{% if fc_summary.selected_course_id %}?course_id={{ fc_summary.selected_course_id }}{% endif %}" class="btn btn--sm btn--primary">
+        <i class="fa-solid fa-play"></i> Revise Due Cards
+      </a>
+    </div>
+
+    <div class="stack" style="--stack:.75rem">
+      {% for item in fc_summary.due_today_items %}
+      <article class="card card--pad card--hover row row--between row--wrap" style="gap:1rem">
+        <div style="flex:1; min-width:260px">
+          <div class="row row--wrap" style="gap:.4rem; margin-bottom:.35rem">
+            {% if item.card.course %}
+            <span class="badge badge--primary small">{{ item.card.course.title|truncatechars:25 }}</span>
+            {% else %}
+            <span class="badge badge--secondary small"><i class="fa-solid fa-lock"></i> Personal</span>
+            {% endif %}
+            {% if item.card.topic %}
+            <span class="badge badge--soft small">{{ item.card.topic }}</span>
+            {% endif %}
+            <span class="badge badge--info small">Due Today</span>
+          </div>
+          <strong style="font-size:var(--fs-md)">{{ item.card.front }}</strong>
+          {% if item.card.lesson %}
+          <div class="xs muted mt-1"><i class="fa-solid fa-file-lines mr-1"></i> {{ item.card.lesson.title }}</div>
+          {% endif %}
+        </div>
+        <div class="row" style="gap:.75rem">
+          <span class="xs muted nowrap">Interval: {{ item.interval_minutes }}m</span>
+          <a href="{% url 'learner:revision_session' %}?card_id={{ item.card.id }}" class="btn btn--sm btn--primary">
+            <i class="fa-solid fa-rotate"></i> Revise
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card card--pad text-center py-5">
+      <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--success)">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h3>All Caught Up for Today!</h3>
+      <p class="muted small mb-0">No cards are currently due today. Review scheduled cards below or add new personal flashcards.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# --- 2. OVERDUE PANEL --- #}
+  <div class="tab-panel" role="tabpanel" id="panel-overdue" aria-labelledby="tab-overdue" hidden>
+    {% if fc_summary.overdue_items %}
+    <div class="panel-head mb-2">
+      <div>
+        <h2 style="font-size:var(--fs-md); color:var(--danger)" class="mb-0">Overdue Flashcards</h2>
+        <span class="small muted">Catch up on cards that passed their revision target</span>
+      </div>
+      <a href="{% url 'learner:revision_session' %}" class="btn btn--sm btn--danger">
+        <i class="fa-solid fa-bolt"></i> Catch Up on Overdue
+      </a>
+    </div>
+
+    <div class="stack" style="--stack:.75rem">
+      {% for item in fc_summary.overdue_items %}
+      <article class="card card--pad card--hover row row--between row--wrap" style="gap:1rem; border-left:4px solid var(--danger)">
+        <div style="flex:1; min-width:260px">
+          <div class="row row--wrap" style="gap:.4rem; margin-bottom:.35rem">
+            {% if item.card.course %}
+            <span class="badge badge--primary small">{{ item.card.course.title|truncatechars:25 }}</span>
+            {% else %}
+            <span class="badge badge--secondary small"><i class="fa-solid fa-lock"></i> Personal</span>
+            {% endif %}
+            <span class="badge badge--danger small">Overdue · Due {{ item.next_review_at|date:"M j" }}</span>
+          </div>
+          <strong style="font-size:var(--fs-md)">{{ item.card.front }}</strong>
+        </div>
+        <div class="row" style="gap:.75rem">
+          <span class="xs muted nowrap">{{ item.successful_reviews }} successful recalls</span>
+          <a href="{% url 'learner:revision_session' %}?card_id={{ item.card.id }}" class="btn btn--sm btn--primary">
+            <i class="fa-solid fa-rotate"></i> Revise Now
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card card--pad text-center py-5">
+      <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--success)">
+        <i class="fa-solid fa-shield-check"></i>
+      </div>
+      <h3>Zero Overdue Cards</h3>
+      <p class="muted small mb-0">Great job staying on top of your spaced repetition schedule!</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# --- 3. UPCOMING PANEL --- #}
+  <div class="tab-panel" role="tabpanel" id="panel-upcoming" aria-labelledby="tab-upcoming" hidden>
+    {% if fc_summary.upcoming_items %}
+    <div class="panel-head mb-2">
+      <div>
+        <h2 style="font-size:var(--fs-md)" class="mb-0">Upcoming Flashcards (Next 7 Days)</h2>
+        <span class="small muted">Spaced intervals scheduled by your active recall ratings</span>
+      </div>
+    </div>
+
+    <div class="stack" style="--stack:.75rem">
+      {% for item in fc_summary.upcoming_items %}
+      <article class="card card--pad card--hover row row--between row--wrap" style="gap:1rem">
+        <div style="flex:1; min-width:260px">
+          <div class="row row--wrap" style="gap:.4rem; margin-bottom:.35rem">
+            {% if item.card.course %}
+            <span class="badge badge--primary small">{{ item.card.course.title|truncatechars:25 }}</span>
+            {% else %}
+            <span class="badge badge--secondary small"><i class="fa-solid fa-lock"></i> Personal</span>
+            {% endif %}
+            <span class="badge badge--ghost small"><i class="fa-regular fa-calendar mr-1"></i> Due {{ item.next_review_at|date:"D, M j" }}</span>
+          </div>
+          <p class="mb-0 font-medium">{{ item.card.front }}</p>
+        </div>
+        <div class="row" style="gap:.75rem">
+          <span class="xs muted nowrap">{{ item.successful_reviews }} successful reviews</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card card--pad text-center py-5">
+      <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--muted)">
+        <i class="fa-regular fa-calendar-days"></i>
+      </div>
+      <h3>No Upcoming Reviews Scheduled</h3>
+      <p class="muted small mb-0">Cards reviewed with 'Good' or 'Hard' will be scheduled here automatically.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# --- 4. ALL FLASHCARDS PANEL --- #}
+  <div class="tab-panel" role="tabpanel" id="panel-all" aria-labelledby="tab-all" hidden>
+    {% if fc_summary.all_items %}
+    <div class="card" style="overflow-x:auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Question / Prompt</th>
+            <th>Type / Scope</th>
+            <th>Topic</th>
+            <th>Last Rating</th>
+            <th>Next Revision</th>
+            <th>Successful Reviews</th>
+            <th style="text-align:right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in fc_summary.all_items %}
+          <tr>
+            <td style="max-width:280px">
+              <strong>{{ item.card.front|truncatechars:70 }}</strong>
+            </td>
+            <td>
+              {% if item.card.course %}
+              <span class="badge badge--primary small">{{ item.card.course.title|truncatechars:20 }}</span>
+              {% else %}
+              <span class="badge badge--secondary small"><i class="fa-solid fa-lock"></i> Personal</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.card.topic %}
+              <span class="badge badge--soft small">{{ item.card.topic }}</span>
+              {% else %}
+              <span class="xs muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.last_rating == 'AGAIN' %}
+              <span class="badge badge--danger small">Again</span>
+              {% elif item.last_rating == 'HARD' %}
+              <span class="badge badge--warning small">Hard</span>
+              {% elif item.last_rating == 'GOOD' %}
+              <span class="badge badge--success small">Good</span>
+              {% else %}
+              <span class="badge badge--ghost small">New</span>
+              {% endif %}
+            </td>
+            <td class="small nowrap">
+              {% if item.is_overdue %}
+              <span class="text-danger font-bold"><i class="fa-solid fa-circle-exclamation"></i> Overdue ({{ item.next_review_at|date:"M j" }})</span>
+              {% elif item.is_due_today %}
+              <span class="text-primary font-bold"><i class="fa-solid fa-bell"></i> Due Today</span>
+              {% else %}
+              <span class="muted">{{ item.next_review_at|date:"M j, Y" }}</span>
+              {% endif %}
+            </td>
+            <td class="small">
+              {{ item.successful_reviews }}
+            </td>
+            <td style="text-align:right">
+              <a href="{% url 'learner:revision_session' %}?card_id={{ item.card.id }}" class="btn btn--sm btn--soft">
+                <i class="fa-solid fa-rotate"></i> Practice
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card card--pad text-center py-5">
+      <div class="empty__icon mb-2" style="font-size:2.5rem; color:var(--muted)">
+        <i class="fa-solid fa-clone"></i>
+      </div>
+      <h3>No Flashcards Found</h3>
+      <p class="muted small mb-2">Enroll in courses or create personal cards to start building your revision deck.</p>
+      <a href="{% url 'learner:flashcards' %}" class="btn btn--primary">Manage Flashcards</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

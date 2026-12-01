@@ -1,0 +1,465 @@
+{% extends 'base_studio.html' %}
+{% load ss_tags %}
+{% block title %}{% if course %}Edit course{% else %}Create course{% endif %}{% endblock %}
+{% block page_title %}{% if course %}Course details{% else %}Create a course{% endif %}{% endblock %}
+
+{% block content %}
+<noscript><style>.wizard-pane{display:block!important}.stepper{display:none}</style></noscript>
+<div class="card card--flat card--pad-sm" style="padding-bottom:1.25rem">{% include "components/_course_journey.html" with course=course current=1 %}</div>
+
+<form method="post" enctype="multipart/form-data" id="course-form" data-loading="{% if course %}Saving…{% else %}Creating…{% endif %}" novalidate>
+  {% csrf_token %}
+  <div class="wizard">
+    <nav class="stepper" aria-label="Course details steps">
+      <button type="button" class="is-active" data-go="0"><span>Basic information</span></button>
+      <button type="button" data-go="1"><span>Description</span></button>
+      <button type="button" data-go="2"><span>Thumbnail</span></button>
+      <button type="button" data-go="3"><span>Category &amp; level</span></button>
+      <button type="button" data-go="4"><span>Objectives</span></button>
+      <button type="button" data-go="5"><span>Review</span></button>
+    </nav>
+
+    <div class="card card--pad-lg">
+      {# ---- 1 Basics ---- #}
+      <section class="wizard-pane is-active" data-pane="0" aria-labelledby="s0">
+        <h2 id="s0" style="font-size:var(--fs-xl)">Basic information</h2>
+        <p>What is this course called, and what's its promise?</p>
+        <div class="field-group">
+          <div class="field"><label class="label" for="title">Course title <span class="req">*</span></label><input class="input" id="title" name="title" maxlength="255" required value="{{ course.title }}" placeholder="e.g. Python for Problem Solvers"><span class="form-error" data-err="title" hidden>Please give your course a title.</span></div>
+          <div class="field"><label class="label" for="subtitle">Subtitle</label><input class="input" id="subtitle" name="subtitle" maxlength="300" value="{{ course.subtitle }}" placeholder="One sentence that explains the promise of the course"><span class="help">Shown on course cards and under the title on the course page.</span></div>
+        </div>
+      </section>
+
+      {# ---- 2 Description ---- #}
+      <section class="wizard-pane" data-pane="1" aria-labelledby="s1">
+        <h2 id="s1" style="font-size:var(--fs-xl)">Course description</h2>
+        <p>Help learners see the value before they enroll.</p>
+        <div class="field"><label class="label" for="description">Description <span class="req">*</span></label><textarea class="textarea" id="description" name="description" rows="9" required placeholder="What will learners do, build or understand? You can use **bold**, lists and `code`.">{{ course.description }}</textarea><span class="form-error" data-err="description" hidden>Add a short description.</span></div>
+      </section>
+
+      {# ---- 3 Thumbnail ---- #}
+      <section class="wizard-pane" data-pane="2" aria-labelledby="s2">
+        <h2 id="s2" style="font-size:var(--fs-xl)">Thumbnail</h2>
+        <p>A clear 16:9 image works best. Without one, learners see a generated cover.</p>
+        <label class="dropzone" id="dropzone">
+          <input type="file" name="thumbnail" id="thumbnail" accept="image/*">
+          <div id="thumb-preview">{% if course.thumbnail %}<img src="{{ course.thumbnail.url }}" alt="Current thumbnail">{% endif %}</div>
+          <div class="empty__icon" style="margin-bottom:.75rem"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+          <strong>Drop an image here or click to browse</strong>
+          <div class="help mt-1">PNG, JPG or WebP</div>
+        </label>
+      </section>
+
+      {# ---- 4 Category, Level & Estimated Duration ---- #}
+      <section class="wizard-pane" data-pane="3" aria-labelledby="s3">
+        <h2 id="s3" style="font-size:var(--fs-xl)">Category, Level &amp; Estimated Duration</h2>
+        <p>Set the subject category, target learner difficulty level, and expected course completion time.</p>
+
+        <div class="field-group stack" style="--stack:1.25rem">
+          <!-- Category & Subcategory -->
+          <div class="grid grid--2">
+            <div class="field">
+              <label class="label" for="category">Category</label>
+              <select class="select" id="category" name="category">
+                <option value="">Choose a category…</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" {% if course.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="subcategory">Subcategory</label>
+              <select class="select" id="subcategory" name="subcategory">
+                <option value="">Select category first…</option>
+                {% for sub in subcategories %}
+                <option value="{{ sub.id }}" data-category-id="{{ sub.category_id }}" {% if course.subcategory_id == sub.id %}selected{% endif %}>{{ sub.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Difficulty Level with Descriptions -->
+          <div class="card card--pad-sm" style="background:var(--bg);border:1px solid var(--border)">
+            <label class="label" for="difficulty" style="font-weight:700">
+              <i class="fa-solid fa-signal" style="color:var(--primary)"></i> Difficulty Level <span class="req">*</span>
+            </label>
+            <select class="select mb-2" id="difficulty" name="difficulty" required>
+              <option value="BEGINNER" {% if course.difficulty == 'BEGINNER' or not course %}selected{% endif %}>Beginner</option>
+              <option value="INTERMEDIATE" {% if course.difficulty == 'INTERMEDIATE' %}selected{% endif %}>Intermediate</option>
+              <option value="ADVANCED" {% if course.difficulty == 'ADVANCED' %}selected{% endif %}>Advanced</option>
+            </select>
+            <div id="difficulty-explanation" class="xs alert alert--info" style="margin:0;padding:.6rem .8rem">
+              <i class="fa-solid fa-circle-info"></i>
+              <span id="diff-desc-text">Suitable for learners with little or no prior knowledge.</span>
+            </div>
+          </div>
+
+          <!-- Estimated Course Duration -->
+          <div class="card card--pad-sm" style="background:var(--bg);border:1px solid var(--border)">
+            <label class="label" style="font-weight:700">
+              <i class="fa-regular fa-clock" style="color:var(--primary)"></i> Estimated Learning Duration <span class="req">*</span>
+            </label>
+            <span class="help mb-2">Total estimated time needed to study this course (reading, interactive labs, exercises, and quizzes). This is distinct from raw video playback.</span>
+            <div class="grid grid--2" style="gap:1rem;align-items:end">
+              <div class="field">
+                <label class="label" for="estimated_duration_hours">Hours <span class="req">*</span></label>
+                <div class="input-icon">
+                  <i class="fa-solid fa-hourglass-half"></i>
+                  <input class="input" type="number" id="estimated_duration_hours" name="estimated_duration_hours" min="0" max="500" step="1" required value="{{ course.estimated_duration_hours|default:2 }}" placeholder="e.g. 8">
+                </div>
+              </div>
+              <div class="field">
+                <label class="label" for="estimated_duration_minutes">Additional Minutes (0-59)</label>
+                <div class="input-icon">
+                  <i class="fa-solid fa-stopwatch"></i>
+                  <input class="input" type="number" id="estimated_duration_minutes" name="estimated_duration_minutes" min="0" max="59" step="1" value="{{ course.estimated_duration_minutes|default:0 }}" placeholder="e.g. 30">
+                </div>
+              </div>
+            </div>
+            <div class="row row--between mt-2 pt-2" style="border-top:1px dashed var(--border)">
+              <span class="xs muted">Learner Display Preview:</span>
+              <strong id="duration-preview-badge" class="badge badge--success" style="font-size:0.85rem">
+                <i class="fa-regular fa-clock mr-1"></i> {{ course.get_formatted_duration|default:"2 hours" }}
+              </strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {# ---- 5 Objectives ---- #}
+      {# ---- Learning objectives & requirements ---- #}
+      <section class="wizard-pane" data-pane="4" aria-labelledby="s4">
+        <h2 id="s4" style="font-size:var(--fs-xl)">Prerequisites &amp; learning requirements</h2>
+        <p>Explain what learners should know before taking the course, what they will learn, and who this course is for.</p>
+        
+        <div class="field-group stack" style="--stack:1.25rem">
+          <!-- What You Will Learn -->
+          <div class="card card--pad-sm" style="background:var(--bg);border:1px solid var(--border)">
+            <label class="label" for="learning_outcomes" style="font-weight:700"><i class="fa-solid fa-graduation-cap"></i> What You Will Learn (Objectives)</label>
+            <span class="help" style="margin-bottom:.5rem">Specify the core skills, concepts, or projects learners will master (one per line).</span>
+            <div id="outcomes-list" class="stack mb-2" style="--stack:.4rem"></div>
+            <div class="row" style="gap:.5rem;margin-bottom:.5rem">
+              <input type="text" id="new-outcome-input" class="input" placeholder="e.g. Understand Python fundamentals, Build Django web applications" style="flex:1">
+              <button type="button" class="btn btn--sm btn--primary" id="add-outcome-btn"><i class="fa-solid fa-plus"></i> Add Outcome</button>
+            </div>
+            <textarea class="textarea" id="learning_outcomes" name="learning_outcomes" rows="3" placeholder="One per line">{{ course.learning_outcomes }}</textarea>
+          </div>
+
+          <!-- Prerequisites -->
+          <div class="card card--pad-sm" style="background:var(--bg);border:1px solid var(--border)">
+            <div class="row row--between mb-1" style="flex-wrap:wrap;gap:.5rem">
+              <label class="label" for="prerequisites" style="font-weight:700;margin:0"><i class="fa-solid fa-list-check"></i> Prerequisites</label>
+              <button type="button" class="btn btn--xs btn--soft" id="btn-no-prereqs"><i class="fa-solid fa-circle-check"></i> Set: No Prior Experience Required</button>
+            </div>
+            <span class="help" style="margin-bottom:.5rem">Specify required knowledge or tools. Click button above if beginner-friendly with no prerequisites.</span>
+            <div id="prereqs-list" class="stack mb-2" style="--stack:.4rem"></div>
+            <div class="row" style="gap:.5rem;margin-bottom:.5rem">
+              <input type="text" id="new-prereq-input" class="input" placeholder="e.g. Basic Python knowledge, Familiarity with HTML and CSS" style="flex:1">
+              <button type="button" class="btn btn--sm btn--primary" id="add-prereq-btn"><i class="fa-solid fa-plus"></i> Add Prerequisite</button>
+            </div>
+            <textarea class="textarea" id="prerequisites" name="prerequisites" rows="3" placeholder="One per line">{{ course.prerequisites }}</textarea>
+          </div>
+
+          <!-- Who This Course Is For -->
+          <div class="card card--pad-sm" style="background:var(--bg);border:1px solid var(--border)">
+            <label class="label" for="target_audience" style="font-weight:700"><i class="fa-solid fa-user-group"></i> Who This Course Is For</label>
+            <span class="help" style="margin-bottom:.5rem">Describe the intended audience or personas (one per line).</span>
+            <div id="audience-list" class="stack mb-2" style="--stack:.4rem"></div>
+            <div class="row" style="gap:.5rem;margin-bottom:.5rem">
+              <input type="text" id="new-audience-input" class="input" placeholder="e.g. Beginners learning Python, Developers who want to learn Django" style="flex:1">
+              <button type="button" class="btn btn--sm btn--primary" id="add-audience-btn"><i class="fa-solid fa-plus"></i> Add Audience</button>
+            </div>
+            <textarea class="textarea" id="target_audience" name="target_audience" rows="3" placeholder="One per line">{{ course.target_audience }}</textarea>
+          </div>
+        </div>
+      </section>
+
+      {# ---- Review ---- #}
+      <section class="wizard-pane" data-pane="5" aria-labelledby="s5">
+        <h2 id="s5" style="font-size:var(--fs-xl)">Review</h2>
+        <p>{% if course %}Check your changes, then save.{% else %}Looks good? Create the course, then build its curriculum.{% endif %}</p>
+        <dl class="stack" style="--stack:.9rem;margin:0">
+          <div><dt class="xs muted">Title</dt><dd style="margin:0;font-weight:700" data-sum="title"></dd></div>
+          <div><dt class="xs muted">Subtitle</dt><dd style="margin:0" data-sum="subtitle"></dd></div>
+          <div><dt class="xs muted">Category · Level</dt><dd style="margin:0" data-sum="meta"></dd></div>
+          <div><dt class="xs muted">Estimated Duration</dt><dd style="margin:0;font-weight:600" data-sum="duration"></dd></div>
+          <div><dt class="xs muted">What You Will Learn</dt><dd style="margin:0" data-sum="outcomes"></dd></div>
+          <div><dt class="xs muted">Prerequisites</dt><dd style="margin:0" data-sum="prereqs"></dd></div>
+          <div><dt class="xs muted">Target Audience</dt><dd style="margin:0" data-sum="audience"></dd></div>
+          <div><dt class="xs muted">Thumbnail</dt><dd style="margin:0" data-sum="thumb"></dd></div>
+        </dl>
+        <div class="alert alert--info mt-3"><i class="fa-solid fa-circle-info"></i><p>Next: build the curriculum (modules, lessons and activities), preview it as a learner, then submit it for review.</p></div>
+      </section>
+
+      <div class="wizard-actions">
+        <button type="button" class="btn" data-prev hidden><i class="fa-solid fa-arrow-left"></i> Back</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--primary" data-next>Continue <i class="fa-solid fa-arrow-right"></i></button>
+        <button type="submit" class="btn btn--success" data-finish hidden><i class="fa-solid fa-check"></i> {% if course %}Save changes{% else %}Create course{% endif %}</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.getElementById('course-form');
+  var panes = [].slice.call(form.querySelectorAll('[data-pane]')), steps = [].slice.call(form.querySelectorAll('[data-go]'));
+  var journey = [].slice.call(document.querySelectorAll('.journey li'));
+  var prev = form.querySelector('[data-prev]'), next = form.querySelector('[data-next]'), fin = form.querySelector('[data-finish]');
+  var cur = 0;
+  function validate(i) {
+    var ok = true;
+    [].forEach.call(panes[i].querySelectorAll('[required]'), function (f) {
+      var err = panes[i].querySelector('[data-err="' + f.name + '"]'), bad = !f.value.trim();
+      f.classList.toggle('is-invalid', bad); if (err) err.hidden = !bad;
+      if (bad && ok) { f.focus(); ok = false; }
+    });
+    return ok;
+  }
+  function summary() {
+    var v = function (n) { return (form.elements[n].value || '').trim(); };
+    var cat = form.elements.category, level = form.elements.difficulty;
+    form.querySelector('[data-sum="title"]').textContent = v('title') || '—';
+    form.querySelector('[data-sum="subtitle"]').textContent = v('subtitle') || '—';
+    form.querySelector('[data-sum="meta"]').textContent = (cat.value ? cat.selectedOptions[0].text : 'No category') + ' · ' + level.selectedOptions[0].text;
+    var durHours = parseInt(form.elements.estimated_duration_hours ? form.elements.estimated_duration_hours.value : 0, 10) || 0;
+    var durMins = parseInt(form.elements.estimated_duration_minutes ? form.elements.estimated_duration_minutes.value : 0, 10) || 0;
+    var durText = durHours + ' hour' + (durHours !== 1 ? 's' : '');
+    if (durMins > 0) durText += ' ' + durMins + ' min' + (durMins !== 1 ? 's' : '');
+    var sumDurElem = form.querySelector('[data-sum="duration"]');
+    if (sumDurElem) sumDurElem.textContent = durText;
+    var linesOut = v('learning_outcomes').split('\n').filter(function (l) { return l.trim(); });
+    form.querySelector('[data-sum="outcomes"]').textContent = linesOut.length ? linesOut.length + ' objective' + (linesOut.length > 1 ? 's' : '') : 'None added';
+    var linesPre = v('prerequisites').split('\n').filter(function (l) { return l.trim(); });
+    form.querySelector('[data-sum="prereqs"]').textContent = linesPre.length ? linesPre.length + ' requirement' + (linesPre.length > 1 ? 's' : '') : 'None (No prior experience required)';
+    var linesAud = v('target_audience').split('\n').filter(function (l) { return l.trim(); });
+    form.querySelector('[data-sum="audience"]').textContent = linesAud.length ? linesAud.length + ' persona' + (linesAud.length > 1 ? 's' : '') : 'General audience';
+    var f = form.elements.thumbnail.files[0];
+    form.querySelector('[data-sum="thumb"]').textContent = f ? f.name : (document.querySelector('#thumb-preview img') ? 'Current image kept' : 'Generated cover');
+  }
+  function go(i) {
+    cur = Math.max(0, Math.min(panes.length - 1, i));
+    panes.forEach(function (p, k) { p.classList.toggle('is-active', k === cur); });
+    steps.forEach(function (s, k) { s.classList.toggle('is-active', k === cur); s.classList.toggle('is-done', k < cur); });
+    journey.forEach(function (li, k) { if (k < 5) { li.classList.toggle('is-current', k === Math.min(cur, 4)); } });
+    prev.hidden = cur === 0; next.hidden = cur === panes.length - 1; fin.hidden = cur !== panes.length - 1;
+    if (cur === panes.length - 1) summary();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  next.addEventListener('click', function () { if (validate(cur)) go(cur + 1); });
+  prev.addEventListener('click', function () { go(cur - 1); });
+  steps.forEach(function (s, k) { s.addEventListener('click', function () { if (k <= cur || validate(cur)) go(k); }); });
+  form.addEventListener('submit', function (e) {
+    for (var i = 0; i < panes.length; i++) if (!validate(i)) { e.preventDefault(); e.stopImmediatePropagation(); go(i); return; }
+  }, true);
+  form.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (cur < panes.length - 1) next.click(); } });
+
+  var file = document.getElementById('thumbnail'), box = document.getElementById('thumb-preview'), dz = document.getElementById('dropzone');
+  file.addEventListener('change', function () {
+    var f = file.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function (ev) { box.innerHTML = ''; var img = new Image(); img.src = ev.target.result; img.alt = 'Selected thumbnail'; box.appendChild(img); }; r.readAsDataURL(f);
+  });
+  ['dragenter', 'dragover'].forEach(function (n) { dz.addEventListener(n, function () { dz.classList.add('is-over'); }); });
+  ['dragleave', 'drop'].forEach(function (n) { dz.addEventListener(n, function () { dz.classList.remove('is-over'); }); });
+
+  function setupItemManager(textareaId, listId, inputId, btnId) {
+    var ta = document.getElementById(textareaId);
+    var list = document.getElementById(listId);
+    var input = document.getElementById(inputId);
+    var btn = document.getElementById(btnId);
+    if (!ta || !list) return;
+
+    function render() {
+      var lines = ta.value.split('\n').map(function(l) { return l.trim(); }).filter(Boolean);
+      list.innerHTML = '';
+      lines.forEach(function(item, idx) {
+        var row = document.createElement('div');
+        row.className = 'card card--flat card--pad-xs row row--between';
+        row.style.background = 'var(--card)';
+        row.style.border = '1px solid var(--border)';
+        row.style.padding = '.35rem .6rem';
+        row.style.borderRadius = 'var(--radius-sm)';
+        
+        var txt = document.createElement('span');
+        txt.className = 'xs';
+        txt.style.flex = '1';
+        txt.textContent = item;
+
+        var actions = document.createElement('div');
+        actions.className = 'row';
+        actions.style.gap = '.3rem';
+
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn--xs btn--ghost';
+        editBtn.title = 'Edit item';
+        editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        editBtn.onclick = function() {
+          var updated = prompt('Edit item:', item);
+          if (updated !== null && updated.trim()) {
+            lines[idx] = updated.trim();
+            ta.value = lines.join('\n');
+            render();
+          }
+        };
+
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn--xs btn--ghost';
+        delBtn.style.color = 'var(--danger)';
+        delBtn.title = 'Remove item';
+        delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        delBtn.onclick = function() {
+          lines.splice(idx, 1);
+          ta.value = lines.join('\n');
+          render();
+        };
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+        row.appendChild(txt);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    if (btn && input) {
+      btn.onclick = function() {
+        var val = input.value.trim();
+        if (!val) return;
+        var lines = ta.value.split('\n').map(function(l) { return l.trim(); }).filter(Boolean);
+        if (lines.indexOf(val) === -1) {
+          lines.push(val);
+          ta.value = lines.join('\n');
+          render();
+        }
+        input.value = '';
+      };
+      input.onkeydown = function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          btn.click();
+        }
+      };
+    }
+
+    ta.oninput = render;
+    render();
+  }
+
+  setupItemManager('learning_outcomes', 'outcomes-list', 'new-outcome-input', 'add-outcome-btn');
+  setupItemManager('prerequisites', 'prereqs-list', 'new-prereq-input', 'add-prereq-btn');
+  setupItemManager('target_audience', 'audience-list', 'new-audience-input', 'add-audience-btn');
+
+  var noPrereqsBtn = document.getElementById('btn-no-prereqs');
+  if (noPrereqsBtn) {
+    noPrereqsBtn.onclick = function() {
+      var ta = document.getElementById('prerequisites');
+      if (ta) {
+        ta.value = 'No prior experience required.';
+        ta.dispatchEvent(new Event('input'));
+      }
+    };
+  }
+
+  // Dynamic Subcategory filtering based on Category selection
+  var catSelect = document.getElementById('category');
+  var subcatSelect = document.getElementById('subcategory');
+  if (catSelect && subcatSelect) {
+    var allSubcatOptions = Array.from(subcatSelect.querySelectorAll('option[data-category-id]'));
+    var initialSelectedSubcat = "{{ course.subcategory_id|default:'' }}";
+
+    function updateSubcategories(selectedCatId, preserveSelected) {
+      subcatSelect.innerHTML = '';
+      var defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      if (!selectedCatId) {
+        defaultOpt.textContent = 'Select category first…';
+        subcatSelect.appendChild(defaultOpt);
+        subcatSelect.disabled = true;
+        return;
+      }
+      
+      defaultOpt.textContent = 'Choose a subcategory (optional)…';
+      subcatSelect.appendChild(defaultOpt);
+      subcatSelect.disabled = false;
+
+      var matching = allSubcatOptions.filter(function(opt) {
+        return opt.getAttribute('data-category-id') === String(selectedCatId);
+      });
+
+      if (matching.length === 0) {
+        defaultOpt.textContent = 'No subcategories available';
+      } else {
+        matching.forEach(function(opt) {
+          var clone = opt.cloneNode(true);
+          if (preserveSelected && String(clone.value) === String(initialSelectedSubcat)) {
+            clone.selected = true;
+          }
+          subcatSelect.appendChild(clone);
+        });
+      }
+    }
+
+    catSelect.addEventListener('change', function() {
+      updateSubcategories(this.value, false);
+    });
+
+    // Initialize on load
+    updateSubcategories(catSelect.value, true);
+  }
+
+  // Live Difficulty Level explanation
+  var diffSelect = document.getElementById('difficulty');
+  var diffText = document.getElementById('diff-desc-text');
+  var diffExplanations = {
+    'BEGINNER': 'Suitable for learners with little or no prior knowledge.',
+    'INTERMEDIATE': 'Suitable for learners who understand the basics.',
+    'ADVANCED': 'Suitable for learners with previous experience.',
+    'ALL_LEVELS': 'Designed for all skill levels from beginners to advanced practitioners.'
+  };
+
+  function updateDifficultyDesc() {
+    if (diffSelect && diffText) {
+      diffText.textContent = diffExplanations[diffSelect.value] || 'Select the target experience level for this course.';
+    }
+  }
+
+  if (diffSelect) {
+    diffSelect.addEventListener('change', updateDifficultyDesc);
+    updateDifficultyDesc();
+  }
+
+  // Live Duration preview badge
+  var hInput = document.getElementById('estimated_duration_hours');
+  var mInput = document.getElementById('estimated_duration_minutes');
+  var durBadge = document.getElementById('duration-preview-badge');
+
+  function updateDurationBadge() {
+    if (!hInput || !durBadge) return;
+    var h = parseInt(hInput.value || 0, 10);
+    var m = parseInt((mInput ? mInput.value : 0) || 0, 10);
+    if (h < 0) h = 0;
+    if (m < 0) m = 0;
+    var label = '';
+    if (h > 0 && m > 0) {
+      label = h + ' hr' + (h !== 1 ? 's' : '') + ' ' + m + ' min' + (m !== 1 ? 's' : '');
+    } else if (h > 0) {
+      label = h + ' hour' + (h !== 1 ? 's' : '');
+    } else if (m > 0) {
+      label = m + ' minute' + (m !== 1 ? 's' : '');
+    } else {
+      label = '0 hours';
+    }
+    durBadge.innerHTML = '<i class="fa-regular fa-clock mr-1"></i> ' + label;
+  }
+
+  if (hInput) hInput.addEventListener('input', updateDurationBadge);
+  if (mInput) mInput.addEventListener('input', updateDurationBadge);
+  updateDurationBadge();
+})();
+</script>
+{% endblock %}

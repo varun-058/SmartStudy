@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+
+{% block title %}Coins & Daily Streaks — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <!-- Page Header -->
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow"><i class="fa-solid fa-coins"></i> Gamification &amp; Motivation</span>
+    <h1>Learner Coins &amp; Daily Streaks</h1>
+    <p class="mb-0">Earn coins by learning consistently, maintain your daily study streak, and unlock milestone rewards.</p>
+  </div>
+
+  <!-- Streak Status Notification Banner -->
+  {% if is_active_today %}
+    <div class="alert alert--success mb-4" role="status" style="display:flex;align-items:center;gap:0.75rem;">
+      <i class="fa-solid fa-circle-check" style="font-size:1.25rem;"></i>
+      <div>
+        <strong>Streak Active Today!</strong> You've studied today and kept your <strong>{{ current_streak }}-day</strong> streak burning strong.
+      </div>
+    </div>
+  {% elif streak_at_risk %}
+    <div class="alert alert--warning mb-4" role="status" style="display:flex;align-items:center;gap:0.75rem;">
+      <i class="fa-solid fa-fire-flame-curved" style="font-size:1.25rem;color:#f97316;"></i>
+      <div>
+        <strong>Streak At Risk!</strong> Complete a lesson, quiz, or assignment today to maintain your <strong>{{ current_streak }}-day</strong> streak!
+      </div>
+    </div>
+  {% else %}
+    <div class="alert alert--info mb-4" role="status" style="display:flex;align-items:center;gap:0.75rem;">
+      <i class="fa-solid fa-lightbulb" style="font-size:1.25rem;"></i>
+      <div>
+        <strong>Start Today's Streak!</strong> Complete any learning activity to kick off your streak and earn virtual coins.
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Core Metric Summary Cards -->
+  <div class="grid grid--4 mb-4" style="--gap:1rem;">
+    <!-- Coin Balance Card -->
+    <div class="card" style="border-top: 4px solid #f59e0b;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Coin Balance</span>
+        <span style="background:rgba(245,158,11,0.15);color:#d97706;padding:0.4rem 0.6rem;border-radius:999px;">
+          <i class="fa-solid fa-coins"></i>
+        </span>
+      </div>
+      <div class="stat__value" style="font-size:2rem;font-weight:700;color:#d97706;">
+        {{ current_balance }} <span style="font-size:1rem;font-weight:500;">coins</span>
+      </div>
+      <div class="small muted mt-1">
+        <i class="fa-solid fa-arrow-trend-up"></i> {{ total_earned }} total coins earned
+      </div>
+    </div>
+
+    <!-- Current Streak Card -->
+    <div class="card" style="border-top: 4px solid #f97316;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Current Streak</span>
+        <span style="background:rgba(249,115,22,0.15);color:#ea580c;padding:0.4rem 0.6rem;border-radius:999px;">
+          <i class="fa-solid fa-fire"></i>
+        </span>
+      </div>
+      <div class="stat__value" style="font-size:2rem;font-weight:700;color:#ea580c;">
+        {{ current_streak }} <span style="font-size:1rem;font-weight:500;">day{{ current_streak|pluralize }}</span>
+      </div>
+      <div class="small muted mt-1">
+        {% if is_active_today %}
+          <span class="badge badge--success" style="font-size:0.75rem;">Active Today</span>
+        {% elif streak_at_risk %}
+          <span class="badge badge--warning" style="font-size:0.75rem;">Expires Tonight</span>
+        {% else %}
+          <span class="badge badge--neutral" style="font-size:0.75rem;">Inactive</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Longest Streak Card -->
+    <div class="card" style="border-top: 4px solid #3b82f6;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Best Streak</span>
+        <span style="background:rgba(59,130,246,0.15);color:#2563eb;padding:0.4rem 0.6rem;border-radius:999px;">
+          <i class="fa-solid fa-trophy"></i>
+        </span>
+      </div>
+      <div class="stat__value" style="font-size:2rem;font-weight:700;color:#2563eb;">
+        {{ longest_streak }} <span style="font-size:1rem;font-weight:500;">day{{ longest_streak|pluralize }}</span>
+      </div>
+      <div class="small muted mt-1">
+        Personal consecutive record
+      </div>
+    </div>
+
+    <!-- Total Active Days Card -->
+    <div class="card" style="border-top: 4px solid #10b981;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+        <span class="small muted font-bold uppercase tracking-wider">Active Days</span>
+        <span style="background:rgba(16,185,129,0.15);color:#059669;padding:0.4rem 0.6rem;border-radius:999px;">
+          <i class="fa-solid fa-calendar-days"></i>
+        </span>
+      </div>
+      <div class="stat__value" style="font-size:2rem;font-weight:700;color:#059669;">
+        {{ total_active_days }} <span style="font-size:1rem;font-weight:500;">day{{ total_active_days|pluralize }}</span>
+      </div>
+      <div class="small muted mt-1">
+        Total days studied
+      </div>
+    </div>
+  </div>
+
+  <!-- Next Milestone Banner (If exists) -->
+  {% if next_milestone %}
+    <div class="card mb-4" style="background: linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(249,115,22,0.08) 100%); border-left: 5px solid #f59e0b;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;">
+        <div style="display:flex;align-items:center;gap:1rem;">
+          <div style="width:48px;height:48px;border-radius:50%;background:rgba(245,158,11,0.2);display:flex;align-items:center;justify-content:center;color:#d97706;font-size:1.5rem;">
+            <i class="fa-solid {{ next_milestone.badge }}"></i>
+          </div>
+          <div>
+            <div class="small uppercase font-bold text-amber-600" style="color:#d97706;letter-spacing:0.05em;">Next Streak Milestone</div>
+            <h3 class="mb-0" style="font-size:1.25rem;">{{ next_milestone.title }} ({{ next_milestone.days }} Days)</h3>
+            <p class="small muted mb-0">{{ next_milestone.description }}</p>
+          </div>
+        </div>
+        <div style="min-width:220px;text-align:right;">
+          <div class="small font-bold mb-1">
+            <span style="color:#d97706;">+{{ next_milestone.coins }} Coins Reward</span> &bull; {{ next_milestone.days_remaining }} day{{ next_milestone.days_remaining|pluralize }} remaining
+          </div>
+          <div class="progress" role="progressbar" aria-valuenow="{{ next_milestone.progress_pct|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100" style="height:8px;">
+            <span style="--w:{{ next_milestone.progress_pct }}%;background:#f59e0b;"></span>
+          </div>
+          <div class="small muted mt-1 text-right">{{ current_streak }} / {{ next_milestone.days }} days completed ({{ next_milestone.progress_pct }}%)</div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Streak Milestones Grid -->
+  <div class="card mb-4">
+    <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+      <div>
+        <h2 style="font-size:1.25rem;margin-bottom:0.25rem;"><i class="fa-solid fa-medal"></i> Streak Milestones</h2>
+        <p class="small muted mb-0">Achieve consecutive study days to unlock permanent badges and bonus coin rewards.</p>
+      </div>
+    </div>
+
+    <div class="grid grid--3" style="--gap:1rem;">
+      {% for m in milestones %}
+        <div class="card" style="position:relative;background:{% if m.is_achieved %}rgba(16,185,129,0.04){% else %}var(--surface){% endif %};border:1px solid {% if m.is_achieved %}rgba(16,185,129,0.3){% else %}var(--border){% endif %};">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.75rem;">
+            <div style="width:42px;height:42px;border-radius:12px;background:{{ m.color }}20;display:flex;align-items:center;justify-content:center;color:{{ m.color }};font-size:1.25rem;">
+              <i class="fa-solid {{ m.badge }}"></i>
+            </div>
+            <div>
+              <span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;">
+                <i class="fa-solid fa-coins"></i> +{{ m.coins }}
+              </span>
+            </div>
+          </div>
+
+          <h3 style="font-size:1.05rem;margin-bottom:0.25rem;">{{ m.title }}</h3>
+          <p class="small muted mb-3" style="min-height:36px;">{{ m.description }}</p>
+
+          <div style="margin-top:auto;">
+            {% if m.is_achieved %}
+              <div style="display:flex;align-items:center;gap:0.5rem;color:#059669;font-size:0.875rem;font-weight:600;">
+                <i class="fa-solid fa-circle-check"></i> Unlocked
+                <span class="small muted font-normal">({{ m.awarded_at|date:"M j, Y" }})</span>
+              </div>
+            {% else %}
+              <div class="progress mb-1" role="progressbar" aria-valuenow="{{ m.progress_pct|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100" style="height:6px;">
+                <span style="--w:{{ m.progress_pct }}%;background:{{ m.color }};"></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:0.75rem;" class="muted">
+                <span>{{ current_streak }}/{{ m.days }} days</span>
+                <span>{{ m.days_remaining }} to go</span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid grid--2 mb-4" style="--gap:1.5rem;align-items:start;">
+    <!-- 30-Day Activity Calendar -->
+    <div class="card">
+      <div class="card-head mb-3">
+        <h2 style="font-size:1.15rem;margin-bottom:0.25rem;"><i class="fa-solid fa-calendar-check"></i> Past 30 Days Learning Habit</h2>
+        <p class="small muted mb-0">Days with active learning (lessons, quizzes, or assignments) are highlighted.</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(7, 1fr);gap:0.5rem;text-align:center;">
+        {% for day in calendar_days %}
+          <div style="padding:0.5rem 0.25rem;border-radius:8px;border:1px solid {% if day.is_today %}#3b82f6{% elif day.is_active %}rgba(16,185,129,0.4){% else %}var(--border){% endif %};background:{% if day.is_active %}rgba(16,185,129,0.15){% else %}transparent{% endif %};">
+            <div style="font-size:0.65rem;" class="muted uppercase">{{ day.day_name }}</div>
+            <div style="font-size:0.9rem;font-weight:{% if day.is_today or day.is_active %}700{% else %}400{% endif %};color:{% if day.is_active %}#059669{% elif day.is_today %}#2563eb{% else %}inherit{% endif %};">
+              {{ day.day_num }}
+            </div>
+            {% if day.is_active %}
+              <div style="font-size:0.65rem;color:#059669;line-height:1;"><i class="fa-solid fa-fire"></i></div>
+            {% else %}
+              <div style="height:0.65rem;"></div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:1rem;margin-top:0.75rem;font-size:0.75rem;" class="muted">
+        <span><span style="display:inline-block;width:10px;height:10px;background:rgba(16,185,129,0.4);border-radius:2px;margin-right:4px;"></span> Active Study</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border:1px solid #3b82f6;border-radius:2px;margin-right:4px;"></span> Today</span>
+      </div>
+    </div>
+
+    <!-- How to Earn Coins -->
+    <div class="card">
+      <div class="card-head mb-3">
+        <h2 style="font-size:1.15rem;margin-bottom:0.25rem;"><i class="fa-solid fa-circle-question"></i> How to Earn Coins</h2>
+        <p class="small muted mb-0">Transparent reward rates for genuine educational activities.</p>
+      </div>
+
+      <table class="table" style="font-size:0.875rem;">
+        <thead>
+          <tr>
+            <th>Activity</th>
+            <th style="text-align:right;">Coins Earned</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><i class="fa-solid fa-book-open muted mr-2"></i> Complete a Lesson</td>
+            <td style="text-align:right;"><span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;">+{{ coin_rewards_config.LESSON_COMPLETE }}</span></td>
+          </tr>
+          <tr>
+            <td><i class="fa-solid fa-circle-question muted mr-2"></i> Complete a Quiz</td>
+            <td style="text-align:right;"><span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;">+{{ coin_rewards_config.QUIZ_COMPLETE }}</span></td>
+          </tr>
+          <tr>
+            <td><i class="fa-solid fa-circle-check muted mr-2"></i> Pass a Quiz (Score &ge; Passing %)</td>
+            <td style="text-align:right;"><span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;">+{{ coin_rewards_config.QUIZ_PASS }} bonus</span></td>
+          </tr>
+          <tr>
+            <td><i class="fa-solid fa-file-pen muted mr-2"></i> Submit an Assignment</td>
+            <td style="text-align:right;"><span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;">+{{ coin_rewards_config.ASSIGNMENT_COMPLETE }}</span></td>
+          </tr>
+          <tr>
+            <td><i class="fa-solid fa-bullseye muted mr-2"></i> Complete Daily Study Goal</td>
+            <td style="text-align:right;"><span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;">+{{ coin_rewards_config.DAILY_GOAL_MET }}</span></td>
+          </tr>
+          <tr>
+            <td><i class="fa-solid fa-graduation-cap muted mr-2"></i> Graduate a Course (100% Progress)</td>
+            <td style="text-align:right;"><span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;">+{{ coin_rewards_config.COURSE_COMPLETE }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="small muted mt-2" style="background:var(--surface-sunken);padding:0.5rem 0.75rem;border-radius:6px;">
+        <i class="fa-solid fa-shield-halved"></i> <em>Fair Play Policy: Coins are non-transferable virtual rewards with no cash value. Repeatedly marking the same lesson or quiz does not generate duplicate rewards.</em>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction History Ledger -->
+  <div class="card">
+    <div class="card-head mb-3" style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <h2 style="font-size:1.25rem;margin-bottom:0.25rem;"><i class="fa-solid fa-clock-rotate-left"></i> Coin Ledger &amp; History</h2>
+        <p class="small muted mb-0">Immutable record of every coin earned, milestone credited, and balance adjustment.</p>
+      </div>
+    </div>
+
+    {% if recent_transactions %}
+      <div style="overflow-x:auto;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date &amp; Time</th>
+              <th>Activity Description</th>
+              <th>Category</th>
+              <th style="text-align:right;">Change</th>
+              <th style="text-align:right;">Balance After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in recent_transactions %}
+              <tr>
+                <td class="small muted" style="white-space:nowrap;">{{ tx.created_at|date:"M j, Y H:i" }}</td>
+                <td><strong>{{ tx.description }}</strong></td>
+                <td>
+                  <span class="badge badge--neutral" style="font-size:0.75rem;">
+                    {{ tx.get_transaction_type_display }}
+                  </span>
+                </td>
+                <td style="text-align:right;white-space:nowrap;">
+                  {% if tx.amount > 0 %}
+                    <span style="color:#059669;font-weight:700;"><i class="fa-solid fa-plus"></i>{{ tx.amount }}</span>
+                  {% elif tx.amount < 0 %}
+                    <span style="color:#dc2626;font-weight:700;">{{ tx.amount }}</span>
+                  {% else %}
+                    <span class="muted">0</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:right;font-weight:600;">
+                  {{ tx.balance_after }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding:2.5rem 1rem;text-align:center;">
+        <div style="font-size:2.5rem;color:#f59e0b;margin-bottom:0.75rem;"><i class="fa-solid fa-coins"></i></div>
+        <h3>No coin transactions yet</h3>
+        <p class="muted">Start learning by taking a lesson, completing a quiz, or working on an assignment to earn your first coins!</p>
+        <a href="{% url 'learner:course_catalog' %}" class="btn btn--primary"><i class="fa-solid fa-compass"></i> Explore Courses</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+
+{% block title %}Achievements &amp; Badges Administration{% endblock %}
+{% block page_title %}Achievements &amp; Badges{% endblock %}
+
+{% block content %}
+<div class="page-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+  <div>
+    <h2><i class="fa-solid fa-medal"></i> Achievements &amp; Badges Governance</h2>
+    <p class="mb-0">Manage platform achievement definitions, requirements, coin rewards, active statuses, and inspect learner unlock records.</p>
+  </div>
+  <div>
+    <a href="{% url 'admin_app:admin_achievement_create' %}" class="btn btn--primary">
+      <i class="fa-solid fa-plus"></i> New Achievement
+    </a>
+  </div>
+</div>
+
+<!-- Platform KPI Cards -->
+<div class="grid grid--3 mb-4" style="gap: 1rem;">
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(99, 102, 241, 0.12); color: var(--primary);">
+      <i class="fa-solid fa-award"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ total_achievements }}</span>
+      <span class="stat-card__lbl">Achievement Definitions ({{ active_achievements }} active)</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+      <i class="fa-solid fa-certificate"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ total_awards_granted }}</span>
+      <span class="stat-card__lbl">Total Badges Awarded</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__icon" style="background: rgba(245, 158, 11, 0.12); color: #d97706;">
+      <i class="fa-solid fa-coins"></i>
+    </div>
+    <div class="stat-card__info">
+      <span class="stat-card__val">{{ categories|length }}</span>
+      <span class="stat-card__lbl">Achievement Categories</span>
+    </div>
+  </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="card mb-4" style="padding:1rem;">
+  <form method="get" class="row row--wrap" style="gap:1rem;align-items:center;justify-content:space-between;">
+    <div class="row row--wrap" style="gap:0.75rem;flex-grow:1;">
+      <div style="min-width:180px;">
+        <select name="category" class="form-input" onchange="this.form.submit()" style="font-size:0.875rem;padding:0.4rem 0.6rem;">
+          <option value="">All Categories</option>
+          {% for val, label in categories %}
+            <option value="{{ val }}" {% if category_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="min-width:150px;">
+        <select name="status" class="form-input" onchange="this.form.submit()" style="font-size:0.875rem;padding:0.4rem 0.6rem;">
+          <option value="">All Statuses</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Disabled Only</option>
+        </select>
+      </div>
+
+      <div style="flex-grow:1;max-width:320px;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search title or code..." class="form-input" style="font-size:0.875rem;padding:0.4rem 0.6rem;width:100%;">
+      </div>
+
+      <button type="submit" class="btn btn--sm btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Filter</button>
+      {% if category_filter or status_filter or q %}
+        <a href="{% url 'admin_app:admin_achievement_list' %}" class="btn btn--sm btn--ghost"><i class="fa-solid fa-xmark"></i> Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Achievements Table -->
+<section class="card">
+  <div style="overflow-x:auto;">
+    <table class="table" style="font-size:0.875rem;">
+      <thead>
+        <tr>
+          <th style="width:50px;">Badge</th>
+          <th>Achievement</th>
+          <th>Category</th>
+          <th>Requirement &amp; Metric</th>
+          <th style="text-align:right;">Rewards</th>
+          <th style="text-align:center;">Status</th>
+          <th style="text-align:center;">Earners</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in achievements %}
+          <tr {% if not a.is_active %}style="opacity:0.65;background:rgba(0,0,0,0.02);"{% endif %}>
+            <td>
+              <div style="width:38px;height:38px;border-radius:10px;background:{{ a.badge_color }}20;color:{{ a.badge_color }};display:flex;align-items:center;justify-content:center;font-size:1.15rem;">
+                <i class="fa-solid {{ a.badge_icon }}"></i>
+              </div>
+            </td>
+            <td>
+              <strong>{{ a.title }}</strong>
+              <div class="xs muted"><code>{{ a.code }}</code></div>
+              <div class="xs muted" style="max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ a.description }}</div>
+            </td>
+            <td>
+              <span class="badge badge--soft" style="font-size:0.75rem;">{{ a.get_category_display }}</span>
+            </td>
+            <td>
+              <div class="small font-bold">{{ a.unlock_requirement|default:"—" }}</div>
+              <div class="xs muted">Metric: <code>{{ a.target_metric }} &ge; {{ a.target_value }}</code></div>
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              {% if a.coin_reward > 0 %}
+                <span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-size:0.75rem;font-weight:700;">
+                  <i class="fa-solid fa-coins"></i> +{{ a.coin_reward }}
+                </span>
+              {% endif %}
+              <div class="xs muted mt-1">+{{ a.points_reward }} XP</div>
+            </td>
+            <td style="text-align:center;">
+              {% if a.is_active %}
+                <span class="badge badge--success" style="font-size:0.75rem;">Active</span>
+              {% else %}
+                <span class="badge badge--danger" style="font-size:0.75rem;">Disabled</span>
+              {% endif %}
+            </td>
+            <td style="text-align:center;">
+              <a href="{% url 'admin_app:admin_achievement_earners' a.id %}" class="small font-bold" title="View Earners">
+                <i class="fa-solid fa-users"></i> {{ a.earners_count }}
+              </a>
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <form method="post" action="{% url 'admin_app:admin_achievement_toggle' a.id %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--xs {% if a.is_active %}btn--ghost{% else %}btn--soft{% endif %}" title="{% if a.is_active %}Disable{% else %}Enable{% endif %}">
+                  <i class="fa-solid {% if a.is_active %}fa-ban{% else %}fa-check{% endif %}"></i>
+                </button>
+              </form>
+              <a href="{% url 'admin_app:admin_achievement_edit' a.id %}" class="btn btn--xs btn--primary" title="Edit Definition">
+                <i class="fa-solid fa-pen"></i>
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center muted" style="padding:2.5rem;">
+              No achievements found matching your filter criteria.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

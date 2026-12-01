@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load ss_tags %}
+
+{% block title %}Learner Achievements &amp; Badges — {{ platform_settings.site_name|default:"SmartStudy" }}{% endblock %}
+
+{% block content %}
+<div class="container container--wide section--tight">
+  <!-- Page Header -->
+  <div class="page-head" style="padding-bottom:1rem">
+    <span class="eyebrow"><i class="fa-solid fa-medal"></i> Recognition &amp; Milestones</span>
+    <h1>Learner Achievements &amp; Badges</h1>
+    <p class="mb-0">Celebrate your learning milestones, consistency, and academic accomplishments with permanent badges and virtual coin rewards.</p>
+  </div>
+
+  <!-- Overall Progress & Overview Banner -->
+  <div class="card mb-4" style="background: linear-gradient(135deg, rgba(59,130,246,0.06) 0%, rgba(139,92,246,0.06) 100%); border-left: 5px solid var(--primary);">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.5rem;">
+      <div style="display:flex;align-items:center;gap:1.25rem;">
+        <div style="width:58px;height:58px;border-radius:16px;background:rgba(99,102,241,0.15);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:1.75rem;">
+          <i class="fa-solid fa-award"></i>
+        </div>
+        <div>
+          <span class="small font-bold uppercase tracking-wider text-primary">Badge Showcase</span>
+          <h2 class="mb-0" style="font-size:1.4rem;">
+            {{ total_earned }} of {{ total_available }} Badges Unlocked
+          </h2>
+          <p class="small muted mb-0">Complete lessons, excel in quizzes, graduate courses, and maintain daily streaks to collect badges.</p>
+        </div>
+      </div>
+
+      <div style="min-width:240px;flex-grow:1;max-width:360px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;" class="small font-bold">
+          <span>Overall Collection Progress</span>
+          <span class="text-primary">{{ completion_pct }}%</span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuenow="{{ completion_pct|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100" style="height:10px;">
+          <span style="--w:{{ completion_pct }}%;background:linear-gradient(90deg, #3b82f6, #8b5cf6);"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Highlight Cards (Recently Earned & Next Goal) -->
+  <div class="grid grid--2 mb-4" style="--gap:1.25rem;align-items:stretch;">
+    <!-- Recently Earned -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div class="card-head mb-2" style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:1.1rem;margin-bottom:0;"><i class="fa-solid fa-clock-rotate-left"></i> Recently Earned</h3>
+        <span class="badge badge--success" style="font-size:0.75rem;">{{ total_earned }} Total</span>
+      </div>
+
+      {% if recently_earned %}
+        <div style="display:flex;flex-direction:column;gap:0.75rem;margin-top:0.25rem;">
+          {% for la in recently_earned %}
+            <div style="display:flex;align-items:center;gap:0.875rem;padding:0.6rem 0.75rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;">
+              <div style="width:40px;height:40px;border-radius:10px;background:{{ la.achievement.badge_color }}20;color:{{ la.achievement.badge_color }};display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;">
+                <i class="fa-solid {{ la.achievement.badge_icon }}"></i>
+              </div>
+              <div style="flex-grow:1;min-width:0;">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                  <strong style="font-size:0.925rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ la.achievement.title }}</strong>
+                  <span class="xs muted" style="white-space:nowrap;margin-left:0.5rem;">{{ la.unlocked_at|date:"M j, Y" }}</span>
+                </div>
+                <div class="xs muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ la.achievement.description }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:1.5rem 1rem;text-align:center;margin:auto 0;">
+          <div style="font-size:2rem;color:var(--text-muted);margin-bottom:0.5rem;"><i class="fa-solid fa-lock"></i></div>
+          <p class="small muted mb-0">You haven't unlocked your first achievement yet. Complete your first lesson to earn a badge!</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Next Up Achievement Goal -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div class="card-head mb-2">
+        <h3 style="font-size:1.1rem;margin-bottom:0;"><i class="fa-solid fa-bullseye"></i> Next Milestone to Unlock</h3>
+      </div>
+
+      {% if primary_next %}
+        {% with ach=primary_next.achievement %}
+          <div style="margin:auto 0;padding:1rem;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.25);border-radius:12px;">
+            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:0.75rem;">
+              <div style="width:48px;height:48px;border-radius:12px;background:{{ ach.badge_color }}25;color:{{ ach.badge_color }};display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;">
+                <i class="fa-solid {{ ach.badge_icon }}"></i>
+              </div>
+              <div>
+                <div class="xs uppercase font-bold text-amber-600" style="letter-spacing:0.04em;">{{ ach.get_category_display }} Milestone</div>
+                <h4 style="margin:0 0 0.15rem;font-size:1.1rem;">{{ ach.title }}</h4>
+                <div class="small muted">{{ ach.unlock_requirement }}</div>
+              </div>
+            </div>
+
+            <div class="progress mb-2" role="progressbar" aria-valuenow="{{ primary_next.progress_pct|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100" style="height:8px;">
+              <span style="--w:{{ primary_next.progress_pct }}%;background:#f59e0b;"></span>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
+              <span class="muted"><strong>{{ primary_next.current_progress }}</strong> / {{ primary_next.target_value }} completed</span>
+              <span class="font-bold" style="color:#d97706;"><i class="fa-solid fa-coins"></i> +{{ ach.coin_reward }} coins on unlock</span>
+            </div>
+          </div>
+        {% endwith %}
+      {% else %}
+        <div class="empty-state" style="padding:1.5rem 1rem;text-align:center;margin:auto 0;">
+          <div style="font-size:2rem;color:#10b981;margin-bottom:0.5rem;"><i class="fa-solid fa-circle-check"></i></div>
+          <h4 class="mb-1">All Available Achievements Unlocked!</h4>
+          <p class="small muted mb-0">Incredible job! You have completed every milestone in the platform catalog.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Categorized Achievements Sections -->
+  {% for category in categories_data %}
+    <div class="card mb-4" id="cat-{{ category.key|lower }}">
+      <div class="card-head mb-3" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+        <div>
+          <h2 style="font-size:1.25rem;margin-bottom:0.2rem;">
+            <i class="fa-solid {{ category.icon }}"></i> {{ category.label }} Achievements
+          </h2>
+          <span class="small muted">{{ category.earned_count }} of {{ category.total_count }} badges earned ({{ category.pct }}%)</span>
+        </div>
+        <div>
+          <div class="progress" role="progressbar" aria-valuenow="{{ category.pct }}" aria-valuemin="0" aria-valuemax="100" style="width:140px;height:8px;">
+            <span style="--w:{{ category.pct }}%;"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid--3" style="--gap:1rem;">
+        {% for a in category.achievements %}
+          <div class="card" style="position:relative;background:{% if a.is_unlocked %}rgba(16,185,129,0.04){% else %}var(--surface){% endif %};border:1px solid {% if a.is_unlocked %}rgba(16,185,129,0.3){% else %}var(--border){% endif %};display:flex;flex-direction:column;opacity:{% if a.is_unlocked %}1{% else %}0.82{% endif %};transition:all 0.2s ease;">
+            <!-- Badge Icon & Rewards Header -->
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.75rem;">
+              <div style="width:48px;height:48px;border-radius:14px;background:{% if a.is_unlocked %}{{ a.badge_color }}22{% else %}var(--surface-sunken){% endif %};color:{% if a.is_unlocked %}{{ a.badge_color }}{% else %}var(--text-muted){% endif %};display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:{% if a.is_unlocked %}0 4px 12px {{ a.badge_color }}20{% else %}none{% endif %};">
+                <i class="fa-solid {{ a.badge_icon }}"></i>
+              </div>
+              <div style="display:flex;gap:0.35rem;flex-wrap:wrap;justify-content:flex-end;">
+                {% if a.coin_reward > 0 %}
+                  <span class="badge" style="background:rgba(245,158,11,0.15);color:#d97706;font-size:0.75rem;font-weight:600;">
+                    <i class="fa-solid fa-coins"></i> +{{ a.coin_reward }}
+                  </span>
+                {% endif %}
+                <span class="badge badge--neutral" style="font-size:0.75rem;">+{{ a.points_reward }} XP</span>
+              </div>
+            </div>
+
+            <!-- Title & Requirement -->
+            <h3 style="font-size:1.1rem;margin-bottom:0.25rem;">
+              {{ a.title }}
+              {% if a.is_unlocked %}
+                <i class="fa-solid fa-circle-check" style="color:#059669;font-size:0.95rem;margin-left:0.3rem;" title="Unlocked"></i>
+              {% else %}
+                <i class="fa-solid fa-lock" style="color:var(--text-muted);font-size:0.8rem;margin-left:0.3rem;" title="Locked"></i>
+              {% endif %}
+            </h3>
+            <p class="small muted mb-2" style="min-height:36px;">{{ a.description }}</p>
+
+            <div class="small" style="padding:0.35rem 0.5rem;background:var(--surface-sunken);border-radius:6px;margin-bottom:0.75rem;">
+              <i class="fa-solid fa-crosshairs muted mr-1"></i> <strong>Requirement:</strong> {{ a.unlock_requirement }}
+            </div>
+
+            <!-- Progress / Status Footer -->
+            <div style="margin-top:auto;">
+              {% if a.is_unlocked %}
+                <div style="display:flex;align-items:center;justify-content:space-between;color:#059669;font-size:0.8rem;font-weight:600;">
+                  <span><i class="fa-solid fa-circle-check"></i> Unlocked</span>
+                  <span class="muted font-normal">{{ a.unlocked_at|date:"M j, Y" }}</span>
+                </div>
+              {% else %}
+                <div class="progress mb-1" role="progressbar" aria-valuenow="{{ a.progress_pct|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100" style="height:6px;">
+                  <span style="--w:{{ a.progress_pct }}%;background:{{ a.badge_color }};"></span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.75rem;" class="muted">
+                  <span>{{ a.current_progress }} / {{ a.target_value }}</span>
+                  <span>{{ a.progress_pct }}% completed</span>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base_admin.html" %}
+{% block title %}Platform Analytics & Reports — SmartStudy Admin{% endblock %}
+
+{% block content %}
+<div class="p-8 max-w-7xl mx-auto">
+  <div class="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-slate-200 dark:border-slate-800 gap-4">
+    <div>
+      <h1 class="text-3xl font-bold text-slate-900 dark:text-white">Platform Analytics & Reports</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time system health, registration growth, course engagement, and learner retention.</p>
+    </div>
+    
+    <!-- Date Filter Form -->
+    <form method="GET" class="flex items-center gap-2">
+      <input type="date" name="date_from" value="{{ date_from }}" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" />
+      <span class="text-xs text-slate-500">to</span>
+      <input type="date" name="date_to" value="{{ date_to }}" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" />
+      <button type="submit" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">Filter</button>
+    </form>
+  </div>
+
+  <!-- Platform KPI Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Users</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ reports.total_users }}</div>
+      <div class="text-xs text-emerald-600 font-medium mt-1">+{{ reports.new_registrations_in_period }} in selected window</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Published Courses</div>
+      <div class="text-2xl font-bold text-indigo-600 mt-2">{{ reports.published_courses }}</div>
+      <div class="text-xs text-slate-500 mt-1">{{ reports.pending_review_courses }} pending review</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Enrollments</div>
+      <div class="text-2xl font-bold text-slate-900 dark:text-white mt-2">{{ reports.total_enrollments }}</div>
+      <div class="text-xs text-slate-500 mt-1">{{ reports.period_enrollments }} in selected window</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Completion Rate</div>
+      <div class="text-2xl font-bold text-emerald-600 mt-2">{{ reports.platform_completion_rate_pct }}%</div>
+      <div class="text-xs text-slate-500 mt-1">{{ reports.total_completions }} total graduates</div>
+    </div>
+  </div>
+
+  <!-- Popular Courses & Platform Engagement -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Most Popular Courses</h2>
+      <div class="space-y-3">
+        {% for c in reports.popular_courses %}
+        <div class="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+          <div>
+            <div class="font-semibold text-sm text-slate-900 dark:text-white">{{ c.title }}</div>
+            <div class="text-xs text-slate-500">Instructor: {{ c.instructor }}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-sm text-slate-900 dark:text-white">{{ c.enrollments }} students</div>
+            <div class="text-xs text-amber-500 font-semibold">★ {{ c.rating }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Engagement Activity in Window</h2>
+      <div class="space-y-4">
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 flex justify-between items-center">
+          <span class="text-sm text-slate-700 dark:text-slate-300 font-medium">Lessons Completed</span>
+          <span class="text-xl font-bold text-slate-900 dark:text-white">{{ reports.engagement.lessons_completed }}</span>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 flex justify-between items-center">
+          <span class="text-sm text-slate-700 dark:text-slate-300 font-medium">Practice Exercises Attempted</span>
+          <span class="text-xl font-bold text-slate-900 dark:text-white">{{ reports.engagement.exercises_attempted }}</span>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 flex justify-between items-center">
+          <span class="text-sm text-slate-700 dark:text-slate-300 font-medium">Spaced Revisions Completed</span>
+          <span class="text-xl font-bold text-slate-900 dark:text-white">{{ reports.engagement.revisions_completed }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Enrollments Table with Pagination -->
+  <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Detailed Enrollment Records</h2>
+      <span class="text-xs text-slate-500">Page {{ reports.detailed_records.page }} of {{ reports.detailed_records.total_pages }}</span>
+    </div>
+    
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm text-slate-600 dark:text-slate-400">
+        <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="py-3 px-4">Learner</th>
+            <th class="py-3 px-4">Course</th>
+            <th class="py-3 px-4">Enrolled At</th>
+            <th class="py-3 px-4">Progress</th>
+            <th class="py-3 px-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          {% for r in reports.detailed_records.records %}
+          <tr>
+            <td class="py-3 px-4">
+              <div class="font-semibold text-slate-900 dark:text-white">{{ r.learner_username }}</div>
+              <div class="text-xs text-slate-500">{{ r.learner_email }}</div>
+            </td>
+            <td class="py-3 px-4 font-medium text-slate-900 dark:text-white">{{ r.course_title }}</td>
+            <td class="py-3 px-4">{{ r.enrolled_at }}</td>
+            <td class="py-3 px-4">{{ r.progress_pct }}%</td>
+            <td class="py-3 px-4">
+              {% if r.is_completed %}
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-400">Completed</span>
+              {% else %}
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-400">In Progress</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="py-6 text-center text-slate-500">No enrollment records in this date window.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
+      <div>
+        {% if reports.detailed_records.has_previous %}
+        <a href="?page={{ reports.detailed_records.page|add:'-1' }}&date_from={{ date_from }}&date_to={{ date_to }}" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Previous</a>
+        {% endif %}
+      </div>
+      <div>
+        {% if reports.detailed_records.has_next %}
+        <a href="?page={{ reports.detailed_records.page|add:'1' }}&date_from={{ date_from }}&date_to={{ date_to }}" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Next</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

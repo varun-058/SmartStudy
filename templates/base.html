@@ -1,0 +1,118 @@
+{% load static ss_tags %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  {% include "components/_head_assets.html" %}
+  <title>{% block title %}{{ platform_settings.site_name|default:"SmartStudy" }} — Learn by trying{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Interactive courses where you try first, practise, and revise at the right time.{% endblock %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body data-app="learner" class="{% block body_class %}has-tabbar{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block header %}
+  {% with view=request.resolver_match.view_name %}
+  <header class="site-header">
+    <div class="container container--wide site-header__inner">
+      <a href="{% url 'learner:home' %}" class="brand" aria-label="{{ platform_settings.site_name|default:'SmartStudy' }} home">
+        <span class="brand__mark"><i class="fa-solid fa-graduation-cap"></i></span><span>{{ platform_settings.site_name|default:"SmartStudy" }}</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        {% if not user.is_authenticated or not user.is_instructor_user or user.is_admin_user %}
+        <a href="{% url 'learner:course_catalog' %}" {% if view == 'learner:course_catalog' or view == 'learner:course_detail' %}aria-current="page"{% endif %}>Explore</a>
+        {% endif %}
+        {% if user.is_authenticated and not user.is_instructor_user and not user.is_admin_user %}
+        <a href="{% url 'learner:my_courses' %}" {% if view == 'learner:my_courses' %}aria-current="page"{% endif %}>My Courses</a>
+        <a href="{% url 'learner:revision_center' %}" {% if view == 'learner:revision_center' or view == 'learner:revision_session' %}aria-current="page"{% endif %}>Daily Revision</a>
+        <a href="{% url 'learner:goals' %}" {% if view == 'learner:goals' %}aria-current="page"{% endif %}>My Progress</a>
+        {% endif %}
+      </nav>
+      {% if not user.is_authenticated or not user.is_instructor_user or user.is_admin_user %}
+      <form class="header-search" action="{% url 'learner:course_catalog' %}" method="get" role="search">
+        <label class="sr-only" for="hs-q">Search courses</label>
+        <div class="input-icon"><i class="fa-solid fa-magnifying-glass"></i><input id="hs-q" class="input" type="search" name="q" placeholder="Search courses…" value="{{ search_query|default:'' }}"></div>
+      </form>
+      {% endif %}
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode"><i class="fa-solid fa-sun i-sun"></i><i class="fa-solid fa-moon i-moon"></i></button>
+        {% if user.is_authenticated %}
+        <div class="dropdown admin-dropdown">
+          <button type="button" class="user-chip" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+            <span class="avatar">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user|initials }}{% endif %}</span>
+            <span class="name">{{ user.username }}</span><i class="fa-solid fa-chevron-down xs muted"></i>
+          </button>
+          <div class="menu admin-dropdown-menu" role="menu">
+            <div class="menu__head"><strong>{{ user.get_full_display_name }}</strong><div class="xs muted">{{ user.get_role_display }}</div></div>
+            <hr>
+            {% if not user.is_admin_user %}
+            <a href="{% url 'learner:profile' %}"><i class="fa-solid fa-user-gear"></i>Profile &amp; settings</a>
+            {% if not user.is_instructor_user %}
+            <a href="{% url 'learner:portfolio' user.username %}"><i class="fa-solid fa-id-card"></i>My Portfolio</a>
+            <a href="{% url 'learner:learner_quiz_list' %}"><i class="fa-solid fa-circle-question"></i>My Quizzes</a>
+            <a href="{% url 'learner:learner_assignment_list' %}"><i class="fa-solid fa-file-pen"></i>My Assignments</a>
+            <a href="{% url 'learner:my_notes' %}"><i class="fa-solid fa-note-sticky"></i>My Notes</a>
+            <a href="{% url 'learner:goals' %}"><i class="fa-solid fa-bullseye"></i>My Learning Goals</a>
+            <a href="{% url 'learner:challenges' %}"><i class="fa-solid fa-trophy"></i>Daily &amp; Weekly Challenges</a>
+            <a href="{% url 'learner:rewards' %}"><i class="fa-solid fa-coins"></i>Coins &amp; Daily Streaks</a>
+            <a href="{% url 'learner:perks' %}"><i class="fa-solid fa-gift"></i>Perks &amp; Items</a>
+            <a href="{% url 'learner:achievements' %}"><i class="fa-solid fa-medal"></i>Achievements &amp; Badges</a>
+            <a href="{% url 'learner:planner' %}"><i class="fa-regular fa-calendar-check"></i>Study Planner</a>
+            <a href="{% url 'learner:learner_analytics' %}"><i class="fa-solid fa-chart-line"></i>My Analytics</a>
+            <a href="{% url 'learner:revision_center' %}"><i class="fa-solid fa-rotate"></i>Daily Revision</a>
+            <a href="{% url 'learner:flashcards' %}"><i class="fa-solid fa-clone"></i>Flashcards</a>
+            <a href="{% url 'learner:mastery' %}"><i class="fa-solid fa-layer-group"></i>Topic Mastery</a>
+            <a href="{% url 'learner:practice_history' %}"><i class="fa-solid fa-flask"></i>Practice History</a>
+            <a href="{% url 'learner:peer_review' %}"><i class="fa-solid fa-people-arrows"></i>Peer Review</a>
+            <a href="{% url 'learner:leaderboard' %}"><i class="fa-solid fa-ranking-star"></i>Leaderboard</a>
+            <a href="{% url 'learner:certificates' %}"><i class="fa-solid fa-certificate"></i>My Certificates</a>
+            <a href="{% url 'learner:my_payments' %}"><i class="fa-solid fa-receipt"></i>My Payments</a>
+            {% endif %}
+            {% if user.is_instructor_user %}<a href="{% url 'instructor_app:dashboard' %}"><i class="fa-solid fa-chalkboard-user"></i>Instructor Studio</a>
+            {% else %}<a href="{% url 'instructor_app:apply' %}"><i class="fa-solid fa-chalkboard-user"></i>Teach on SmartStudy</a>{% endif %}
+            <hr>
+            {% endif %}
+            <form method="post" action="{% url 'learner:logout' %}" style="margin:0">{% csrf_token %}<button type="submit"><i class="fa-solid fa-arrow-right-from-bracket"></i>Log out</button></form>
+          </div>
+        </div>
+        {% else %}
+        <a href="{% url 'instructor_app:register' %}" class="btn btn--ghost hide-sm"><i class="fa-solid fa-chalkboard-user"></i> Teach</a>
+        <a href="{% url 'learner:login' %}" class="btn btn--ghost hide-sm">Sign in</a>
+        <a href="{% url 'learner:register' %}" class="btn btn--primary">Get started</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% block mobile_nav %}
+  <nav class="tabbar" aria-label="Quick navigation">
+    <a href="{% url 'learner:home' %}" {% if view == 'learner:home' %}aria-current="page"{% endif %}><i class="fa-solid fa-house"></i>Home</a>
+    {% if not user.is_authenticated or not user.is_instructor_user or user.is_admin_user %}
+    <a href="{% url 'learner:course_catalog' %}" {% if view == 'learner:course_catalog' or view == 'learner:course_detail' %}aria-current="page"{% endif %}><i class="fa-solid fa-compass"></i>Explore</a>
+    {% endif %}
+    {% if user.is_authenticated %}
+    {% if not user.is_instructor_user and not user.is_admin_user %}
+    <a href="{% url 'learner:revision_center' %}" {% if view == 'learner:revision_center' %}aria-current="page"{% endif %}><i class="fa-solid fa-rotate"></i>Revise</a>
+    <a href="{% url 'learner:goals' %}" {% if view == 'learner:goals' %}aria-current="page"{% endif %}><i class="fa-solid fa-bullseye"></i>Progress</a>
+    {% endif %}
+    <a href="{% url 'learner:portfolio' user.username %}" {% if view == 'learner:portfolio' %}aria-current="page"{% endif %}><i class="fa-solid fa-user"></i>Me</a>
+    {% else %}
+    <a href="{% url 'instructor_app:register' %}" {% if view == 'instructor_app:register' %}aria-current="page"{% endif %}><i class="fa-solid fa-chalkboard-user"></i>Teach</a>
+    <a href="{% url 'learner:login' %}" {% if view == 'learner:login' %}aria-current="page"{% endif %}><i class="fa-solid fa-right-to-bracket"></i>Sign in</a>
+    <a href="{% url 'learner:register' %}" {% if view == 'learner:register' %}aria-current="page"{% endif %}><i class="fa-solid fa-user-plus"></i>Join</a>
+    {% endif %}
+  </nav>
+  {% endblock %}
+  {% endwith %}
+  {% endblock header %}
+
+  {% include "components/_messages.html" %}
+
+  <main id="main" class="page-enter">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}{% include "components/_footer.html" %}{% endblock %}
+
+  <script src="{% static 'js/smartstudy.js' %}"></script>
+  {% if user.is_authenticated %}<script src="{% static 'js/pages.js' %}"></script>{% endif %}
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

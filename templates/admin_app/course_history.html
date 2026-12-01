@@ -1,0 +1,64 @@
+{% extends 'base_admin.html' %}
+{% load ss_tags %}
+{% block title %}Review History · {{ course.title }}{% endblock %}
+{% block page_title %}Review History{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h2>Review History: “{{ course.title }}”</h2>
+    <p class="mb-0">Track all editorial actions, modification requests, and approval decisions.</p>
+  </div>
+  <a class="btn btn--ghost" href="{% url 'admin_app:course_list' %}">
+    <i class="fa-solid fa-arrow-left"></i> Back to courses
+  </a>
+</div>
+
+<section class="card card--pad-lg">
+  <div class="row row--between mb-3">
+    <div>
+      <span class="badge badge--dot {% if course.status == 'PUBLISHED' %}badge--success{% elif course.status == 'SUBMITTED' %}badge--warning{% elif course.status == 'REJECTED' or course.status == 'CHANGES_REQUESTED' %}badge--danger{% else %}badge--info{% endif %}">
+        Current Status: {{ course.get_status_display }}
+      </span>
+      <span class="muted ml-2">Instructor: {{ course.instructor.get_full_display_name }}</span>
+    </div>
+    <a class="btn btn--sm" href="{% url 'learner:course_detail' course.slug %}" target="_blank" rel="noopener">
+      <i class="fa-solid fa-eye"></i> Preview Course
+    </a>
+  </div>
+
+  {% if history %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date & Time</th>
+          <th>Action</th>
+          <th>Reviewer</th>
+          <th>Notes & Feedback</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td class="nowrap">{{ item.created_at|date:"M j, Y H:i" }}</td>
+          <td>
+            <span class="badge {% if item.action == 'PUBLISHED' %}badge--success{% elif item.action == 'CHANGES_REQUESTED' %}badge--warning{% elif item.action == 'REJECTED' %}badge--danger{% else %}badge--info{% endif %}">
+              {{ item.get_action_display }}
+            </span>
+          </td>
+          <td>{{ item.reviewer.get_full_display_name|default:"System / Instructor" }}</td>
+          <td>{{ item.notes|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state text-center py-4">
+    <i class="fa-solid fa-clock-rotate-left fa-2x muted mb-2"></i>
+    <p class="muted">No historical review actions recorded yet.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
