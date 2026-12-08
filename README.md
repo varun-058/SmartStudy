@@ -139,3 +139,27 @@ python manage.py check
 - **Instructor pages:** Studio overview, Create/Edit course, Curriculum (drag-and-drop ordering), Lesson / Exercise / Assessment editors, Learner submissions, Course analytics, Portfolio analytics, Profile.
 - **Admin pages:** Dashboard, Users, Instructor applications, Courses (approve / request changes), Categories, Reports, Moderation, Audit logs, Settings, Certificate revocation.
 - See `FRONTEND_AUDIT.md` for what was verified, what could not be verified without a browser, and known gaps.
+
+---
+
+## 8. Note for Email Recipients (`SmartStudy_email.zip`)
+
+If you received this project as `SmartStudy_email.zip` via email, `.py`, `.js`, and dummy `.zip` files were suffixed with `.txt` so Gmail would allow the attachment.
+
+1. **Restore `.py`, `.js`, and `.zip` files**
+   After extracting the zip, run this PowerShell command from the `SmartStudy` root folder:
+
+   ```powershell
+   Get-ChildItem -Recurse -File -Filter *.txt | Where-Object { $_.Name -match '\.(py|js|zip)\.txt$' } | Rename-Item -NewName { $_.Name -replace '\.txt$', '' }
+   ```
+
+2. **Create a new virtual environment (`.venv` was excluded)**
+   Create a fresh `.venv` and install the dependencies before running the server:
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   python manage.py migrate
+   python manage.py runserver 127.0.0.1:8000
+   ```
